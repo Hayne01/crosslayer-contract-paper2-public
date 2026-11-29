@@ -258,32 +258,27 @@ def wait_log_settled(path: Path, stable_seconds: float, timeout: float) -> dict[
     raise TimeoutError(f"dm-log-writes entry count did not settle at {last_count}")
 
 
-def namespace_via_mount(mountpoint: Path) -> dict[str, Any]:
-    root = mountpoint / "db"
-    names = sorted(path.name for path in root.iterdir()) if root.is_dir() else []
-    current_path = root / "CURRENT"
-    target = None
-    if current_path.is_file():
-        match = re.search(r"MANIFEST-[0-9]{6}", current_path.read_text(errors="replace"))
-        target = match.group(0) if match else None
-    state = {
-        "current_exists": current_path.is_file(),
-        "current_target": target,
-        "manifest1_exists": "MANIFEST-000001" in names,
-        "manifest2_exists": "MANIFEST-000002" in names,
-        "db_entries": names,
+def namespace_fingerprint(state: dict[str, Any]) -> str:
+    fields = {
+        key: state[key]
+        for key in (
+            "current_exists",
+            "current_target",
+            "manifest1_exists",
+            "manifest2_exists",
+            "db_entries",
+        )
     }
-    state["classification"] = classify_namespace(state)
-    return state
+    return hashlib.sha256(json.dumps(fields, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def recover_journal_copy(source: Path, destination: Path, scratch: Path) -> dict[str, Any]:
     shutil.copy2(source, destination)
     result: dict[str, Any] = {
         "image_sha256_before_recovery": file_sha256(destination),
-        "tool": "e2fsck -fy",
+        "tool": "e2fsck -fy -E journal_only",
     }
-    recovered = run(["e2fsck", "-fy", str(destination)], check=False)
+    recovered = run(["e2fsck", "-fy", "-E", "journal_only", str(destination)], check=False)
     result.update(
         {
             "returncode": recovered.returncode,
@@ -296,37 +291,7 @@ def recover_journal_copy(source: Path, destination: Path, scratch: Path) -> dict
     if recovered.returncode not in (0, 1):
         raise RuntimeError(f"journal recovery failed: {result}")
     result["namespace"] = namespace_via_debugfs(destination, scratch.with_suffix(".debugfs.txt"))
-    return result
-
-
-def recover_snapshot(source: Path, destination: Path, scratch: Path) -> dict[str, Any]:
-    shutil.copy2(source, destination)
-    mountpoint = destination.with_suffix(".mount")
-    mountpoint.mkdir()
-    loop = ""
-    mounted = False
-    result: dict[str, Any] = {"image_sha256_before_mount": file_sha256(destination)}
-    try:
-        loop = run(["losetup", "--find", "--show", str(destination)]).stdout.strip()
-        mounted_result = run(["mount", loop, str(mountpoint)], check=False)
-        result["mount_returncode"] = mounted_result.returncode
-        result["mount_stderr"] = mounted_result.stderr
-        if mounted_result.returncode == 0:
-            mounted = True
-            result["namespace"] = namespace_via_mount(mountpoint)
-        else:
-            result["namespace"] = None
-    finally:
-        if mounted:
-            unmounted = run(["umount", str(mountpoint)], check=False)
-            result["umount_returncode"] = unmounted.returncode
-            result["umount_stderr"] = unmounted.stderr
-        if loop:
-            detached = run(["losetup", "--detach", loop], check=False)
-            result["loop_detach_returncode"] = detached.returncode
-            result["loop_detach_stderr"] = detached.stderr
-    result["image_sha256_after_mount"] = file_sha256(destination)
-    scratch.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    result["namespace_sha256"] = namespace_fingerprint(result["namespace"])
     return result
 
 
@@ -419,6 +384,7 @@ def main() -> int:
             unlink_output = wait_marker(worker, "UNLINK_RETURNED", args.timeout, pending_stdout)
             markers.append({"marker": "UNLINK_RETURNED", "output": unlink_output})
             run(["dmsetup", "message", name, "0", "mark", "unlink-issued"])
+            run(["sync"])
             settle_result = wait_log_settled(log_image, args.settle_seconds, args.timeout)
             run(["dmsetup", "message", name, "0", "mark", "unlink-settled"])
             worker.stdin.write(b"continue\n")
@@ -503,6 +469,7 @@ def main() -> int:
                 "classification": classification,
                 "image_sha256": state["image_sha256"],
                 "recovered_image_sha256": recovery["image_sha256_after_recovery"],
+                "recovered_namespace_sha256": recovery["namespace_sha256"],
             }
         )
         if classification != previous_classification:
@@ -523,14 +490,6 @@ def main() -> int:
     observed_target = any(record["classification"] == "unlink_only_target" for record in prefix_records)
     if observed_target != ("unlink_only_target" in seen):
         raise RuntimeError("target status disagrees with preserved namespace states")
-    for index, state in enumerate(states, 1):
-        preserved = snapshots / state["snapshot"]
-        state["recovery"] = recover_snapshot(
-            preserved,
-            snapshots / f"state-{index}-recovered.img",
-            logs / f"state-{index}-recovery.json",
-        )
-
     summary = {
         "schema": "crosslayer-namespace-prefix-reachability-v2",
         "status": "target_reached" if "unlink_only_target" in seen else "target_not_reached_in_bounded_prefixes",
@@ -549,7 +508,7 @@ def main() -> int:
             "sector_size": sector_size,
             "image_size_bytes": image.stat().st_size,
             "filesystem": "ext4",
-            "namespace_recovery": "e2fsck -fy on a copy, followed by read-only debugfs -c",
+            "namespace_recovery": "e2fsck -fy -E journal_only on a copy, followed by read-only debugfs -c",
         },
         "dm_log_writes": {
             "magic": hex(LOG_MAGIC),
@@ -572,7 +531,7 @@ def main() -> int:
         "evidence_scope": (
             "Exhaustive in-order sector-write prefixes between a durable first-rename baseline "
             "and a bounded stable point after the unlink-issued mark on ext4. Each raw prefix "
-            "is copied and processed with e2fsck -fy before read-only namespace inspection; "
+            "is copied and processed with e2fsck -fy -E journal_only before read-only namespace inspection; "
             "raw and recovered images are preserved separately. Entry-count stability is an "
             "observation bound, not a transaction barrier. This is not an exhaustive "
             "device-reordering proof, a physical power-loss measurement, or a LevelDB recovery result."

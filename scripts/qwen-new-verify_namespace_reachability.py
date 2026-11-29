@@ -104,10 +104,21 @@ def replay(image: bytearray, entry: dict[str, Any], sector_size: int) -> None:
     image[start:end] = bytes(len(payload)) if entry["flags"] & DISCARD else payload
 
 
-def recovered_namespace(image: bytes, scratch: Path) -> tuple[str, str]:
+def namespace_fingerprint(names: set[str], target: str | None) -> str:
+    fields = {
+        "current_exists": "CURRENT" in names,
+        "current_target": target,
+        "manifest1_exists": "MANIFEST-000001" in names,
+        "manifest2_exists": "MANIFEST-000002" in names,
+        "db_entries": sorted(names),
+    }
+    return digest(json.dumps(fields, sort_keys=True).encode("utf-8"))
+
+
+def recovered_namespace(image: bytes, scratch: Path) -> tuple[str, str, str]:
     path = scratch / "recovery.img"
     path.write_bytes(image)
-    checked = subprocess.run(["e2fsck", "-fy", str(path)], capture_output=True, text=True, check=False)
+    checked = subprocess.run(["e2fsck", "-fy", "-E", "journal_only", str(path)], capture_output=True, text=True, check=False)
     if checked.returncode not in (0, 1):
         raise ValueError(f"independent journal recovery failed: {checked.returncode}: {checked.stdout}{checked.stderr}")
     recovered = path.read_bytes()
@@ -132,7 +143,7 @@ def recovered_namespace(image: bytes, scratch: Path) -> tuple[str, str]:
         classification = "second_rename_and_unlink"
     else:
         classification = "other"
-    return digest(recovered), classification
+    return digest(recovered), classification, namespace_fingerprint(names, target)
 
 
 def verify(root: Path) -> dict[str, object]:
@@ -177,9 +188,9 @@ def verify(root: Path) -> dict[str, object]:
         raise ValueError("baseline recovered snapshot mismatch")
     with tempfile.TemporaryDirectory(prefix="qwen-new-ns-verify-") as temporary:
         scratch = Path(temporary)
-        baseline_hash, baseline_class = recovered_namespace(baseline, scratch)
-        if baseline_hash != baseline_recovery["image_sha256_after_recovery"] or baseline_class != "baseline":
-            raise ValueError("independent baseline recovery mismatch")
+        baseline_hash, baseline_class, baseline_namespace = recovered_namespace(baseline, scratch)
+        if baseline_class != "baseline" or baseline_namespace != baseline_recovery["namespace_sha256"]:
+            raise ValueError(f"independent baseline recovery mismatch: expected={baseline_recovery['namespace_sha256']}/{baseline_recovery['namespace']['classification']} actual={baseline_namespace}/{baseline_class}; recovered_image_hash={baseline_hash}")
         if baseline_recovery["namespace"]["classification"] != baseline_class:
             raise ValueError("baseline recovery classification mismatch")
         image = baseline
@@ -194,8 +205,8 @@ def verify(root: Path) -> dict[str, object]:
             record = records[position]
             if record["image_sha256"] != digest(image):
                 raise ValueError(f"prefix {entry['index']} replay mismatch")
-            recovered_hash, recovered_class = recovered_namespace(image, scratch)
-            if recovered_hash != record["recovered_image_sha256"] or recovered_class != record["classification"]:
+            recovered_hash, recovered_class, recovered_namespace_hash = recovered_namespace(image, scratch)
+            if recovered_namespace_hash != record["recovered_namespace_sha256"] or recovered_class != record["classification"]:
                 raise ValueError(f"prefix {entry['index']} recovery mismatch")
             position += 1
         if position != len(records):
@@ -209,17 +220,32 @@ def verify(root: Path) -> dict[str, object]:
     if summary["status"] != expected_status:
         raise ValueError("status mismatch")
     snapshot_hashes = {record["image_sha256"] for record in records}
+    recovered_snapshot_hashes = {record["recovered_image_sha256"] for record in records}
     for state in summary["observed_states"]:
         if state["image_sha256"] not in snapshot_hashes:
             raise ValueError("observed state has no matching prefix")
+        if state["recovery"]["image_sha256_after_recovery"] not in recovered_snapshot_hashes:
+            raise ValueError("observed recovered state has no matching prefix")
         snapshot = root / "snapshots" / state["snapshot"]
         if digest(snapshot.read_bytes()) != state["image_sha256"]:
             raise ValueError("observed state snapshot mismatch")
         recovered_snapshot = root / "snapshots" / state["recovered_snapshot"]
         if digest(recovered_snapshot.read_bytes()) != state["recovery"]["image_sha256_after_recovery"]:
             raise ValueError("observed recovered state snapshot mismatch")
-        if state["recovery"]["namespace"]["classification"] != state["classification"]:
+        recovery = state["recovery"]
+        if recovery["namespace"]["classification"] != state["classification"]:
             raise ValueError("observed state recovery classification mismatch")
+        prefix = next(
+            (record for record in records if record["entry_index"] == state["first_entry_index"]),
+            None,
+        )
+        if prefix is None or (
+            prefix["image_sha256"] != state["image_sha256"]
+            or prefix["recovered_image_sha256"] != recovery["image_sha256_after_recovery"]
+            or prefix["recovered_namespace_sha256"] != recovery["namespace_sha256"]
+            or prefix["classification"] != state["classification"]
+        ):
+            raise ValueError("observed state does not match its first prefix")
     return {"status": summary["status"], "entries": len(entries), "prefixes": len(records)}
 
 
