@@ -224,6 +224,7 @@ class NbdServer:
         self.listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.listener.bind(("127.0.0.1", 0))
         self.listener.listen(1)
+        self.listener.settimeout(0.2)
         self.port = self.listener.getsockname()[1]
         self.error: BaseException | None = None
         self._stop = threading.Event()
@@ -235,7 +236,10 @@ class NbdServer:
     def _run(self) -> None:
         try:
             while not self._stop.is_set():
-                connection, _ = self.listener.accept()
+                try:
+                    connection, _ = self.listener.accept()
+                except socket.timeout:
+                    continue
                 serve_connection(connection, self.disk)
         except BaseException as exc:
             if not self._stop.is_set():

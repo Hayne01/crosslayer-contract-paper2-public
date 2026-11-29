@@ -47,5 +47,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: powercut-a06-evidence
-          path: runs/a06-*
+          path: |
+            runs/a06-*/summary.json
+            runs/a06-*/guest.log
+            runs/a06-*/qemu.stderr.log
+            runs/a06-*/qemu-command.json
+            runs/a06-*/scan.stdout.jsonl
+            runs/a06-*/scan.stderr.txt
+            runs/a06-*/disk.img
           if-no-files-found: warn

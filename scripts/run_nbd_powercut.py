@@ -93,11 +93,15 @@ def main() -> int:
                 crash_ready = True
                 break
             if process.poll() is not None:
-                tail = guest_text[-4000:]
-                raise RuntimeError(f"QEMU exited before CRASH_READY with code {process.returncode}: {tail}")
+                guest_tail = guest_text[-4000:]
+                error_tail = qemu_stderr.read_text(encoding="utf-8", errors="replace")[-4000:]
+                server_tail = f"NBD server error: {server.error}\n" if server.error is not None else ""
+                raise RuntimeError(f"QEMU exited before CRASH_READY with code {process.returncode}: {server_tail}{error_tail}{guest_tail}")
             if time.monotonic() >= deadline:
-                tail = guest_text[-4000:]
-                raise TimeoutError(f"guest did not reach CRASH_READY: {tail}")
+                guest_tail = guest_text[-4000:]
+                error_tail = qemu_stderr.read_text(encoding="utf-8", errors="replace")[-4000:]
+                server_tail = f"NBD server error: {server.error}\n" if server.error is not None else ""
+                raise TimeoutError(f"guest did not reach CRASH_READY: {server_tail}{error_tail}{guest_tail}")
             time.sleep(0.05)
         process.kill()
         process.wait(timeout=10)

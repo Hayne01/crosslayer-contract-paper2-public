@@ -73,4 +73,6 @@ def test_nbd_server_binds_ephemeral_port(tmp_path: Path) -> None:
     image.write_bytes(b"\0" * 512)
     server = NbdServer(image)
     assert server.disk.size == 512
+    server.start()
     server.close()
+    assert not server._thread.is_alive()
