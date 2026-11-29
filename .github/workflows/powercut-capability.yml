@@ -23,6 +23,12 @@ jobs:
             command -v mkfs.xfs || true
             command -v mkfs.f2fs || true
             sudo apt-get update
+            host_release=$(uname -r)
+            for package in "linux-modules-$host_release" "linux-modules-extra-$host_release"; do
+              if apt-cache show "$package" >/dev/null 2>&1; then
+                sudo apt-get install -y "$package"
+              fi
+            done
             sudo apt-get install -y f2fs-tools xfsprogs linux-image-azure
             guest_release=
             for candidate in $(find /boot -maxdepth 1 -name 'vmlinuz-*' | sort -V); do
@@ -58,7 +64,10 @@ jobs:
             echo "GUEST_RELEASE=$guest_release"
             for fs in xfs f2fs; do
               sudo modprobe "$fs" || true
-              grep -qw "$fs" /proc/filesystems
+              if ! grep -qw "$fs" /proc/filesystems; then
+                echo "HOST_FILESYSTEM_UNAVAILABLE $fs"
+                exit 1
+              fi
               ls "/lib/modules/$guest_release/kernel/fs/$fs"
             done
             for fs in xfs f2fs; do
