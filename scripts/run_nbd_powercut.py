@@ -4,10 +4,8 @@ import argparse
 import json
 from pathlib import Path
 import platform
-import queue
 import shutil
 import subprocess
-import threading
 import time
 
 from build_initramfs import build_initramfs
@@ -22,13 +20,6 @@ def find_kernel(release: str) -> Path:
     if not candidates:
         raise FileNotFoundError("no guest kernel found under /boot")
     return candidates[-1]
-
-
-def pump_output(process: subprocess.Popen[str], lines: queue.Queue[str | None]) -> None:
-    assert process.stdout is not None
-    for line in process.stdout:
-        lines.put(line)
-    lines.put(None)
 
 
 def run_command(command: list[str], *, timeout: float = 60.0) -> subprocess.CompletedProcess[str]:
@@ -76,7 +67,7 @@ def main() -> int:
         "-display",
         "none",
         "-serial",
-        "stdio",
+        f"file:{guest_log}",
         "-monitor",
         "none",
         "-no-reboot",
@@ -90,30 +81,24 @@ def main() -> int:
         f"file=nbd://127.0.0.1:{server.port},format=raw,if=virtio,cache=none",
     ]
     (output / "qemu-command.json").write_text(json.dumps(command, indent=2) + "\n", encoding="utf-8")
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    lines: queue.Queue[str | None] = queue.Queue()
-    assert process.stdout is not None
-    threading.Thread(target=pump_output, args=(process, lines), daemon=True).start()
-    collected: list[str] = []
+    qemu_stderr = output / "qemu.stderr.log"
+    with qemu_stderr.open("wb") as error_handle:
+        process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=error_handle)
     crash_ready = False
     deadline = time.monotonic() + args.timeout
     try:
         while True:
-            if time.monotonic() >= deadline:
-                raise TimeoutError("guest did not reach CRASH_READY")
-            try:
-                line = lines.get(timeout=0.2)
-            except queue.Empty:
-                if process.poll() is not None:
-                    raise RuntimeError(f"QEMU exited before CRASH_READY with code {process.returncode}")
-                continue
-            if line is None:
-                raise RuntimeError(f"QEMU exited before CRASH_READY with code {process.returncode}")
-            collected.append(line)
-            guest_log.write_text("".join(collected), encoding="utf-8")
-            if "CRASH_READY" in line:
+            guest_text = guest_log.read_text(encoding="utf-8", errors="replace") if guest_log.exists() else ""
+            if "CRASH_READY" in guest_text:
                 crash_ready = True
                 break
+            if process.poll() is not None:
+                tail = guest_text[-4000:]
+                raise RuntimeError(f"QEMU exited before CRASH_READY with code {process.returncode}: {tail}")
+            if time.monotonic() >= deadline:
+                tail = guest_text[-4000:]
+                raise TimeoutError(f"guest did not reach CRASH_READY: {tail}")
+            time.sleep(0.05)
         process.kill()
         process.wait(timeout=10)
     finally:
@@ -121,8 +106,7 @@ def main() -> int:
             process.kill()
             process.wait(timeout=10)
         server.close()
-        if process.stdout is not None:
-            process.stdout.close()
+    collected = guest_log.read_text(encoding="utf-8", errors="replace").splitlines()
     mountpoint = output / "recovered"
     mountpoint.mkdir()
     mounted = False
