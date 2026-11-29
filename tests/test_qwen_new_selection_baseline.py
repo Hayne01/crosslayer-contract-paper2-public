@@ -183,3 +183,21 @@ def test_analysis_rejects_result_digest_mismatch_and_failed_rows(tmp_path: Path)
     failed[0]["evaluation_error"] = "injected failure"
     with pytest.raises(ValueError, match="incomplete or failed"):
         baseline.build_pool(trace, summary, failed)
+
+
+def test_manuscript_table_matches_committed_baseline_json() -> None:
+    root = Path(__file__).resolve().parents[1]
+    data = json.loads((root / "paper" / "figures" / "qwen-new-selection-baseline.json").read_text(encoding="utf-8"))
+    manuscript = (root / "paper" / "sections" / "evaluation.tex").read_text(encoding="utf-8")
+    for budget in (8, 16, 24, 36):
+        result = data["budgets"][str(budget)]
+        expected = (
+            f"{budget} & {result['random']['exact_expected_hits']:.2f} & "
+            f"{result['white_box']['hits']}/6 & {result['generic']['hits']}/6 & "
+            f"{result['random']['mean_non_violation_rate']:.3f} \\\\"
+        )
+        normalized_manuscript = " ".join(manuscript.split())
+        normalized_expected = " ".join(expected.split())
+        assert normalized_expected in normalized_manuscript
+    assert "precision at budget 16 is therefore 0.375" in manuscript
+    assert "recalls 0.0 at budget 8 and 0.097 at budget 16" in manuscript
