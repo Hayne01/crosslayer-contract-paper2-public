@@ -281,9 +281,9 @@ def recover_journal_copy(source: Path, destination: Path, scratch: Path) -> dict
     shutil.copy2(source, destination)
     result: dict[str, Any] = {
         "image_sha256_before_recovery": file_sha256(destination),
-        "tool": "e2fsck -fy",
+        "tool": "e2fsck -fy -E journal_only",
     }
-    recovered = run(["e2fsck", "-fy", str(destination)], check=False)
+    recovered = run(["e2fsck", "-fy", "-E", "journal_only", str(destination)], check=False)
     result.update(
         {
             "returncode": recovered.returncode,
@@ -419,6 +419,7 @@ def main() -> int:
             unlink_output = wait_marker(worker, "UNLINK_RETURNED", args.timeout, pending_stdout)
             markers.append({"marker": "UNLINK_RETURNED", "output": unlink_output})
             run(["dmsetup", "message", name, "0", "mark", "unlink-issued"])
+            run(["sync"])
             settle_result = wait_log_settled(log_image, args.settle_seconds, args.timeout)
             run(["dmsetup", "message", name, "0", "mark", "unlink-settled"])
             worker.stdin.write(b"continue\n")
@@ -549,7 +550,7 @@ def main() -> int:
             "sector_size": sector_size,
             "image_size_bytes": image.stat().st_size,
             "filesystem": "ext4",
-            "namespace_recovery": "e2fsck -fy on a copy, followed by read-only debugfs -c",
+            "namespace_recovery": "e2fsck -fy -E journal_only on a copy, followed by read-only debugfs -c",
         },
         "dm_log_writes": {
             "magic": hex(LOG_MAGIC),
@@ -572,7 +573,7 @@ def main() -> int:
         "evidence_scope": (
             "Exhaustive in-order sector-write prefixes between a durable first-rename baseline "
             "and a bounded stable point after the unlink-issued mark on ext4. Each raw prefix "
-            "is copied and processed with e2fsck -fy before read-only namespace inspection; "
+            "is copied and processed with e2fsck -fy -E journal_only before read-only namespace inspection; "
             "raw and recovered images are preserved separately. Entry-count stability is an "
             "observation bound, not a transaction barrier. This is not an exhaustive "
             "device-reordering proof, a physical power-loss measurement, or a LevelDB recovery result."

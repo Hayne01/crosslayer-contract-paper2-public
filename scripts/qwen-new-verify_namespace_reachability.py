@@ -107,7 +107,7 @@ def replay(image: bytearray, entry: dict[str, Any], sector_size: int) -> None:
 def recovered_namespace(image: bytes, scratch: Path) -> tuple[str, str]:
     path = scratch / "recovery.img"
     path.write_bytes(image)
-    checked = subprocess.run(["e2fsck", "-fy", str(path)], capture_output=True, text=True, check=False)
+    checked = subprocess.run(["e2fsck", "-fy", "-E", "journal_only", str(path)], capture_output=True, text=True, check=False)
     if checked.returncode not in (0, 1):
         raise ValueError(f"independent journal recovery failed: {checked.returncode}: {checked.stdout}{checked.stderr}")
     recovered = path.read_bytes()
@@ -179,7 +179,7 @@ def verify(root: Path) -> dict[str, object]:
         scratch = Path(temporary)
         baseline_hash, baseline_class = recovered_namespace(baseline, scratch)
         if baseline_hash != baseline_recovery["image_sha256_after_recovery"] or baseline_class != "baseline":
-            raise ValueError("independent baseline recovery mismatch")
+            raise ValueError(f"independent baseline recovery mismatch: expected={baseline_recovery['image_sha256_after_recovery']}/{baseline_recovery['namespace']['classification']} actual={baseline_hash}/{baseline_class}")
         if baseline_recovery["namespace"]["classification"] != baseline_class:
             raise ValueError("baseline recovery classification mismatch")
         image = baseline
