@@ -26,6 +26,31 @@ def run_command(command: list[str], *, timeout: float = 60.0) -> subprocess.Comp
     return subprocess.run(command, check=True, capture_output=True, text=True, timeout=timeout)
 
 
+def is_current_missing_error(stderr: str) -> bool:
+    message = stderr.lower()
+    return "current" in message and any(
+        marker in message
+        for marker in ("no such file or directory", "not found", "does not exist")
+    )
+
+
+def namespace_state(path: Path) -> dict[str, object]:
+    current = path / "CURRENT"
+    current_target = None
+    if current.is_file():
+        try:
+            current_target = current.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            pass
+    return {
+        "current_exists": current.is_file(),
+        "current_target": current_target,
+        "manifest_files": sorted(entry.name for entry in path.glob("MANIFEST-*")),
+        "log_files": sorted(entry.name for entry in path.glob("*.log")),
+        "entries": sorted(entry.name for entry in path.iterdir()) if path.is_dir() else [],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", type=Path, required=True)
@@ -119,18 +144,26 @@ def main() -> int:
     scan_returncode: int | None = None
     scan_stdout = ""
     scan_stderr = ""
-    current_exists: bool | None = None
+    namespace: dict[str, object] | None = None
     try:
         run_command(["sudo", "mount", "-o", "loop", str(image), str(mountpoint)])
         mounted = True
-        current_exists = (mountpoint / "db" / "CURRENT").is_file()
-        scan = subprocess.run([str(worker), "scan", str(mountpoint / "db")], capture_output=True, text=True, timeout=60)
+        namespace = namespace_state(mountpoint / "db")
+        scan = subprocess.run(
+            ["sudo", "-n", str(worker), "scan", str(mountpoint / "db")],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
         scan_returncode = scan.returncode
         scan_stdout = scan.stdout
         scan_stderr = scan.stderr
     finally:
         if mounted:
             run_command(["sudo", "umount", str(mountpoint)])
+    (output / "namespace-before-recovery.json").write_text(
+        json.dumps(namespace, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     (output / "scan.stdout.jsonl").write_text(scan_stdout, encoding="utf-8")
     (output / "scan.stderr.txt").write_text(scan_stderr, encoding="utf-8")
     acknowledged = any('"acknowledged":true' in line for line in collected)
@@ -143,23 +176,36 @@ def main() -> int:
     nbd_stats = server.disk.stats()
     if server.error is not None:
         raise RuntimeError(f"NBD server failed: {server.error}")
-    violation_candidate = crash_ready and acknowledged and current_exists is False and scan_returncode != 0
+    current_exists = namespace["current_exists"] if namespace is not None else None
+    current_missing_error = is_current_missing_error(scan_stderr)
+    violation_candidate = (
+        crash_ready
+        and acknowledged
+        and current_exists is False
+        and scan_returncode != 0
+        and current_missing_error
+    )
+    control_valid = scan_returncode == 0 and recovered_expected_key
+    reachability = "T1_candidate" if violation_candidate else "control" if control_valid else "evaluation_error"
     summary = {
         "mode": args.mode,
         "mount_options": args.mount_opts,
         "evidence_origin": "qemu_vm_with_flush_committed_nbd",
-        "reachability": "T1_candidate" if violation_candidate else "control",
+        "reachability": reachability,
         "crash_ready": crash_ready,
         "durable_ack_observed": acknowledged,
         "nbd": nbd_stats,
+        "namespace_before_recovery_scan": namespace,
         "current_exists_before_recovery_scan": current_exists,
         "scan_returncode": scan_returncode,
+        "scan_stderr": scan_stderr,
+        "current_missing_error": current_missing_error,
         "recovered_expected_key": recovered_expected_key,
         "violation_candidate": violation_candidate,
     }
     (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2, sort_keys=True))
-    return 0 if crash_ready and nbd_stats["flush_count"] > 0 else 1
+    return 0 if crash_ready and nbd_stats["flush_count"] > 0 and (violation_candidate or control_valid) else 1
 
 
 if __name__ == "__main__":

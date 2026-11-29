@@ -24,6 +24,7 @@ from nbd_server import (  # noqa: E402
     recv_exact,
     serve_connection,
 )
+from run_nbd_powercut import is_current_missing_error, namespace_state  # noqa: E402
 
 
 def request(command: int, handle: int, offset: int = 0, length: int = 0, flags: int = 0, payload: bytes = b"") -> bytes:
@@ -77,3 +78,23 @@ def test_nbd_server_binds_ephemeral_port(tmp_path: Path) -> None:
     server.start()
     server.close()
     assert not server._thread.is_alive()
+
+
+def test_current_missing_error_excludes_permission_failures() -> None:
+    assert is_current_missing_error("IO error: /db/CURRENT: No such file or directory\n")
+    assert not is_current_missing_error("IO error: /db/LOCK: Permission denied\n")
+    assert not is_current_missing_error("IO error: /db/MANIFEST-000001: No such file or directory\n")
+
+
+def test_namespace_state_records_recovery_inputs(tmp_path: Path) -> None:
+    (tmp_path / "CURRENT").write_text("MANIFEST-000007\n", encoding="utf-8")
+    (tmp_path / "MANIFEST-000007").write_bytes(b"manifest")
+    (tmp_path / "000008.log").write_bytes(b"wal")
+    (tmp_path / "LOCK").write_bytes(b"")
+    assert namespace_state(tmp_path) == {
+        "current_exists": True,
+        "current_target": "MANIFEST-000007",
+        "manifest_files": ["MANIFEST-000007"],
+        "log_files": ["000008.log"],
+        "entries": ["000008.log", "CURRENT", "LOCK", "MANIFEST-000007"],
+    }
