@@ -1,0 +1,63 @@
+name: namespace-prefix-reachability
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/namespace-reachability.yml'
+      - 'CMakeLists.txt'
+      - 'native/qwen-new-namespace_worker.cpp'
+      - 'scripts/qwen-new-namespace_reachability.py'
+      - 'tests/test_qwen_new_namespace_reachability.py'
+
+permissions:
+  contents: read
+
+jobs:
+  reachability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out pinned LevelDB sources
+        uses: actions/checkout@v4
+        with:
+          repository: google/leveldb
+          ref: 29465588d3dfdc80fba5e198037582b8fdb5dd60
+          path: third_party/leveldb
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies and package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dmsetup e2fsprogs util-linux
+          python -m pip install -e '.[test]'
+      - name: Test parser, replay, and classifier
+        run: python -m pytest tests/test_qwen_new_namespace_reachability.py -q
+      - name: Build namespace worker
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target qwen-new-namespace_worker qwen-new-namespace_worker_static -j 2
+      - name: Check device-mapper and mount capabilities
+        run: |
+          sudo modprobe dm-log-writes
+          sudo dmsetup targets | grep -F log-writes
+          sudo losetup --find
+          test -e /dev/mapper/control
+      - name: Enumerate ext4 sector-write prefixes
+        run: |
+          sudo python scripts/qwen-new-namespace_reachability.py \
+            --worker build/qwen-new-namespace_worker_static \
+            --output runs/namespace-reachability \
+            --size-mib 64 \
+            --max-target-prefixes 4096 \
+            --settle-seconds 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: namespace-prefix-reachability
+          path: runs/namespace-reachability/
+          if-no-files-found: warn
+          retention-days: 30

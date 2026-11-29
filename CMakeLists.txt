@@ -27,6 +27,15 @@ if(UNIX AND NOT APPLE)
   target_compile_features(leveldb_worker_static PRIVATE cxx_std_17)
   target_link_options(leveldb_worker_static PRIVATE -static)
 
+  add_executable(qwen-new-namespace_worker native/qwen-new-namespace_worker.cpp)
+  target_compile_features(qwen-new-namespace_worker PRIVATE cxx_std_17)
+  target_compile_options(qwen-new-namespace_worker PRIVATE -Wall -Wextra -Werror)
+
+  add_executable(qwen-new-namespace_worker_static native/qwen-new-namespace_worker.cpp)
+  target_compile_features(qwen-new-namespace_worker_static PRIVATE cxx_std_17)
+  target_compile_options(qwen-new-namespace_worker_static PRIVATE -Wall -Wextra -Werror)
+  target_link_options(qwen-new-namespace_worker_static PRIVATE -static)
+
   add_library(crosslayer_syscall SHARED native/syscall_shim.c)
   target_compile_options(crosslayer_syscall PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(crosslayer_syscall PRIVATE dl pthread)
