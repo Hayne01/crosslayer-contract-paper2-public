@@ -277,6 +277,20 @@ def namespace_via_mount(mountpoint: Path) -> dict[str, Any]:
     return state
 
 
+def namespace_fingerprint(state: dict[str, Any]) -> str:
+    fields = {
+        key: state[key]
+        for key in (
+            "current_exists",
+            "current_target",
+            "manifest1_exists",
+            "manifest2_exists",
+            "db_entries",
+        )
+    }
+    return hashlib.sha256(json.dumps(fields, sort_keys=True).encode("utf-8")).hexdigest()
+
+
 def recover_journal_copy(source: Path, destination: Path, scratch: Path) -> dict[str, Any]:
     shutil.copy2(source, destination)
     result: dict[str, Any] = {
@@ -296,6 +310,7 @@ def recover_journal_copy(source: Path, destination: Path, scratch: Path) -> dict
     if recovered.returncode not in (0, 1):
         raise RuntimeError(f"journal recovery failed: {result}")
     result["namespace"] = namespace_via_debugfs(destination, scratch.with_suffix(".debugfs.txt"))
+    result["namespace_sha256"] = namespace_fingerprint(result["namespace"])
     return result
 
 
@@ -504,6 +519,7 @@ def main() -> int:
                 "classification": classification,
                 "image_sha256": state["image_sha256"],
                 "recovered_image_sha256": recovery["image_sha256_after_recovery"],
+                "recovered_namespace_sha256": recovery["namespace_sha256"],
             }
         )
         if classification != previous_classification:

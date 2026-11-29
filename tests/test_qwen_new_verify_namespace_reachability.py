@@ -73,6 +73,7 @@ def make_artifact(root: Path) -> None:
             "recovery": {
                 "image_sha256_before_recovery": hashlib.sha256(baseline).hexdigest(),
                 "image_sha256_after_recovery": hashlib.sha256(baseline).hexdigest(),
+                "namespace_sha256": "baseline-ns",
                 "namespace": {"classification": "baseline"},
             },
         },
@@ -86,6 +87,7 @@ def make_artifact(root: Path) -> None:
                 "classification": "other",
                 "image_sha256": hashlib.sha256(prefix).hexdigest(),
                 "recovered_image_sha256": hashlib.sha256(prefix).hexdigest(),
+                "recovered_namespace_sha256": "other-ns",
             }
         ],
         "observed_states": [],
@@ -101,7 +103,7 @@ def make_artifact(root: Path) -> None:
 
 def test_verifier_accepts_independently_replayed_artifact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     make_artifact(tmp_path)
-    monkeypatch.setattr(verifier, "recovered_namespace", lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline" if image[:512] == bytes(512) else "other"))
+    monkeypatch.setattr(verifier, "recovered_namespace", lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline", "baseline-ns") if image[:512] == bytes(512) else (hashlib.sha256(image).hexdigest(), "other", "other-ns"))
 
     assert verifier.verify(tmp_path) == {
         "status": "target_not_reached_in_bounded_prefixes",
@@ -112,7 +114,7 @@ def test_verifier_accepts_independently_replayed_artifact(tmp_path: Path, monkey
 
 def test_verifier_rejects_modified_prefix_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     make_artifact(tmp_path)
-    monkeypatch.setattr(verifier, "recovered_namespace", lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline" if image[:512] == bytes(512) else "other"))
+    monkeypatch.setattr(verifier, "recovered_namespace", lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline", "baseline-ns") if image[:512] == bytes(512) else (hashlib.sha256(image).hexdigest(), "other", "other-ns"))
     summary = json.loads((tmp_path / "summary.json").read_text())
     summary["prefix_records"][0]["image_sha256"] = "0" * 64
     (tmp_path / "summary.json").write_text(json.dumps(summary))
@@ -133,9 +135,9 @@ def test_verifier_rejects_modified_recovered_prefix(tmp_path: Path, monkeypatch:
     monkeypatch.setattr(
         verifier,
         "recovered_namespace",
-        lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline")
+        lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline", "baseline-ns")
         if image[:512] == bytes(512)
-        else ("0" * 64, "other"),
+        else ("0" * 64, "other", "wrong-ns"),
     )
 
     with pytest.raises(ValueError, match="prefix 2 recovery mismatch"):
