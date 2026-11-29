@@ -640,11 +640,12 @@ def test_verifier_rejects_worker_transcript_tampering(verifier_run, field: str) 
 
 def test_verifier_normalizes_only_rerun_image_paths(verifier_run, monkeypatch) -> None:
     output, _worker, _preload, verify = verifier_run
+    monkeypatch.chdir(output.parent)
     rows = _read_rows(output)
     failed = [row for row in rows if row["first_returncode"] != 0]
     assert failed
     for row in failed:
-        image = output / row["recovery_image"]
+        image = Path("run") / row["recovery_image"]
         error = f"Invalid argument: {image}: does not exist (create_if_missing is false)"
         row["recovery_error"] = row["second_recovery_error"] = error
         row["first_stderr"] = row["second_stderr"] = error

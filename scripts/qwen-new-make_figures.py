@@ -103,7 +103,7 @@ def architecture_figure(output: Path) -> None:
     stages = (
         ("1  SPECIFY", ("Source-pinned PCL", "trace-event selectors", "file + directory rules"), TEAL),
         ("2  ENUMERATE", ("Durability vectors d", "bounded prefix images", "SHA-256 manifests"), NAVY),
-        ("3  CHECK", ("Physical-record replay", "real LevelDB restart", "two independent oracles"), TEAL),
+        ("3  CHECK", ("Physical-record replay", "real LevelDB restart", "differential recovery check"), TEAL),
         ("4  CLASSIFY", ("pass / mismatch", "unproven / candidate", "reachability tier"), ORANGE),
     )
     for index, (title, body, color) in enumerate(stages):

@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 import hashlib
 import json
 import math
+import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import shutil
 import tempfile
@@ -257,8 +258,12 @@ def _durability(row: Mapping[str, object], locator: str) -> DurabilityVector:
 
 
 def _normalized_transcript(text: str, *paths: Path) -> str:
-    for path in sorted({str(path) for path in paths}, key=len, reverse=True):
-        text = text.replace(path, "<IMAGE>")
+    variants = set()
+    for path in paths:
+        for value in (str(path), os.path.relpath(path)):
+            variants.update((value, value.replace("\\", "/")))
+    for value in sorted(variants, key=len, reverse=True):
+        text = text.replace(value, "<IMAGE>")
     return text
 
 
