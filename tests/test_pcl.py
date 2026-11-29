@@ -5,11 +5,13 @@ import pytest
 from crosslayer_contract.catalog import CANDIDATE_AUDITS, summarize_audits
 from crosslayer_contract.pcl import (
     AuditItem,
+    ContractContext,
     FSCoverage,
     MappingStatus,
     Predicate,
     PredicateKind,
     Severity,
+    evaluate,
 )
 
 
@@ -40,6 +42,23 @@ def test_all_predicates_validate_arity() -> None:
 def test_invalid_predicates_are_rejected(kind: PredicateKind, args: tuple[str, ...]) -> None:
     with pytest.raises(ValueError):
         Predicate(kind, args)
+
+
+def test_predicates_evaluate_against_explicit_observations() -> None:
+    context = ContractContext(
+        aliases={"source": "e1", "barrier": "e3"},
+        durable_events=frozenset({"e1", "e2"}),
+        visible_events=frozenset({"e2"}),
+        atomic_events=frozenset({"e1"}),
+        sync_points={"dir": frozenset({"e3"})},
+        orphan_paths=("000001.dbtmp",),
+    )
+    assert evaluate(Predicate(PredicateKind.PERSISTED_BEFORE, ("source", "e2")), context)
+    assert evaluate(Predicate(PredicateKind.ATOMIC, ("source",)), context)
+    assert evaluate(Predicate(PredicateKind.SYNCED, ("dir", "barrier")), context)
+    assert not evaluate(Predicate(PredicateKind.MUST_SYNC, ("dir", "missing")), context)
+    assert not evaluate(Predicate(PredicateKind.VISIBLE_AFTER, ("source", "e2")), context)
+    assert not evaluate(Predicate(PredicateKind.NO_ORPHAN, ("*.dbtmp",)), context)
 
 
 def test_audit_requires_evidence_fields() -> None:

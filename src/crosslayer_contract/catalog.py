@@ -56,6 +56,19 @@ CANDIDATE_AUDITS = (
 )
 
 
+A06_DEFENSE = _a(
+    "A06-defense",
+    _p(PredicateKind.MUST_SYNC, "dir(CURRENT)", "return(SetCurrentFile)"),
+    "third_party/leveldb/db/filename.cc:123-138",
+    "SetCurrentFile returns after renaming CURRENT",
+    FSCoverage.NOT_COVERED,
+    Severity.CRITICAL,
+    notes="Derived defensive rule: the parent directory must be synchronized before the helper returns.",
+)
+
+ALL_AUDITS = CANDIDATE_AUDITS + (A06_DEFENSE,)
+
+
 @dataclass(frozen=True)
 class AuditSummary:
     total: int

@@ -6,26 +6,30 @@ This artifact implements an executable first step toward cross-layer crash-consi
 
 ## Implemented
 
-- Six-predicate Persistence Contract Language (PCL) and audit-entry schema.
+- Six-predicate Persistence Contract Language (PCL), executable over explicit observation bindings, and audit-entry schema.
 - Twenty candidate LevelDB assumptions, explicitly marked as candidates rather than confirmed defects.
+- Hash-pinned, source-range-checked declarative bindings for A03, A05, A06, and the derived A06-defense rule.
 - JSONL persistence-event traces and explicit durability result vectors.
 - Bounded crash-cut and unsynchronized-prefix enumeration.
+- A necessary `linux-sync-minimal` file/directory synchronization profile and an `unconstrained` simulator ablation. The Linux profile is not a portable POSIX guarantee and is not sufficient to prove physical reachability.
 - Crash-image materialization with SHA-256 manifests and path-containment checks.
-- A key-level durable-contract checker and second-restart idempotence check.
+- A fail-closed supported-subset gate that rejects SST/ingest paths, unsupported comparators, and ambiguous WAL-to-golden-record mappings before enumeration.
+- A key-level durable-contract checker, versioned recovery-diagnostic whitelist, namespace hashes, and an unconditional second-restart idempotence check.
 - A LevelDB WAL/MANIFEST/CURRENT replay oracle for empty snapshots without SST files.
 - A LevelDB C-API worker and Linux `LD_PRELOAD` syscall recorder.
+- Fresh same-trace constrained/unconstrained probes plus an independent exhaustive-JSON verifier that re-enumerates, re-renders, replays, and recomputes classifications without invoking the worker.
 - End-to-end LevelDB probe that records, truncates, materializes, reopens, and scans crash images.
-- A QEMU/ext4 power-cut pilot with a volatile NBD device that commits guest writes only on flush or FUA.
+- A QEMU/ext4/XFS/F2FS power-cut pilot with a volatile NBD device that commits guest writes only on flush or FUA.
 
 ## Current evidence boundary
 
-The Python core has deterministic unit tests. GitHub Actions runs separate asynchronous and synchronous LevelDB probes. A successful workflow means the harness ran without evaluation or enumeration errors; it does not mean LevelDB is correct or defective. For the supported empty-snapshot, no-SST subset, the oracle parses CURRENT and MANIFEST, replays physical WAL records with CRC32C and WriteBatch decoding, and requires the worker's recovered state or open error to match replay. A mismatch is an evaluation error, not a defect. SST replay and full engine semantics remain unsupported.
+The Python core has deterministic unit tests. GitHub Actions runs fresh asynchronous and synchronous paired probes: each mode is populated once, then the unconstrained and Linux-closure profiles are independently enumerated and evaluated from the same recorded trace and cut set. A successful workflow means the harness ran without evaluation or enumeration errors and the independent verifier passed; it does not mean LevelDB is correct or defective. For the supported empty-snapshot, no-SST subset, the oracle parses CURRENT and MANIFEST, replays physical WAL records with CRC32C and WriteBatch decoding, and requires the worker's recovered state or recognized open error to match replay. A worker/replay disagreement is an evaluation error, not a defect. SST replay and full engine semantics remain unsupported.
 
 An ACK records successful return from `put`. It creates a durable requirement only in synchronous mode; an acknowledged asynchronous write remains optional after a crash.
 
 The syscall recorder serializes intercepted persistence operations to make completion order deterministic. This is a modeling choice, not a claim that the original engine had no concurrent background work. Compaction coverage and quiescence require separate validation.
 
-The VM pilot is separate from the materialized T2 probe. It provides physical reproduction only under the declared volatile-NBD flush-commit model. It does not model torn sectors, device firmware, or arbitrary device reordering, and a repair-path result must not be described as data loss on the normal synchronous-put path.
+The user-space probe is separate from the physical VM pilot. Its materialized images have unproven reachability. The VM pilot provides physical reproduction only under the declared volatile-NBD flush-commit model. It does not model torn sectors, device firmware, or arbitrary device reordering, and a repair-path result must not be described as data loss on the normal synchronous-put path.
 
 ## Reproduce
 
@@ -34,28 +38,25 @@ python -m pip install -e '.[test]'
 python -m pytest -q
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j 2
-python scripts/run_leveldb_probe.py \
+ctest --test-dir build --output-on-failure
+python scripts/qwen-new-paired_probe.py \
   --worker build/leveldb_worker \
   --preload build/libcrosslayer_syscall.so \
-  --output runs/leveldb-probe \
+  --output runs/qwen-new-paired \
   --count 3 \
+  --mode both \
   --max-cuts 32 \
   --max-outcomes 64
-python scripts/run_leveldb_probe.py \
-  --worker build/leveldb_worker \
-  --preload build/libcrosslayer_syscall.so \
-  --output runs/leveldb-probe-sync \
-  --count 3 \
-  --sync \
-  --max-cuts 32 \
-  --max-outcomes 64
+for run in runs/qwen-new-paired/leveldb-probe-*-*; do
+  python scripts/qwen-new-verify_results.py --run "$run"
+done
 ```
 
-The output directory must be absent or empty. The probe never silently truncates an oversized outcome space: each rejected cut is recorded as `enumeration_error`. Selected-cut sampling records both selected and omitted cut counts.
+The paired output directory must be absent or empty. The probe never silently truncates an oversized outcome space: each rejected cut is recorded as `enumeration_error`. Selected-cut sampling records both selected and omitted cut counts. The independent verifier checks every selected cut against fresh enumeration and fails on missing, duplicate, reordered, tampered, or misclassified outcomes.
 
 ## VM power-cut pilot
 
-The Linux pilot requires `qemu-system-x86_64`, `busybox`, `cpio`, `mkfs.ext4`, and passwordless `sudo`. It boots a static LevelDB worker in a QEMU guest, mounts the virtual disk as ext4, and kills QEMU after the worker prints `CRASH_READY`. The host NBD server keeps writes volatile until the guest issues flush or FUA; it then writes the full image to the host and calls `fsync`. This is a flush-commit device model, not a hardware power-cut or torn-sector model.
+The Linux pilot requires `qemu-system-x86_64`, `busybox`, `cpio`, `mkfs.ext4`, `mkfs.xfs`, `mkfs.f2fs`, and passwordless `sudo`. It boots a static LevelDB worker in a QEMU guest, mounts the virtual disk as the selected file system, and kills QEMU after the worker prints `CRASH_READY`. The host NBD server keeps writes volatile until the guest issues flush or FUA; it then writes the full image to the host and calls `fsync`. This is a flush-commit device model, not a hardware power-cut or torn-sector model. Pass `--kernel-release` when the guest kernel differs from the host; CI selects a distribution guest kernel with ext4/XFS/F2FS modules and separately verifies that the host can mount all three file systems for recovery.
 
 ```sh
 python scripts/run_nbd_powercut.py \
@@ -66,11 +67,23 @@ python scripts/run_nbd_powercut.py \
   --worker build/leveldb_worker_static \
   --output runs/a06-repair-default \
   --mode repair-pause
+python scripts/run_nbd_powercut.py \
+  --worker build/leveldb_worker_static \
+  --output runs/a06-xfs-default \
+  --filesystem xfs \
+  --mode populate-pause
+python scripts/run_nbd_powercut.py \
+  --worker build/leveldb_worker_static \
+  --output runs/a06-f2fs-repair \
+  --filesystem f2fs \
+  --mode repair-pause
 ```
 
-The recovery scan runs as root because the ext4 mount is root-owned, and it is repeated to check second-restart behavior. A scenario is a control only when a synchronous ACK is observed, both recovery scans succeed, and both recover the expected key. A T1 candidate additionally requires `CURRENT` to be absent before recovery and both scans to return LevelDB's normalized missing-database error with `create_if_missing=false`.
+Default image sizes are 64 MiB for ext4, 512 MiB for XFS, and 256 MiB for F2FS; `--size-mib` overrides them.
 
-## Smoke evidence (2026-11-29)
+The recovery scan runs as root because the mount is root-owned. The current harness unmounts and remounts the image before the second scan, records both namespaces and actual mount types/options, and verifies the expected key and value. A scenario is a control only in `populate-pause` mode when a matching synchronous ACK is observed, `CURRENT` exists, both scans succeed, and both recover the expected record. A T1 candidate additionally requires `repair-pause` mode, the ordered `CURRENT_DELETED`/`REPAIR_BEGIN`/`REPAIR_RETURNED`/`CRASH_READY` markers, `CURRENT` to be absent before recovery, and both scans to return LevelDB's normalized missing-database error with `create_if_missing=false`.
+
+## Historical smoke evidence (superseded methodology)
 
 Public mirror commit `2447e3dfd14914aeb99402715a3eefe81a9f3622`, Actions run `46223297395`, LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
 
@@ -79,30 +92,66 @@ Public mirror commit `2447e3dfd14914aeb99402715a3eefe81a9f3622`, Actions run `46
 | async | 42 | 17 | 162 | 162 | 0 | 69 |
 | sync | 45 | 20 | 122 | 104 | 18 | 36 |
 
-Both runs omitted zero cuts and produced zero evaluation or enumeration errors. The replay oracle matched all 284 recorded worker outcomes, including expected open errors. The open-error column is a subset of outcomes before the first durable requirement, not an additional outcome class. All 18 synchronous mismatches require the materialized namespace outcome `rename(CURRENT)=false`; 12 images have no CURRENT and six retain an older CURRENT. These are T2 oracle results, not T1 defect claims or pass rates.
+These archived rows predate the diagnostic whitelist, unconditional second restart, namespace hashes, and fresh paired ablation. They are retained only as historical provenance and are not accepted by the current figure generator. In particular, the old practice of re-evaluating archived vectors under `posix-sync-minimal` has been removed: the current method enumerates each profile afresh from the same trace before evaluation. Historical model outcomes have unproven reachability and are not T1 defect claims or pass rates.
 
 ## Physical VM evidence (2026-11-29)
 
-Public mirror commit `a74d59492a4d53e258ac054a060d271894581238`, Actions run [`46230584397`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46230584397), LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
+Public mirror commit `d6ade286da57bc461cd8687a2f888300decf98c5`, Actions run [`46238127559`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46238127559), LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
 
-| Scenario | Trials | Sync ACK | CURRENT present | Expected key recovered (both scans) | NBD flush/write commands | Committed write bytes | Outcome |
+| Scenario | Trials | Sync ACK | CURRENT present | Expected key recovered (both true-restart scans) | NBD flush/write commands | Committed write bytes | Outcome |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | default ext4, synchronous put | 5 | 5/5 | 5/5 | 5/5 | 15 / 22 | 233,472 | control |
 | `noauto_da_alloc,nodelalloc`, synchronous put | 5 | 5/5 | 5/5 | 5/5 | 13 / 18 | 200,704 | control |
 | default ext4, injected repair | 5 | 5/5 | 0/5 | 0/5 | 21 / 30 | 348,160 | T1 candidate 5/5 |
+| default XFS, synchronous put | 5 | 5/5 | 5/5 | 5/5 | 15 / 16 | 2,158,592--2,159,104 | control |
+| default XFS, injected repair | 5 | 5/5 | 0/5 | 0/5 | 21--23 / 22--23 | 2,182,144--2,183,168 | T1 candidate 5/5 |
+| default F2FS, synchronous put | 5 | 5/5 | 5/5 | 5/5 | 9 / 12 | 77,824 | control |
+| default F2FS, injected repair | 5 | 5/5 | 0/5 | 0/5 | 15 / 21 | 126,976 | T1 candidate 5/5 |
 
-Every trial reached `CRASH_READY`, recorded at least one NBD flush, and ended with zero uncommitted NBD write bytes. That counter alone does not prove the final rename durable: a namespace change still held in guest memory may issue no block write. The two put controls recovered `key-000000` with value `durable-before-crash` on both the first and second recovery scans. In every repair trial, the pre-recovery namespace contained `MANIFEST-000001`, an SST, and `lost/`, but no `CURRENT`; both scans returned `does not exist (create_if_missing is false)`.
+Every trial reached `CRASH_READY`, recorded at least one NBD flush, and ended with zero FUA commands, zero discard commands, and zero uncommitted NBD write bytes. The four put-control scenarios recovered `key-000000` with value `durable-before-crash` on both LevelDB opens after a real unmount/remount. The weakened ext4 options apply only to the guest workload mount; host recovery mounts use default options. In every repair trial, the pre-scan namespace contained a MANIFEST and SST but no `CURRENT`; both opens returned `does not exist (create_if_missing is false)`.
 
-The recorded environment is kernel `7.0.0-1020-azure`, QEMU `8.2.2`, and `mke2fs 1.47.0`. Artifact `15297094517` has SHA-256 `8f3467a5025f775b4ccce0a7d3c47d9abc5c051fabc04306c74113ff4d28fffb`.
+The recorded environment is guest kernel `7.0.0-1020-azure`, host kernel `7.0.0-1018-aws`, QEMU `8.2.2`, `mke2fs 1.47.0`, `mkfs.xfs 6.6.0`, and `mkfs.f2fs 1.16.0`. Artifact `15301071524` has digest `sha256:7c77ff2d7155b2452ff44e73820830a948a806ebc64142bd36d13a387d702ddc`. The figure generator validates all 35 scenario predicates and records SHA-256 hashes for all 385 uploaded evidence files.
 
 The repair scenario first creates a database with a synchronous put, fsyncs the database directory, durably deletes `CURRENT`, calls `leveldb_repair_db`, and crashes after the repair call returns. `SetCurrentFile` fsyncs its temporary file and renames it to `CURRENT`, but does not fsync the parent directory afterward (`third_party/leveldb/db/filename.cc:123-138`); repair reaches the same helper (`third_party/leveldb/db/repair.cc:397-400`). LevelDB checks for `CURRENT` before recovery and emits the normalized missing-database error when creation is disabled (`third_party/leveldb/db/db_impl.cc:305-315`). This is a physically reproduced A06 candidate under the declared flush-commit NBD model, not evidence that an ordinary synchronous put lost data and not a confirmed upstream defect. `RepairDB` is documented as best-effort; the candidate assumption is narrower: a successful repair return should leave a crash-recoverable namespace.
 
+## Reproduce figures
+
+```sh
+python -m pip install matplotlib
+python scripts/qwen-new-profile_ablation.py \
+  --run-root runs/qwen-new-paired \
+  --output paper/figures/qwen-new-profile-data.json
+python scripts/qwen-new-bind_audits.py \
+  --source-root . \
+  --specs config/qwen-new-bindings.json \
+  --trace runs/qwen-new-paired/leveldb-probe-sync-unconstrained/trace.jsonl \
+  --results runs/qwen-new-paired/leveldb-probe-sync-unconstrained/results.jsonl \
+  --profile none \
+  --output paper/figures/qwen-new-bound-audits-unconstrained.json
+python scripts/qwen-new-bind_audits.py \
+  --source-root . \
+  --specs config/qwen-new-bindings.json \
+  --trace runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/trace.jsonl \
+  --results runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/results.jsonl \
+  --profile none \
+  --output paper/figures/qwen-new-bound-audits-profile.json
+python scripts/qwen-new-make_figures.py \
+  --run-root runs/qwen-new-paired \
+  --powercut-root runs/qwen-new-ci-46238127559 \
+  --profile-data paper/figures/qwen-new-profile-data.json \
+  --bound-unconstrained paper/figures/qwen-new-bound-audits-unconstrained.json \
+  --bound-profile paper/figures/qwen-new-bound-audits-profile.json \
+  --trials 5
+```
+
+The figure script accepts only fresh paired runs whose four independent verification reports pass and whose result hashes are unchanged. It recomputes outcome counts and namespace-event labels, validates the source-bound evidence hashes, validates raw physical evidence when supplied, and writes vector PDF/SVG figures plus SHA-256 provenance JSON under `paper/figures/`. The Linux-closure bound audit uses its already freshly enumerated result set with `--profile none`; it does not filter archived vectors again.
+
 ## Interpretation
 
-- `pass`: worker recovery matches LevelDB replay and satisfies the implemented durable-contract and seqno checks.
+- `pass`: worker recovery matches LevelDB replay and satisfies the implemented durable-contract and seqno checks; failed opens are legal only when the versioned whitelist recognizes the same stable diagnostic on both restarts and all three namespace hashes match.
 - `true_violation`: replay predicts a state or recovery error that violates a durable requirement; this is not automatically a physically reproduced engine defect.
-- `oracle_policy_mismatch`: a policy-dependent file-hygiene rule fired.
-- `evaluation_error`: the harness could not materialize or evaluate the outcome.
+- `oracle_policy_mismatch`: a recovery diagnostic is unrecognized, worker/replay diagnostics disagree, or the second restart changes state/namespace without a stable outcome.
+- `evaluation_error`: the harness could not materialize or evaluate the outcome, or worker behavior disagreed with physical replay.
 - `enumeration_error`: the bounded outcome space exceeded its declared limit.
 
-Every probe outcome is labeled `evidence_origin=materialized_crash_image` and `reachability=T2`. T1 requires a physically reproduced violation. T2 requires a constructible path under stated conditions. T3 requires violating the assumed file-system contract. Neither the current candidate catalog nor the materialized probe outcomes are T1 evidence.
+Every probe outcome is labeled `evidence_origin=materialized_crash_image` and `reachability=unproven`. The verifier reconstructs the pre-recovery namespace digest from manifest hashes and independently recomputes replay, idempotence, classification, per-cut enumeration, and summary counts. T1 requires a physically reproduced violation. T2 requires a constructible path under stated conditions. T3 requires violating the assumed file-system contract. The materialized probe outcomes are not T1 evidence; only the separately validated repair pilot supplies T1 candidate evidence under its declared device model.

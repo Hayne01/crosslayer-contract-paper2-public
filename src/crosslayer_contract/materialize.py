@@ -81,9 +81,9 @@ def _apply_write(files: dict[str, bytearray], event: Event, persisted: int) -> i
     return persisted
 
 
-def _render(snapshot_files: Mapping[str, bytearray], trace: Trace, durability: DurabilityVector) -> tuple[dict[str, bytearray], int]:
+def _render(snapshot_files: Mapping[str, bytearray], trace: Trace, durability: DurabilityVector, honor_syncs: bool) -> tuple[dict[str, bytearray], int]:
     files = {name: bytearray(data) for name, data in snapshot_files.items()}
-    synced = synced_write_ids(trace)
+    synced = synced_write_ids(trace) if honor_syncs else set()
     persisted_bytes = 0
     for event in trace.events:
         if event.return_code != 0:
@@ -112,23 +112,23 @@ def _render(snapshot_files: Mapping[str, bytearray], trace: Trace, durability: D
     return files, persisted_bytes
 
 
-def render_crash_files(snapshot_dir: str | Path, trace: Trace, durability: DurabilityVector) -> tuple[dict[str, bytes], int]:
+def render_crash_files(snapshot_dir: str | Path, trace: Trace, durability: DurabilityVector, *, honor_syncs: bool = True) -> tuple[dict[str, bytes], int]:
     durability.validate(trace)
     snapshot = Path(snapshot_dir)
     if not snapshot.is_dir():
         raise ValueError(f"snapshot directory does not exist: {snapshot}")
-    files, persisted_bytes = _render(_load_snapshot(snapshot), trace, durability)
+    files, persisted_bytes = _render(_load_snapshot(snapshot), trace, durability, honor_syncs)
     return {name: bytes(data) for name, data in files.items()}, persisted_bytes
 
 
-def materialize_crash_image(snapshot_dir: str | Path, trace: Trace, durability: DurabilityVector, output_dir: str | Path) -> CrashManifest:
+def materialize_crash_image(snapshot_dir: str | Path, trace: Trace, durability: DurabilityVector, output_dir: str | Path, *, honor_syncs: bool = True) -> CrashManifest:
     output = Path(output_dir)
     if output.exists():
         if not output.is_dir() or any(output.iterdir()):
             raise FileExistsError(f"output directory must be absent or empty: {output}")
     else:
         output.mkdir(parents=True)
-    files, persisted_bytes = render_crash_files(snapshot_dir, trace, durability)
+    files, persisted_bytes = render_crash_files(snapshot_dir, trace, durability, honor_syncs=honor_syncs)
     hashes: dict[str, str] = {}
     for relative, data in sorted(files.items()):
         destination = _safe_path(output, relative)

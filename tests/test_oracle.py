@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from crosslayer_contract.events import DurabilityVector
-from crosslayer_contract.oracle import Classification, GoldenLog, Mutation, RecoveryOracle, check_idempotent, legal_recovery_states
+from crosslayer_contract.oracle import Classification, GoldenLog, Mutation, RecoveryOracle, check_idempotent, diagnostic_code, legal_recovery_states
 
 
 def test_acknowledged_write_cannot_be_lost() -> None:
@@ -60,3 +60,11 @@ def test_second_restart_idempotence() -> None:
     before = {"a": b"1"}
     assert check_idempotent(before, dict(before))
     assert not check_idempotent(before, {"a": b"2"})
+
+
+def test_diagnostic_whitelist_normalizes_only_known_leveldb_errors() -> None:
+    assert diagnostic_code("CURRENT does not exist") == "missing-current"
+    assert diagnostic_code("Invalid argument: /db: does not exist (create_if_missing is false)") == "missing-current"
+    assert diagnostic_code("Corruption: CURRENT points to a non-existent file: NotFound: /db/MANIFEST-000001") == "missing-current-target"
+    assert diagnostic_code("IO error: /db/MANIFEST-000001: does not exist (create_if_missing is false)") is None
+    assert diagnostic_code("segmentation fault") is None

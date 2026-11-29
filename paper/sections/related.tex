@@ -10,8 +10,8 @@ B3 combines bounded crash-state exploration with black-box testing and recovery 
 \paragraph{Storage-system checking.}
 EXPLODE explores storage-system states to find serious errors~\cite{explode2006}. Chipmunk enumerates in-flight persistent-memory stores under crash interleavings~\cite{chipmunk2023}. These works establish that bounded crash exploration is not itself novel; the research question is the contract language, guarantee instantiation, and oracle used at the engine--file-system boundary.
 
-\paragraph{Crash-safety verification.}
-FSCQ and DFSCQ specify and prove crash-safe file-system behavior~\cite{fscq2015,dfscq2017}. The artifact is complementary: it tests concrete engines against explicit assumptions rather than proving a file system correct. It should not claim that testing replaces verification.
+\paragraph{Crash-safety verification and formal models.}
+FSCQ and DFSCQ specify and prove crash-safe file-system behavior~\cite{fscq2015,dfscq2017}. Optimistic crash consistency revisits the ordering required by journaling file systems and distinguishes data durability from metadata commit order~\cite{optimistic2013}. The artifact is complementary: it tests concrete engines against explicit assumptions rather than proving a file system correct. Its operational semantics define the observations and policy used by the checker; they do not verify a file-system guarantee profile. The instantiated \code{posix-sync-minimal} profile encodes only necessary operation-level closure, not a complete file-system specification. Testing, model checking, and proof therefore provide different evidence and none substitutes for the others.
 
 \paragraph{Block-layer and file-system regression tools.}
 Device-mapper log-writes, flakey devices, xfstests, and engine fault-injection environments provide complementary infrastructure. They are not, by themselves, engine-semantic legal-recovery oracles.

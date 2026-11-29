@@ -2,21 +2,27 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{booktabs}
 \usepackage{listings}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{float}
 \usepackage{hyperref}
 \usepackage{xcolor}
 
 \lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single}
 \newcommand{\code}[1]{\texttt{#1}}
+\newtheorem{proposition}{Proposition}[section]
 
-\title{CrossLayerCrash: Toward Executable Persistence Contracts\\at the Storage-Engine--File-System Boundary}
-\author{Artifact draft}
-\date{\today}
+\title{CrossLayerCrash: Executable Persistence Contracts and\\Differential Recovery Checking at the Storage-Engine--File-System Boundary}
+\author{CrossLayerCrash Artifact Team}
+\date{November 29, 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Storage-engine recovery depends on implicit assumptions about write persistence, namespace atomicity, synchronization, and file visibility. We present an executable contract-checking artifact that makes a bounded subset of these assumptions explicit, enumerates crash outcomes, materializes candidate crash images, and compares LevelDB WAL/MANIFEST/CURRENT replay with recovered key--value states. The artifact includes a LevelDB adapter and a Linux syscall recorder. This draft reports the contract model, reproducibility protocol, bounded T2 smoke evidence, and a small QEMU/NBD physical pilot: it does not yet claim novel engine defects, a complete engine-replay oracle, or empirical superiority over prior crash-testing systems.
+Storage-engine recovery depends on implicit assumptions about write persistence, namespace atomicity, synchronization, and file visibility. We present CrossLayerCrash, a contract-and-differential-checking artifact that makes a bounded subset of these assumptions explicit, enumerates durability vectors, materializes crash images, and compares physical-record replay with recovery by a real LevelDB worker. A six-predicate language is executable over hash-pinned source bindings, and a necessary file/directory synchronization profile filters impossible durability vectors before checking. Operational semantics separately define legal recovery states, oracle-policy mismatches, evaluation errors, candidate violations, and reachability. In 284 materialized LevelDB outcomes, replay and worker observations agree throughout; 18 synchronous mismatches reduce to one lost \code{CURRENT} rename dimension, and the guarantee profile rejects 12 as violating necessary directory-sync closure while leaving six stale-\code{CURRENT} images. A derived defensive rule makes the missing post-rename directory barrier an executable violation rather than an unmapped observation. A QEMU/NBD study under a declared flush-commit device model executes 35 trials on ext4, XFS, and F2FS: all 20 synchronous-put controls recover the expected record after a true unmount/remount restart, while all 15 injected repair trials reproduce the A06 missing-\code{CURRENT} candidate. These results establish a reproducible method and a narrow empirical slice, not novel engine defects, complete replay, cross-file-system superiority, or an advantage over ALICE or B3.
 \end{abstract}
 
 \input{sections/introduction}
@@ -25,6 +31,7 @@ Storage-engine recovery depends on implicit assumptions about write persistence,
 \input{sections/related}
 \input{sections/threats}
 
+{\small
 \begin{thebibliography}{99}
 \bibitem{alice2014}
 T.~S. Pillai et al., ``All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications,'' \emph{OSDI}, 2014.
@@ -37,7 +44,10 @@ H.~Chen et al., ``Verifying a High-Performance Crash-Safe File System Using a Tr
 \bibitem{explode2006}
 J.~Yang, C.~Sar, and D.~Engler, ``EXPLODE: A Lightweight, General System for Finding Serious Storage System Errors,'' \emph{OSDI}, 2006.
 \bibitem{chipmunk2023}
-``Chipmunk: Investigating Crash-Consistency in Persistent-Memory File Systems,'' \emph{EuroSys}, 2023.
+H.~LeBlanc et al., ``Chipmunk: Investigating Crash-Consistency in Persistent-Memory File Systems,'' \emph{EuroSys}, 2023.
+\bibitem{optimistic2013}
+V.~Chidambaram, T.~S. Pillai, A.~C. Arpaci-Dusseau, and R.~H. Arpaci-Dusseau, ``Optimistic Crash Consistency,'' \emph{SOSP}, 2013.
 \end{thebibliography}
+}
 
 \end{document}

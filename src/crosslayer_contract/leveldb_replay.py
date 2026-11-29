@@ -182,6 +182,7 @@ def replay_leveldb_wal(data: bytes) -> ReplayResult:
 
 def _manifest_metadata(data: bytes) -> tuple[int, bool]:
     log_number: int | None = None
+    comparator: bytes | None = None
     have_next_file = False
     have_last_sequence = False
     have_table = False
@@ -191,7 +192,7 @@ def _manifest_metadata(data: bytes) -> tuple[int, bool]:
             while offset < len(record):
                 tag, offset = _varint(record, offset, 32)
                 if tag == 1:
-                    _, offset = _length_prefixed(record, offset)
+                    comparator, offset = _length_prefixed(record, offset)
                 elif tag in {2, 3, 4, 9}:
                     value, offset = _varint(record, offset, 64)
                     if tag == 2:
@@ -219,6 +220,8 @@ def _manifest_metadata(data: bytes) -> tuple[int, bool]:
         raise WalFormatError(f"invalid MANIFEST: {exc}") from exc
     if not have_next_file or log_number is None or not have_last_sequence:
         raise WalFormatError("MANIFEST is missing required metadata")
+    if comparator != b"leveldb.BytewiseComparator":
+        raise UnsupportedReplay("only the LevelDB bytewise comparator is supported")
     return log_number, have_table
 
 

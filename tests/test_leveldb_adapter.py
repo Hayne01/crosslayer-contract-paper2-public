@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import base64
 
+import pytest
+
 from crosslayer_contract.enumerate import CrashOutcome
 from crosslayer_contract.events import DurabilityVector, Event, EventType, Trace
 from crosslayer_contract.leveldb_adapter import golden_log_at, outcome_to_dict, parse_golden_records, parse_scan
@@ -52,8 +54,24 @@ def test_scan_parser_decodes_hex() -> None:
     assert parse_scan('{"key_hex":"61","value_hex":"3132"}\n') == {b"a": b"12"}
 
 
-def test_probe_outcomes_are_explicitly_materialized_and_t2() -> None:
+def test_probe_outcomes_are_explicitly_materialized_with_unproven_reachability() -> None:
     outcome = CrashOutcome(0, 1, DurabilityVector())
     record = outcome_to_dict(outcome)
     assert record["evidence_origin"] == "materialized_crash_image"
-    assert record["reachability"] == "T2"
+    assert record["reachability"] == "unproven"
+
+
+def test_golden_log_uses_each_records_sync_field() -> None:
+    records = parse_golden_records(
+        '{"seqno":1,"key":"a","value_hex":"31","acknowledged":true,"sync":false}\n'
+        '{"seqno":2,"key":"b","value_hex":"32","acknowledged":true,"sync":true}\n'
+    )
+    trace = Trace((wal_write(1), Event("ack1", 2, EventType.ACK, metadata={"seqno": 1}), wal_write(3)))
+    log = golden_log_at(records, trace, 3, synchronous=True)
+    assert [mutation.durable_required for mutation in log.mutations] == [False, False]
+
+
+def test_golden_log_rejects_noncontiguous_record_mapping() -> None:
+    records = parse_golden_records('{"seqno":2,"key":"a","value_hex":"31","acknowledged":true}\n')
+    with pytest.raises(ValueError, match="one contiguous WAL record"):
+        golden_log_at(records, Trace((wal_write(1),)), 1)

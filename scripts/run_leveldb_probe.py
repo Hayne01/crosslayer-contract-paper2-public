@@ -2,12 +2,23 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
+from typing import Mapping, Sequence
 
 from crosslayer_contract.enumerate import crash_cuts, enumerate_outcomes
 from crosslayer_contract.events import Trace
-from crosslayer_contract.leveldb_adapter import check_recovery, golden_log_at, outcome_to_dict, parse_golden_records, run_worker
+from crosslayer_contract.filesystem import GuaranteeProfile, LINUX_SYNC_MINIMAL, UNCONSTRAINED
+from crosslayer_contract.leveldb_adapter import (
+    SUPPORTED_SUBSET,
+    check_recovery,
+    golden_log_at,
+    outcome_to_dict,
+    parse_golden_records,
+    run_worker,
+    validate_supported_probe,
+)
 from crosslayer_contract.materialize import materialize_crash_image, render_crash_files
 
 
@@ -20,55 +31,58 @@ def select_cuts(cuts: list[int], maximum: int) -> list[int]:
     return [cuts[index] for index in indices]
 
 
-def run_probe(args: argparse.Namespace) -> dict[str, object]:
-    if args.preload is None or not args.preload.is_file():
-        raise ValueError("a Linux syscall-shim shared library is required")
-    output = args.output.resolve()
-    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+def evaluate_trace(
+    output: Path,
+    snapshot: Path,
+    trace: Trace,
+    records: Sequence[Mapping[str, object]],
+    *,
+    worker: Path,
+    preload: Path,
+    synchronous: bool,
+    profile: GuaranteeProfile,
+    max_cuts: int,
+    max_outcomes: int,
+    timeout: float,
+    output_ready: bool = False,
+    populate_stderr: str = "",
+) -> dict[str, object]:
+    output = output.resolve()
+    if not output_ready and output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError("output directory must be absent or empty")
     output.mkdir(parents=True, exist_ok=True)
-    snapshot = output / "snapshot"
-    snapshot.mkdir()
-    source = output / "source-db"
+    snapshot.mkdir(exist_ok=True)
     trace_path = output / "trace.jsonl"
-    worker = args.worker.resolve()
-    preload = args.preload.resolve()
-    populated = run_worker(
-        worker,
-        ("populate", str(source), str(args.count), "sync" if args.sync else "async", str(args.write_buffer)),
-        db=source,
-        trace=trace_path,
-        preload=preload,
-        timeout=args.timeout,
+    trace.to_jsonl(trace_path)
+    (output / "populate.stdout.jsonl").write_text(
+        "".join(json.dumps(record, sort_keys=True) + "\n" for record in records), encoding="utf-8"
     )
-    (output / "populate.stdout.jsonl").write_text(populated.stdout, encoding="utf-8")
-    (output / "populate.stderr.txt").write_text(populated.stderr, encoding="utf-8")
-    if populated.returncode != 0:
-        raise RuntimeError(f"populate failed with exit code {populated.returncode}: {populated.stderr.strip()}")
-    records = parse_golden_records(populated.stdout)
-    trace = Trace.from_jsonl(trace_path)
+    (output / "populate.stderr.txt").write_text(populate_stderr, encoding="utf-8")
+    full_log = golden_log_at(records, trace, len(trace.events), synchronous=synchronous)
+    validate_supported_probe(trace, full_log)
     all_cuts = crash_cuts(trace)
-    cuts = select_cuts(all_cuts, args.max_cuts)
+    cuts = select_cuts(all_cuts, max_cuts)
+    honor_syncs = profile.file_sync_closure
     counts: Counter[str] = Counter()
     result_path = output / "results.jsonl"
     with result_path.open("w", encoding="utf-8", newline="\n") as handle:
         for cut in cuts:
             prefix = Trace(trace.events[:cut])
-            log = golden_log_at(records, prefix, cut, synchronous=args.sync)
+            log = golden_log_at(records, prefix, cut, synchronous=synchronous)
             try:
-                outcomes = list(enumerate_outcomes(prefix, cut, max_outcomes=args.max_outcomes))
+                outcomes = list(enumerate_outcomes(prefix, cut, max_outcomes=max_outcomes, profile=profile))
             except ValueError as exc:
                 counts["enumeration_error"] += 1
                 handle.write(json.dumps({"cut": cut, "evaluation_error": str(exc)}, sort_keys=True) + "\n")
                 continue
             for outcome in outcomes:
                 image = output / "images" / f"cut-{cut:06d}-outcome-{outcome.index:06d}"
-                record: dict[str, object] = {"cut": cut, **outcome_to_dict(outcome)}
+                record: dict[str, object] = {"cut": cut, "profile": profile.to_dict(), **outcome_to_dict(outcome)}
                 try:
-                    manifest = materialize_crash_image(snapshot, prefix, outcome.durability, image)
+                    manifest = materialize_crash_image(snapshot, prefix, outcome.durability, image, honor_syncs=honor_syncs)
                     record["manifest"] = manifest.to_dict()
-                    expected_files, _ = render_crash_files(snapshot, prefix, outcome.durability)
-                    check = check_recovery(worker, image, log, expected_files=expected_files, preload=preload, timeout=args.timeout)
+                    expected_files, _ = render_crash_files(snapshot, prefix, outcome.durability, honor_syncs=honor_syncs)
+                    check = check_recovery(worker, image, log, expected_files=expected_files, preload=preload, timeout=timeout)
                     record.update(
                         {
                             "classification": check.classification.value,
@@ -77,6 +91,14 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
                             "actual": {key.hex(): value.hex() for key, value in check.actual.items()},
                             "second_actual": None if check.second_actual is None else {key.hex(): value.hex() for key, value in check.second_actual.items()},
                             "recovery_error": check.recovery_error,
+                            "second_recovery_error": check.second_recovery_error,
+                            "second_returncode": check.second_returncode,
+                            "first_returncode": check.first_returncode,
+                            "diagnostic_code": check.diagnostic_code,
+                            "diagnostic_policy_version": check.diagnostic_policy_version,
+                            "pre_namespace_sha256": check.pre_namespace_sha256,
+                            "first_namespace_sha256": check.first_namespace_sha256,
+                            "second_namespace_sha256": check.second_namespace_sha256,
                             "idempotent": check.idempotent,
                             "engine_replay": check.replay.to_dict(),
                         }
@@ -92,15 +114,63 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
                 handle.write(json.dumps(record, sort_keys=True) + "\n")
                 handle.flush()
     summary = {
+        "profile": profile.to_dict(),
+        "supported_subset": SUPPORTED_SUBSET,
+        "synchronous": synchronous,
+        "trace_sha256": hashlib.sha256(trace_path.read_bytes()).hexdigest(),
         "trace_events": len(trace.events),
+        "crash_cuts": cuts,
+        "max_cuts": max_cuts,
+        "max_outcomes": max_outcomes,
         "crash_cuts_total": len(all_cuts),
         "crash_cuts_selected": len(cuts),
         "crash_cuts_omitted": len(all_cuts) - len(cuts),
         "counts": dict(sorted(counts.items())),
-        "results": str(result_path),
+        "results": result_path.relative_to(output).as_posix(),
     }
     (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return summary
+
+
+def run_probe(args: argparse.Namespace) -> dict[str, object]:
+    if args.preload is None or not args.preload.is_file():
+        raise ValueError("a Linux syscall-shim shared library is required")
+    profile = LINUX_SYNC_MINIMAL if args.profile == "linux-sync-minimal" else UNCONSTRAINED
+    output = args.output.resolve()
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise ValueError("output directory must be absent or empty")
+    output.mkdir(parents=True, exist_ok=True)
+    source = output / "source-db"
+    trace_path = output / "trace.jsonl"
+    worker = args.worker.resolve()
+    preload = args.preload.resolve()
+    populated = run_worker(
+        worker,
+        ("populate", str(source), str(args.count), "sync" if args.sync else "async", str(args.write_buffer)),
+        db=source,
+        trace=trace_path,
+        preload=preload,
+        timeout=args.timeout,
+    )
+    if populated.returncode != 0:
+        raise RuntimeError(f"populate failed with exit code {populated.returncode}: {populated.stderr.strip()}")
+    records = parse_golden_records(populated.stdout)
+    trace = Trace.from_jsonl(trace_path)
+    return evaluate_trace(
+        output,
+        output / "snapshot",
+        trace,
+        records,
+        worker=worker,
+        preload=preload,
+        synchronous=args.sync,
+        profile=profile,
+        max_cuts=args.max_cuts,
+        max_outcomes=args.max_outcomes,
+        timeout=args.timeout,
+        output_ready=True,
+        populate_stderr=populated.stderr,
+    )
 
 
 def main() -> int:
@@ -113,6 +183,7 @@ def main() -> int:
     parser.add_argument("--sync", action="store_true")
     parser.add_argument("--max-cuts", type=int, default=32)
     parser.add_argument("--max-outcomes", type=int, default=64)
+    parser.add_argument("--profile", choices=("linux-sync-minimal", "unconstrained"), default="linux-sync-minimal")
     parser.add_argument("--timeout", type=float, default=60.0)
     args = parser.parse_args()
     try:

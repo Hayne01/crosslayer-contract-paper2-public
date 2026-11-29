@@ -15,6 +15,24 @@ class Classification(str, Enum):
     DOCUMENTED_BEHAVIOR = "documented_behavior"
 
 
+DIAGNOSTIC_POLICY_VERSION = "leveldb-recovery-diagnostic-v1"
+
+
+def diagnostic_code(message: str | None) -> str | None:
+    if message is None:
+        return None
+    text = message.strip()
+    if text == "CURRENT does not exist" or (
+        text.startswith("Invalid argument: ") and text.endswith(": does not exist (create_if_missing is false)")
+    ):
+        return "missing-current"
+    if text == "CURRENT points to a non-existent file" or text.startswith(
+        "Corruption: CURRENT points to a non-existent file:"
+    ):
+        return "missing-current-target"
+    return None
+
+
 @dataclass(frozen=True)
 class Mutation:
     seqno: int

@@ -5,6 +5,7 @@ from itertools import product
 from typing import Callable, Iterator
 
 from .events import DurabilityVector, Event, EventType, Trace
+from .filesystem import GuaranteeProfile, required_namespace_events, required_truncate_events
 from .materialize import synced_write_ids
 
 
@@ -43,13 +44,16 @@ def enumerate_outcomes(
     max_outcomes: int = 4096,
     prefix_choices: Callable[[Event], tuple[int, ...]] | None = None,
     start_index: int = 0,
+    profile: GuaranteeProfile | None = None,
 ) -> Iterator[CrashOutcome]:
     if max_outcomes < 1:
         raise ValueError("max_outcomes must be positive")
     if cut < 1 or cut > len(trace.events):
         raise ValueError(f"invalid crash cut: {cut}")
     prefix = Trace(trace.events[:cut])
-    synced = synced_write_ids(prefix)
+    synced = synced_write_ids(prefix) if profile is None or profile.file_sync_closure else set()
+    required_namespace = required_namespace_events(prefix) if profile is not None and profile.directory_sync_closure else set()
+    required_truncates = required_truncate_events(prefix) if profile is not None and profile.file_sync_closure else set()
     dimensions: list[tuple[str, Event, tuple[object, ...]]] = []
     for event in prefix.events:
         if event.return_code != 0:
@@ -57,9 +61,11 @@ def enumerate_outcomes(
         if event.type in {EventType.WRITE, EventType.PWRITE} and event.event_id not in synced:
             dimensions.append(("write", event, _prefix_choices(event, prefix_choices)))
         elif event.type in {EventType.RENAME, EventType.UNLINK}:
-            dimensions.append(("namespace", event, (False, True)))
+            choices = (True,) if event.event_id in required_namespace else (False, True)
+            dimensions.append(("namespace", event, choices))
         elif event.type == EventType.TRUNCATE:
-            dimensions.append(("metadata", event, (False, True)))
+            choices = (True,) if event.event_id in required_truncates else (False, True)
+            dimensions.append(("metadata", event, choices))
     count = 1
     for _, _, choices in dimensions:
         count *= len(choices)

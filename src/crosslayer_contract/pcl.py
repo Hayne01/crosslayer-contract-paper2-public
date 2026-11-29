@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
+from fnmatch import fnmatchcase
 import re
+from typing import Iterable, Mapping
 
 
 class PredicateKind(str, Enum):
@@ -40,6 +42,40 @@ class Predicate:
     @property
     def formula(self) -> str:
         return f"{self.kind.value}({', '.join(self.args)})"
+
+
+@dataclass(frozen=True)
+class ContractContext:
+    aliases: Mapping[str, str] = field(default_factory=dict)
+    durable_events: frozenset[str] = frozenset()
+    visible_events: frozenset[str] = frozenset()
+    atomic_events: frozenset[str] = frozenset()
+    sync_points: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    orphan_paths: Iterable[str] = ()
+
+    def resolve(self, operation: str) -> str:
+        return self.aliases.get(operation, operation)
+
+    def durable(self, operation: str) -> bool:
+        return self.resolve(operation) in self.durable_events
+
+    def visible(self, operation: str) -> bool:
+        return self.resolve(operation) in self.visible_events
+
+
+def evaluate(predicate: Predicate, context: ContractContext) -> bool:
+    first, second = predicate.args if len(predicate.args) == 2 else (predicate.args[0], "")
+    if predicate.kind == PredicateKind.PERSISTED_BEFORE:
+        return not context.durable(second) or context.durable(first)
+    if predicate.kind == PredicateKind.ATOMIC:
+        return context.resolve(first) in context.atomic_events
+    if predicate.kind in {PredicateKind.SYNCED, PredicateKind.MUST_SYNC}:
+        return context.resolve(second) in context.sync_points.get(context.resolve(first), frozenset())
+    if predicate.kind == PredicateKind.VISIBLE_AFTER:
+        return not context.visible(second) or context.visible(first)
+    if predicate.kind == PredicateKind.NO_ORPHAN:
+        return not any(fnmatchcase(path, first) for path in context.orphan_paths)
+    raise ValueError(f"unsupported predicate: {predicate.kind}")
 
 
 class FSCoverage(str, Enum):
@@ -80,7 +116,7 @@ class AuditItem:
     notes: str = ""
 
     def __post_init__(self) -> None:
-        if not re.fullmatch(r"A\d{2}", self.id):
+        if not re.fullmatch(r"A\d{2}(?:-[a-z][a-z0-9-]*)?", self.id):
             raise ValueError(f"invalid audit id: {self.id}")
         if not self.source_location.strip():
             raise ValueError("source_location is required")

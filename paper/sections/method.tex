@@ -11,17 +11,58 @@ must_sync(file, point)
 visible_after(event1, event2)
 no_orphan(pattern)
 \end{lstlisting}
-These predicates express assumptions; they do not by themselves prove that an engine violates a contract. Each candidate must be mapped to concrete source operations and to the guarantees of a named file-system configuration.
+These predicates express assumptions; they do not by themselves prove that an engine violates a contract. The predicate evaluator consumes explicit operation aliases and observations of durability, visibility, atomicity, synchronization points, and orphan paths. At that interface, \code{persisted\_before(a,b)} excludes outcomes in which $b$ is durable but $a$ is not; \code{atomic(e)} excludes partial effects of $e$; \code{synced} and \code{must\_sync} test an observed barrier; \code{visible\_after} constrains recovered observables; and \code{no\_orphan} is explicitly engine-policy dependent. The evaluated LevelDB smoke policy separately implements write-prefix, namespace, truncate, key-state, and sequence-number checks.
+
+We instantiate A03, A05, A06, and the derived A06-defense rule through versioned, source-anchored binding specifications. Each specification pins the complete SHA-256 of a LevelDB source file, a line range, required source tokens, and typed trace selectors with path, destination, sequence-number, ordering, and occurrence constraints. The binder resolves predicate arguments to concrete event identifiers, evaluates the predicate for each matched source invocation, and emits \code{pass}, \code{violation}, \code{unmapped}, or \code{binding\_error}. A missing barrier is never silently accepted. This is declarative source-to-event binding rather than arbitrary C++ static analysis; the remaining seventeen candidate audit entries are not yet bound. Predicates requiring SST semantics, comparator behavior, or an orphan policy remain audit or policy checks rather than silently treated as proved.
 
 \subsection{Traces and Durability Vectors}
-A trace records successful and failed persistence operations in a serialized completion order. A durability result vector $d$ assigns a persisted byte prefix to each unsynchronized write and an explicit Boolean outcome to each namespace or truncate operation. Synced writes are mandatory dimensions; namespace and metadata outcomes are never inferred silently.
+A trace records successful and failed persistence operations in a serialized completion order. A durability result vector $d$ assigns a persisted byte prefix from an explicit finite set $P(e)$ to each unsynchronized write and an explicit Boolean outcome to each namespace or truncate operation. The implemented default is $P(e)=\{0,|\mathrm{data}(e)|\}$; additional record-boundary prefixes may be supplied by a caller. Synced writes are fixed at full length; namespace and metadata outcomes are never inferred silently.
 
 For a crash cut $c$, the artifact enumerates the product of remaining dimensions up to a declared bound. If the product exceeds the bound, the cut is reported as \code{enumeration\_error}. This explicit refusal is preferable to silently sampling and labeling the sample as exhaustive.
 
-\subsection{Materialization and Recovery Checking}
-The materializer starts from a pre-workload snapshot, applies persisted write prefixes, and applies explicit rename, unlink, and truncate outcomes. It writes a candidate crash image and a SHA-256 manifest. A LevelDB worker then opens and scans the image; a second open checks recovery idempotence.
+\paragraph{Filesystem guarantee profile.}
+The instantiated \code{posix-sync-minimal} profile $G$ imposes two necessary closure rules. First, a successful file \code{fsync} or \code{fdatasync} fixes all prior writes and truncations of that file at their complete effects. Second, a successful directory \code{fsync} or \code{fdatasync} fixes all prior rename and unlink outcomes in that directory to persisted. The profile constrains $D(T,c,P)$ to
+\[
+D_G(T,c,P)=\{d\in D(T,c,P)\mid d\text{ satisfies the two closure rules of }G\}.
+\]
+It does not assert that unsynced operations are lost, that the two rules are sufficient, or that every vector in $D_G$ is physically realizable. An \code{unconstrained} comparison mode disables both closures. The profile digest is recorded in every new probe result and summary.
 
-For the supported empty-snapshot, no-SST subset, the artifact parses \code{CURRENT} and \code{MANIFEST}, replays physical WAL records with CRC32C and \code{WriteBatch} decoding, and derives the expected recovered state or open error from $d$. The LevelDB worker must match that replay; a mismatch is an evaluation error rather than a defect. A key-level contract checker then tests durable requirements and sequence numbers. An ACK records successful return from \texttt{put}; it becomes a durable requirement only when the write is synchronous. Acknowledged asynchronous writes and later unacknowledged writes may or may not survive. SST replay, comparator-specific behavior, and full MANIFEST table semantics remain unsupported and are rejected explicitly.
+\subsection{Materialization and Recovery Checking}
+The materializer starts from a pre-workload snapshot, applies persisted write prefixes, and applies explicit rename, unlink, and truncate outcomes. It writes a candidate crash image and a SHA-256 manifest. A LevelDB worker then opens and scans the image; a second open checks recovery idempotence. Figure~\ref{fig:architecture} separates the executable predicate interface from the hard-coded LevelDB smoke policy. Materialized images are evaluated by two oracle layers; their reachability is not inferred from successful materialization.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/qwen-new-architecture.pdf}
+\caption{Contract-to-checker architecture. Versioned source bindings resolve PCL arguments to trace events, while the \code{posix-sync-minimal} profile removes durability vectors that violate necessary file or directory synchronization closure. Predicates and the LevelDB smoke policy are evaluated separately. Materialized images are evaluated by physical-record replay and a real LevelDB worker; only agreement permits contract classification. Reachability remains a separate claim under the declared device model.}
+\label{fig:architecture}
+\end{figure}
+
+\paragraph{Operational semantics.}
+Let $T=\langle e_1,\ldots,e_n\rangle$ be a serialized persistence trace and $c$ a crash cut. A durability vector $d$ assigns each unsynchronized successful write $e$ a prefix $p_e\in P(e)$, each rename or unlink a Boolean outcome, and each truncate a Boolean metadata outcome. Writes covered by a completed \code{fsync} or \code{fdatasync} are fixed at their full length. Let $D(T,c,P)$ be the product of these dimensions and let $D_G(T,c,P)$ be its subset under the instantiated profile. If $|D_G(T,c,P)|>B$ for the declared bound $B$, the artifact reports \code{enumeration\_error}. The materializer is a deterministic function
+\[
+I=M(S_0,T,c,d),
+\]
+where $S_0$ is the pre-workload snapshot and $I$ is the candidate crash image.
+
+For the supported LevelDB subset, define the golden log $K_c$ from successful WAL writes in the trace prefix and their ACKs. The adapter requires one contiguous WAL record per put and reads each record's \code{sync} field; a run-wide fallback is retained only for records without that field. A mutation $m$ is durable-required exactly when it is acknowledged by a synchronous \texttt{put}. For each key $k$, let $m_k^\star$ be the latest durable-required mutation at or before $c$. The allowed key values are
+\[
+C_k =
+\begin{cases}
+\{v(m_k^\star)\}\;\cup\;\{v(m)\mid m.key=k,\ m\text{ not durable-required},\ \mathrm{seq}(m)>\mathrm{seq}(m_k^\star)\}, & m_k^\star\text{ exists},\\
+\{S_0(k)\}\;\cup\;\{v(m)\mid m.key=k,\ m\text{ not durable-required}\}, & \text{otherwise}.
+\end{cases}
+\]
+Tombstones denote absence. The engine-policy legal recovery set is the Cartesian product $\prod_k C_k$, projected to key--value maps and bounded by the same explicit refusal rule. This is deliberately a key-level abstraction: it permits independent per-key persistence and does not enforce WAL-prefix coupling.
+
+Let $R(I)=(s_R,\epsilon_R,q_R)$ be replay state, open error, and observed sequence numbers, and let $W(I)=(s_W,\epsilon_W)$ be the real worker observation. A worker/replay disagreement in open success or recovered state is an evaluation error. Conditional on agreement, a replay open error is a candidate true violation only if $K_c$ contains a durable-required mutation; before that point it is an expected optional-phase outcome. Sequence monotonicity and uniqueness are checked separately, and restart idempotence is recorded rather than inferred.
+
+\begin{proposition}[Relative completeness of the supported checker]
+\label{prop:relative-completeness}
+For every successfully enumerated and materialized outcome whose legal recovery set is within the declared bound, and for the empty-snapshot, no-SST policy above, the checker reports an open-error candidate exactly when replay predicts an open error and $K_c$ contains at least one durable-required mutation, provided the worker agrees with replay. Recovered-state candidates are instead decided by membership in $\prod_k C_k$ and by the sequence-number checks.
+\end{proposition}
+The proposition follows directly from the classification rule. It is per-image completeness relative to the implemented replay policy, not trace-level completeness and not soundness with respect to full file-system reachability: a vector permitted by the minimal profile may still be impossible for a particular device or file-system configuration, and a real device may realize only a subset of $D_G(T,c,P)$.
+
+For the supported empty-snapshot, no-SST subset, the artifact parses \code{CURRENT} and \code{MANIFEST}, replays physical WAL records with CRC32C and \code{WriteBatch} decoding, and derives the expected recovered state or open error from $d$. The LevelDB worker must match that replay; a mismatch is an evaluation error rather than a defect. A key-level contract checker then tests durable requirements and sequence numbers. An ACK records successful return from \texttt{put}; it becomes a durable requirement only for a synchronous put. The three-put smoke workloads remain far below the worker's 64~KiB write buffer and do not exercise recovery-created SSTs. SST replay, comparator-specific behavior, and full MANIFEST table semantics remain unsupported; inputs that require them are outside the evaluated subset.
 
 \subsection{Reachability}
-A finding is labeled T1 only after physical reproduction under a declared block/device model, T2 when a constructible path exists under stated conditions, and T3 when it requires violating the assumed file-system contract. Candidate source-audit entries begin without a T1 label. A VM with a volatile NBD device is physical reproduction of its declared flush-commit model, not a claim about untested hardware or file-system behavior.
+A finding is labeled T1 only after physical reproduction under a declared block/device model, T2 when a constructible path exists under stated conditions, and T3 when it requires violating the assumed file-system contract. A user-space materialized vector is labeled \code{unproven}: the materializer is an over-approximate image constructor, not a reachability proof. Candidate source-audit entries begin without a T1 label. A VM with a volatile NBD device is physical reproduction of its declared flush-commit model, not a claim about untested hardware or file-system behavior.

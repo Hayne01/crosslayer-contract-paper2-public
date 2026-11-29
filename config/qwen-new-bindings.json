@@ -1,0 +1,88 @@
+{
+  "schema": "crosslayer-bindings-v1",
+  "bindings": [
+    {
+      "audit_id": "A03",
+      "source": {
+        "path": "third_party/leveldb/db/db_impl.cc",
+        "start_line": 1230,
+        "end_line": 1246,
+        "sha256": "3195c1af22a2480abb6f20857c45684a6f67748bbd06cf1e357419c7cb1300a1",
+        "tokens": ["AddRecord", "Sync", "InsertInto"]
+      },
+      "arguments": [
+        {
+          "name": "WAL",
+          "resource": true,
+          "selector": {"types": ["fdatasync", "fsync"], "path": "*.log", "before": "ack", "nearest_before": true}
+        },
+        {
+          "name": "ack",
+          "selector": {"types": ["ack"], "multiple": true}
+        }
+      ]
+    },
+    {
+      "audit_id": "A05",
+      "source": {
+        "path": "third_party/leveldb/db/version_set.cc",
+        "start_line": 820,
+        "end_line": 836,
+        "sha256": "aae15ac09c20a6529f822dd61f851723aa3fbfbc9ea746b1cef1ea92f804708e",
+        "tokens": ["descriptor_file_->Sync", "SetCurrentFile"]
+      },
+      "arguments": [
+        {
+          "name": "sync(new MANIFEST)",
+          "selector": {"types": ["fdatasync", "fsync"], "path": "MANIFEST-*", "before": "rename(CURRENT)", "nearest_before": true}
+        },
+        {
+          "name": "rename(CURRENT)",
+          "selector": {"types": ["rename"], "new_path": "CURRENT", "multiple": true}
+        }
+      ]
+    },
+    {
+      "audit_id": "A06",
+      "source": {
+        "path": "third_party/leveldb/db/filename.cc",
+        "start_line": 123,
+        "end_line": 138,
+        "sha256": "73eea24c9b115310e9ed27cf0653ef2c31f7e4aa9b1de20758bd7e7db6c3324d",
+        "tokens": ["WriteStringToFileSync", "RenameFile"]
+      },
+      "arguments": [
+        {
+          "name": "rename(CURRENT)",
+          "selector": {"types": ["rename"], "new_path": "CURRENT", "multiple": true}
+        },
+        {
+          "name": "fsync(dir(CURRENT))",
+          "selector": {"types": ["fdatasync", "fsync"], "path": ".", "after": "rename(CURRENT)"}
+        }
+      ]
+    },
+    {
+      "audit_id": "A06-defense",
+      "source": {
+        "path": "third_party/leveldb/db/filename.cc",
+        "start_line": 123,
+        "end_line": 138,
+        "sha256": "73eea24c9b115310e9ed27cf0653ef2c31f7e4aa9b1de20758bd7e7db6c3324d",
+        "tokens": ["WriteStringToFileSync", "RenameFile"]
+      },
+      "anchor": {"types": ["rename"], "new_path": "CURRENT", "multiple": true},
+      "arguments": [
+        {
+          "name": "dir(CURRENT)",
+          "resource": true,
+          "selector": {"types": ["open"], "path": ".", "before": "return(SetCurrentFile)", "nearest_before": true}
+        },
+        {
+          "name": "return(SetCurrentFile)",
+          "selector": {"types": ["open", "ack"], "not_path": ".", "after": "_anchor", "occurrence": 0}
+        }
+      ]
+    }
+  ]
+}

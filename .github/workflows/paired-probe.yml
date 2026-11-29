@@ -1,0 +1,93 @@
+name: paper2-paired-probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/paired-probe.yml'
+      - 'src/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'native/**'
+      - 'CMakeLists.txt'
+  pull_request:
+    paths:
+      - '.github/workflows/paired-probe.yml'
+      - 'src/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'native/**'
+      - 'CMakeLists.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paired-probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install package
+        run: python -m pip install -e '.[test]' matplotlib
+      - name: Run core tests
+        run: python -m pytest -q
+      - name: Build native harness
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j 2
+          ctest --test-dir build --output-on-failure
+      - name: Run fresh equal-trace paired probes
+        run: |
+          python scripts/qwen-new-paired_probe.py \
+            --worker build/leveldb_worker \
+            --preload build/libcrosslayer_syscall.so \
+            --output runs/qwen-new-paired \
+            --count 3 \
+            --mode both \
+            --max-cuts 32 \
+            --max-outcomes 64
+      - name: Independently verify exhaustive JSON
+        run: |
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-unconstrained
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-unconstrained
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal
+      - name: Analyze fresh paired and source-bound evidence
+        run: |
+          python scripts/qwen-new-profile_ablation.py \
+            --run-root runs/qwen-new-paired \
+            --output paper/figures/qwen-new-profile-data.json
+          python scripts/qwen-new-bind_audits.py \
+            --source-root . \
+            --specs config/qwen-new-bindings.json \
+            --trace runs/qwen-new-paired/leveldb-probe-sync-unconstrained/trace.jsonl \
+            --results runs/qwen-new-paired/leveldb-probe-sync-unconstrained/results.jsonl \
+            --profile none \
+            --output paper/figures/qwen-new-bound-audits-unconstrained.json
+          python scripts/qwen-new-bind_audits.py \
+            --source-root . \
+            --specs config/qwen-new-bindings.json \
+            --trace runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/trace.jsonl \
+            --results runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/results.jsonl \
+            --profile none \
+            --output paper/figures/qwen-new-bound-audits-profile.json
+      - name: Generate figures from verified fresh evidence
+        run: |
+          python scripts/qwen-new-make_figures.py \
+            --run-root runs/qwen-new-paired \
+            --profile-data paper/figures/qwen-new-profile-data.json \
+            --bound-unconstrained paper/figures/qwen-new-bound-audits-unconstrained.json \
+            --bound-profile paper/figures/qwen-new-bound-audits-profile.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-probe
+          path: |
+            runs/qwen-new-paired/
+            paper/figures/
+            build/Testing/
+          if-no-files-found: ignore
+          retention-days: 30
