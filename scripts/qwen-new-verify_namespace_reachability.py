@@ -55,10 +55,17 @@ def decode_log(data: bytes) -> tuple[int, list[dict[str, Any]]]:
         if offset + 32 > len(data):
             raise ValueError("truncated header")
         sector, sectors, flags, data_len = struct.unpack_from("<QQQQ", data, offset)
-        length = 0 if flags & DISCARD else sectors * sector_size if sectors else data_len
-        payload_start = offset + 32
+        if flags & MARK and (sectors or data_len > sector_size - 32):
+            raise ValueError("invalid mark entry")
+        if flags & DISCARD:
+            length = 0
+        elif flags & MARK:
+            length = data_len
+        else:
+            length = sectors * sector_size if sectors else data_len
+        payload_start = offset + (32 if flags & MARK else sector_size)
         payload_end = payload_start + length
-        following = ((payload_end + sector_size - 1) // sector_size) * sector_size
+        following = offset + sector_size if flags & MARK else ((payload_end + sector_size - 1) // sector_size) * sector_size
         if following > len(data):
             raise ValueError("truncated payload")
         payload = data[payload_start:payload_end]
@@ -117,13 +124,19 @@ def verify(root: Path) -> dict[str, object]:
         raise ValueError("marks mismatch")
     baseline_index = marks["baseline"]
     settled_index = marks["unlink-settled"]
-    image = bytearray((root / "data.img").read_bytes())
+    final_replay = bytearray(len((root / "data.img").read_bytes()))
+    for entry in entries:
+        replay(final_replay, entry, sector_size)
+    if digest(final_replay) != digest((root / "data.img").read_bytes()):
+        raise ValueError("full replay mismatch")
+    baseline = bytearray(len(final_replay))
     for entry in entries[:baseline_index]:
-        replay(image, entry, sector_size)
-    if digest(image) != summary["baseline"]["image_sha256"]:
+        replay(baseline, entry, sector_size)
+    if digest(baseline) != summary["baseline"]["image_sha256"]:
         raise ValueError("baseline replay mismatch")
-    if digest((root / "snapshots" / "baseline.img").read_bytes()) != digest(image):
+    if digest((root / "snapshots" / "baseline.img").read_bytes()) != digest(baseline):
         raise ValueError("baseline snapshot mismatch")
+    image = baseline
 
     records = summary["prefix_records"]
     position = 0

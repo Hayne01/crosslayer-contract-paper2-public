@@ -30,9 +30,13 @@ def make_log(records: list[tuple[int, int, bytes]]) -> bytes:
     sector_size = 512
     data = bytearray(sector_size)
     for sector, flags, payload in records:
-        nr_sectors = len(payload) // sector_size if payload else 0
+        nr_sectors = len(payload) // sector_size if payload and not flags & producer.LOG_MARK_FLAG else 0
         data.extend(struct.pack("<QQQQ", sector, nr_sectors, flags, len(payload) if flags & producer.LOG_MARK_FLAG else 0))
-        data.extend(payload)
+        if flags & producer.LOG_MARK_FLAG:
+            data.extend(payload)
+        elif not flags & producer.LOG_DISCARD_FLAG:
+            data.extend(b"\x00" * (sector_size - len(data) % sector_size))
+            data.extend(payload)
         data.extend(b"\x00" * (-len(data) % sector_size))
     struct.pack_into("<QQQI", data, 0, producer.LOG_MAGIC, 1, len(records), sector_size)
     return bytes(data)
@@ -41,7 +45,7 @@ def make_log(records: list[tuple[int, int, bytes]]) -> bytes:
 def make_artifact(root: Path) -> None:
     root.mkdir(exist_ok=True)
     (root / "snapshots").mkdir()
-    data = b"A" * 1024
+    data = b"C" * 512 + b"B" * 512 + bytes(512)
     (root / "data.img").write_bytes(data)
     log = make_log(
         [
@@ -53,7 +57,7 @@ def make_artifact(root: Path) -> None:
     )
     (root / "log.img").write_bytes(log)
     sector_size, entries = producer.parse_log(log)
-    baseline = bytearray(data)
+    baseline = bytearray(len(data))
     producer.apply_entry(baseline, entries[0], sector_size)
     (root / "snapshots" / "baseline.img").write_bytes(baseline)
     prefix = bytearray(baseline)

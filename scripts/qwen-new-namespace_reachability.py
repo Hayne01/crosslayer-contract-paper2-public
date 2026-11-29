@@ -98,13 +98,23 @@ def parse_log(data: bytes) -> tuple[int, list[LogEntry]]:
         sector, nr_sectors, flags, data_len = struct.unpack_from("<QQQQ", data, offset)
         if nr_sectors and (flags & LOG_MARK_FLAG):
             raise ValueError(f"mark entry {index} has a sector payload")
-        if flags & LOG_DISCARD_FLAG:
+        if flags & LOG_MARK_FLAG:
+            if data_len > sector_size - 32:
+                raise ValueError(f"mark entry {index} exceeds its header sector")
+            payload_size = data_len
+            payload_start = offset + 32
+        elif flags & LOG_DISCARD_FLAG:
             payload_size = 0
+            payload_start = offset + sector_size
         else:
             payload_size = nr_sectors * sector_size if nr_sectors else data_len
-        payload_start = offset + 32
+            payload_start = offset + sector_size
         payload_end = payload_start + payload_size
-        next_offset = (payload_end + sector_size - 1) // sector_size * sector_size
+        next_offset = (
+            offset + sector_size
+            if flags & LOG_MARK_FLAG
+            else (payload_end + sector_size - 1) // sector_size * sector_size
+        )
         if next_offset > len(data):
             raise ValueError(f"truncated entry payload at index {index}")
         entries.append(
@@ -142,6 +152,15 @@ def apply_entry(image: bytearray, entry: LogEntry, sector_size: int) -> None:
     if end > len(image):
         raise ValueError(f"entry {entry.index} writes outside image")
     image[start:end] = payload
+
+
+def reconstruct_image(
+    entries: list[LogEntry], image_size: int, sector_size: int, end: int | None = None
+) -> bytearray:
+    image = bytearray(image_size)
+    for entry in entries if end is None else entries[:end]:
+        apply_entry(image, entry, sector_size)
+    return image
 
 
 def namespace_via_debugfs(image: Path, scratch: Path) -> dict[str, Any]:
@@ -419,9 +438,9 @@ def main() -> int:
             f"target prefix bound exceeded: {len(write_entries)} > {args.max_target_prefixes}"
         )
 
-    baseline = bytearray(len(image.read_bytes()))
-    for entry in entries[:baseline_index]:
-        apply_entry(baseline, entry, sector_size)
+    if reconstruct_image(entries, image.stat().st_size, sector_size) != image.read_bytes():
+        raise RuntimeError("full dm-log-writes replay does not reproduce the final data image")
+    baseline = reconstruct_image(entries, image.stat().st_size, sector_size, baseline_index)
     baseline_path = snapshots / "baseline.img"
     baseline_path.write_bytes(baseline)
     baseline_state = namespace_via_debugfs(baseline_path, logs / "baseline-debugfs.txt")

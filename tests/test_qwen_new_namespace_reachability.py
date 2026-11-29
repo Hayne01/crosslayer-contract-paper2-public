@@ -22,9 +22,12 @@ def make_log(records: list[tuple[int, int, bytes]]) -> bytes:
     sector_size = 512
     data = bytearray(sector_size)
     for sector, flags, payload in records:
-        nr_sectors = len(payload) // sector_size if payload else 0
+        nr_sectors = len(payload) // sector_size if payload and not flags & reachability.LOG_MARK_FLAG else 0
         data.extend(struct.pack("<QQQQ", sector, nr_sectors, flags, len(payload) if flags & reachability.LOG_MARK_FLAG else 0))
-        if not flags & reachability.LOG_DISCARD_FLAG:
+        if flags & reachability.LOG_MARK_FLAG:
+            data.extend(payload)
+        elif not flags & reachability.LOG_DISCARD_FLAG:
+            data.extend(b"\x00" * (sector_size - len(data) % sector_size))
             data.extend(payload)
         data.extend(b"\x00" * (-len(data) % sector_size))
     struct.pack_into("<QQQI", data, 0, reachability.LOG_MAGIC, 1, len(records), sector_size)
@@ -100,6 +103,24 @@ def test_apply_entry_ignores_marks_and_validates_bounds() -> None:
     entry = reachability.LogEntry(7, 1, 1, 0, 0, b"b" * 512, 512)
     with pytest.raises(ValueError, match="outside image"):
         reachability.apply_entry(image, entry, 512)
+
+
+def test_reconstruct_image_starts_zero_and_replays_discard() -> None:
+    entries = reachability.parse_log(
+        make_log(
+            [
+                (0, reachability.LOG_DISCARD_FLAG, b""),
+                (0, 0, b"\x00" * 480 + b"\x53\xef" + b"\x00" * 30),
+                (0, reachability.LOG_MARK_FLAG, b"baseline"),
+                (1, 0, b"B" * 512),
+            ]
+        )
+    )[1]
+
+    baseline = reachability.reconstruct_image(entries, 1024, 512, 3)
+
+    assert baseline == b"\x00" * 480 + b"\x53\xef" + b"\x00" * 542
+    assert reachability.reconstruct_image(entries, 1024, 512) == baseline[:512] + b"B" * 512
 
 
 @pytest.mark.parametrize(
