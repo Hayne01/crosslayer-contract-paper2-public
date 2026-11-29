@@ -78,6 +78,41 @@ def copy_binary_with_libraries(root: Path, binary: Path, destination: Path) -> N
                     shutil.copy2(library, target)
 
 
+def parse_module_dependencies(output: str) -> list[Path]:
+    sources: list[Path] = []
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[0] == "insmod":
+            sources.append(Path(fields[1]).resolve())
+    return sources
+
+
+def copy_kernel_modules(root: Path, kernel_release: str, modprobe: Path) -> list[Path]:
+    modules = Path("/lib/modules") / kernel_release
+    if not modules.is_dir():
+        raise FileNotFoundError(f"kernel modules not found: {modules}")
+    requested = ("virtio_pci", "virtio_blk", "ext4", "jbd2", "mbcache", "xfs", "f2fs")
+    dependencies = subprocess.check_output(
+        [str(modprobe), "-S", kernel_release, "--show-depends", *requested],
+        text=True,
+    )
+    sources = parse_module_dependencies(dependencies)
+    for source in sources:
+        if not source.is_file():
+            raise FileNotFoundError(f"kernel module not found: {source}")
+    destination = root / "lib" / "modules" / kernel_release
+    destination.mkdir(parents=True, exist_ok=True)
+    for source in sources:
+        target = destination / source.relative_to(modules)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    for metadata in ("modules.builtin", "modules.builtin.modinfo", "modules.order"):
+        source = modules / metadata
+        if source.is_file():
+            shutil.copy2(source, destination / metadata)
+    return sources
+
+
 def build_initramfs(output: Path, worker: Path, busybox: Path, kernel_release: str) -> None:
     root = output.parent / f"{output.stem}-root"
     if root.exists():
@@ -97,10 +132,7 @@ def build_initramfs(output: Path, worker: Path, busybox: Path, kernel_release: s
         raise FileNotFoundError("modprobe is required to load compressed kernel modules")
     copy_binary_with_libraries(root, modprobe, root / "bin" / "modprobe")
     shutil.copy2(worker, root / "leveldb_worker")
-    modules = Path("/lib/modules") / kernel_release
-    if not modules.is_dir():
-        raise FileNotFoundError(f"kernel modules not found: {modules}")
-    shutil.copytree(modules, root / "lib" / "modules" / kernel_release, symlinks=True, dirs_exist_ok=True)
+    copy_kernel_modules(root, kernel_release, modprobe)
     subprocess.run(["depmod", "-b", str(root), kernel_release], check=True)
     init = root / "init"
     init.write_text(INIT_SCRIPT, encoding="utf-8", newline="\n")

@@ -37,3 +37,16 @@ def test_copy_binary_with_libraries_replaces_busybox_symlink(
     assert busybox.read_bytes() == b"busybox"
     copied_library = root / str(library).lstrip("/")
     assert copied_library.read_bytes() == b"zstd-library"
+
+
+def test_parse_module_dependencies_ignores_diagnostics() -> None:
+    dependencies = build_initramfs.parse_module_dependencies(
+        "insmod /lib/modules/test/kernel/drivers/virtio.ko.zst\n"
+        "modprobe: diagnostic\n"
+        "insmod /lib/modules/test/kernel/fs/xfs/xfs.ko.zst\n"
+    )
+
+    assert dependencies == [
+        Path("/lib/modules/test/kernel/drivers/virtio.ko.zst").resolve(),
+        Path("/lib/modules/test/kernel/fs/xfs/xfs.ko.zst").resolve(),
+    ]
