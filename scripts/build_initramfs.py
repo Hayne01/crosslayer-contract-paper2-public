@@ -92,11 +92,14 @@ def copy_kernel_modules(root: Path, kernel_release: str, modprobe: Path) -> list
     if not modules.is_dir():
         raise FileNotFoundError(f"kernel modules not found: {modules}")
     requested = ("virtio_pci", "virtio_blk", "ext4", "jbd2", "mbcache", "xfs", "f2fs")
-    dependencies = subprocess.check_output(
-        [str(modprobe), "-S", kernel_release, "--show-depends", *requested],
-        text=True,
-    )
-    sources = parse_module_dependencies(dependencies)
+    sources: list[Path] = []
+    for module in requested:
+        dependencies = subprocess.check_output(
+            [str(modprobe), "-S", kernel_release, "--show-depends", module],
+            text=True,
+        )
+        sources.extend(parse_module_dependencies(dependencies))
+    sources = list(dict.fromkeys(sources))
     for source in sources:
         if not source.is_file():
             raise FileNotFoundError(f"kernel module not found: {source}")
