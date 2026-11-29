@@ -1,0 +1,20 @@
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{User-space recording is not a power-loss device.}
+Intercepting libc operations does not model partial block persistence, volatile page-cache behavior after power loss, or device-level reordering. The current threat model is a process-crash model with explicit durable-prefix choices. Claims about real power loss require a block-layer or device-level experiment.
+
+\paragraph{Serialization changes concurrency.}
+The recorder serializes intercepted persistence operations to obtain a deterministic completion order. This removes some background-thread interleavings and may hide defects. Compaction and flush concurrency must be studied separately before generalizing to industrial workloads.
+
+\paragraph{The oracle is incomplete.}
+The current key-level recovery set ignores WAL prefix coupling, sequence-number recovery, comparator behavior, and file-level protocol invariants. It is intentionally conservative about reporting: unsupported trace-level durability vectors are rejected rather than silently ignored. Nevertheless, a pass is not a proof of engine correctness.
+
+\paragraph{Candidate audits are not defects.}
+The twenty entries are hypotheses derived from source inspection. Source locations, trigger conditions, and file-system coverage must be validated before any item is counted as a finding.
+
+\paragraph{File-system assumptions require evidence.}
+The artifact does not assume that ext4, XFS, and F2FS provide identical persistence behavior. Cross-file-system claims require named mount options, kernel versions, and measured or documented guarantees. General POSIX wording is insufficient.
+
+\paragraph{Bounded enumeration limits coverage.}
+The declared outcome bound and cut sampling can omit relevant states. Every run records omissions and enumeration failures. Saturation studies and seeded-fault calibration are required before drawing recall conclusions.

@@ -1,0 +1,137 @@
+#include <leveldb/c.h>
+
+#ifdef __linux__
+#include <dlfcn.h>
+#endif
+
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+
+std::string hex(const char* data, size_t length) {
+  static const char digits[] = "0123456789abcdef";
+  std::string result;
+  result.reserve(length * 2);
+  for (size_t i = 0; i < length; ++i) {
+    const unsigned char byte = static_cast<unsigned char>(data[i]);
+    result.push_back(digits[byte >> 4]);
+    result.push_back(digits[byte & 15]);
+  }
+  return result;
+}
+
+std::string json_string(const std::string& value) {
+  std::ostringstream out;
+  out << '"';
+  for (const unsigned char byte : value) {
+    if (byte == '"' || byte == '\\') out << '\\' << static_cast<char>(byte);
+    else if (byte < 0x20) out << "\\u" << std::hex << std::setw(4) << std::setfill('0') << static_cast<int>(byte) << std::dec;
+    else out << static_cast<char>(byte);
+  }
+  out << '"';
+  return out.str();
+}
+
+void record_ack(uint64_t seqno) {
+#ifdef __linux__
+  auto callback = reinterpret_cast<void (*)(uint64_t)>(dlsym(RTLD_DEFAULT, "crosslayer_record_ack"));
+  if (callback != nullptr) callback(seqno);
+#else
+  (void)seqno;
+#endif
+}
+
+void require_no_error(char* error) {
+  if (error == nullptr) return;
+  const std::string message(error);
+  leveldb_free(error);
+  throw std::runtime_error(message);
+}
+
+void populate(const std::string& path, int count, bool sync, size_t write_buffer_size) {
+  leveldb_options_t* options = leveldb_options_create();
+  leveldb_options_set_create_if_missing(options, 1);
+  leveldb_options_set_paranoid_checks(options, 1);
+  leveldb_options_set_compression(options, leveldb_no_compression);
+  leveldb_options_set_write_buffer_size(options, write_buffer_size);
+  leveldb_options_set_max_open_files(options, 64);
+  char* error = nullptr;
+  leveldb_t* db = leveldb_open(options, path.c_str(), &error);
+  require_no_error(error);
+  if (db == nullptr) throw std::runtime_error("leveldb_open returned null");
+  leveldb_writeoptions_t* write_options = leveldb_writeoptions_create();
+  leveldb_writeoptions_set_sync(write_options, sync ? 1 : 0);
+  for (int i = 0; i < count; ++i) {
+    std::ostringstream key_stream;
+    key_stream << "key-" << std::setw(6) << std::setfill('0') << i;
+    const std::string key = key_stream.str();
+    const std::string value = "value-" + key + "-" + std::string(32, 'x');
+    leveldb_put(db, write_options, key.data(), key.size(), value.data(), value.size(), &error);
+    require_no_error(error);
+    record_ack(static_cast<uint64_t>(i + 1));
+    std::cout << "{\"seqno\":" << i + 1 << ",\"key\":" << json_string(key)
+              << ",\"value_hex\":\"" << hex(value.data(), value.size())
+              << "\",\"acknowledged\":true}\n";
+  }
+  leveldb_writeoptions_destroy(write_options);
+  leveldb_close(db);
+  leveldb_options_destroy(options);
+}
+
+void scan(const std::string& path) {
+  leveldb_options_t* options = leveldb_options_create();
+  leveldb_options_set_create_if_missing(options, 0);
+  leveldb_options_set_paranoid_checks(options, 1);
+  leveldb_options_set_compression(options, leveldb_no_compression);
+  char* error = nullptr;
+  leveldb_t* db = leveldb_open(options, path.c_str(), &error);
+  require_no_error(error);
+  if (db == nullptr) throw std::runtime_error("leveldb_open returned null");
+  leveldb_readoptions_t* read_options = leveldb_readoptions_create();
+  leveldb_readoptions_set_verify_checksums(read_options, 1);
+  leveldb_iterator_t* iterator = leveldb_create_iterator(db, read_options);
+  for (leveldb_iter_seek_to_first(iterator); leveldb_iter_valid(iterator); leveldb_iter_next(iterator)) {
+    size_t key_length = 0;
+    size_t value_length = 0;
+    const char* key = leveldb_iter_key(iterator, &key_length);
+    const char* value = leveldb_iter_value(iterator, &value_length);
+    std::cout << "{\"key_hex\":\"" << hex(key, key_length) << "\",\"value_hex\":\""
+              << hex(value, value_length) << "\"}\n";
+  }
+  leveldb_iter_get_error(iterator, &error);
+  require_no_error(error);
+  leveldb_iter_destroy(iterator);
+  leveldb_readoptions_destroy(read_options);
+  leveldb_close(db);
+  leveldb_options_destroy(options);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  try {
+    if (argc == 6 && std::strcmp(argv[1], "populate") == 0) {
+      const bool sync = std::strcmp(argv[4], "sync") == 0;
+      const size_t write_buffer_size = static_cast<size_t>(std::strtoull(argv[5], nullptr, 10));
+      populate(argv[2], std::atoi(argv[3]), sync, write_buffer_size);
+      return 0;
+    }
+    if (argc == 3 && std::strcmp(argv[1], "scan") == 0) {
+      scan(argv[2]);
+      return 0;
+    }
+    std::cerr << "usage: leveldb_worker populate DB COUNT sync|async WRITE_BUFFER\n"
+              << "       leveldb_worker scan DB\n";
+    return 2;
+  } catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+  }
+}

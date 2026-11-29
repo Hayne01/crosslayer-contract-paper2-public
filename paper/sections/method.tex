@@ -1,0 +1,27 @@
+\section{Contract Model and Harness}
+\label{sec:method}
+
+\subsection{Persistence Contract Language}
+An audit entry contains an identifier, a predicate, a source location, a trigger condition, file-system coverage, severity, and mapping status. The predicate language is deliberately restricted to six forms:
+\begin{lstlisting}
+persisted_before(event1, event2)
+atomic(event)
+synced(file, point)
+must_sync(file, point)
+visible_after(event1, event2)
+no_orphan(pattern)
+\end{lstlisting}
+These predicates express assumptions; they do not by themselves prove that an engine violates a contract. Each candidate must be mapped to concrete source operations and to the guarantees of a named file-system configuration.
+
+\subsection{Traces and Durability Vectors}
+A trace records successful and failed persistence operations in a serialized completion order. A durability result vector $d$ assigns a persisted byte prefix to each unsynchronized write and an explicit Boolean outcome to each namespace or truncate operation. Synced writes are mandatory dimensions; namespace and metadata outcomes are never inferred silently.
+
+For a crash cut $c$, the artifact enumerates the product of remaining dimensions up to a declared bound. If the product exceeds the bound, the cut is reported as \code{enumeration\_error}. This explicit refusal is preferable to silently sampling and labeling the sample as exhaustive.
+
+\subsection{Materialization and Recovery Checking}
+The materializer starts from a pre-workload snapshot, applies persisted write prefixes, and applies explicit rename, unlink, and truncate outcomes. It writes a candidate crash image and a SHA-256 manifest. A LevelDB worker then opens and scans the image; a second open checks recovery idempotence.
+
+The current oracle constructs a key-level legal recovery set $R(G,d)$ from a golden log $G$. An ACK records successful return from \texttt{put}; it becomes a durable requirement only when the write is synchronous. Acknowledged asynchronous writes and later unacknowledged writes may or may not survive. This abstraction permits independent persistence across keys and does not model WAL-prefix coupling. Passing this oracle is therefore evidence only for the implemented abstraction, not a proof of full LevelDB crash consistency.
+
+\subsection{Reachability}
+A finding is labeled T1 only after physical reproduction, T2 when a constructible path exists under stated conditions, and T3 when it requires violating the assumed file-system contract. Candidate source-audit entries begin without a T1 label.

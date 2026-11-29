@@ -1,0 +1,11 @@
+\section{Introduction}
+\label{sec:introduction}
+
+A storage engine can issue individually valid file-system operations and still recover incorrectly if their persistence order does not match its assumptions. The object of this work is therefore not file-system correctness alone, but the contract between engine recovery semantics and file-system durability guarantees.
+
+Prior work has already extracted application update dependencies, enumerated bounded crash states, and reasoned about crash-consistency specifications. In particular, ALICE analyzes application update protocols and B3 performs bounded black-box crash testing. Consequently, this paper does not claim the first extraction of implicit ordering assumptions or the first bounded crash-state enumeration.
+
+Our working question is narrower: \emph{can explicit persistence predicates, concrete file-system guarantees, and engine-defined legal recovery sets be combined into a reproducible differential checker for real storage engines?} The artifact is a first step toward answering that question. Its current implementation supports LevelDB event capture, bounded outcome enumeration, crash-image materialization, and key-level recovery checks.
+
+\paragraph{Contributions.}
+The current artifact contributes (1) a machine-readable six-predicate contract language; (2) a bounded record--truncate--materialize pipeline with explicit durability vectors; (3) a LevelDB C-API adapter and Linux syscall recorder; and (4) a reproducibility protocol that separates harness errors, oracle-policy mismatches, and candidate true violations. Empirical defect discovery and comparison with ALICE or B3 remain future work, not completed contributions.

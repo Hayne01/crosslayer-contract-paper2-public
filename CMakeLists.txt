@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.22)
+project(crosslayer_contract LANGUAGES C CXX)
+
+include(FetchContent)
+
+set(LEVELDB_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(LEVELDB_BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
+set(LEVELDB_INSTALL OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+  leveldb
+  GIT_REPOSITORY https://github.com/google/leveldb.git
+  GIT_TAG 29465588d3dfdc80fba5e198037582b8fdb5dd60
+  GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(leveldb)
+
+add_executable(leveldb_worker native/leveldb_worker.cpp)
+target_link_libraries(leveldb_worker PRIVATE leveldb)
+target_compile_features(leveldb_worker PRIVATE cxx_std_17)
+
+if(UNIX AND NOT APPLE)
+  add_library(crosslayer_syscall SHARED native/syscall_shim.c)
+  target_compile_options(crosslayer_syscall PRIVATE -Wall -Wextra -Werror)
+  target_link_libraries(crosslayer_syscall PRIVATE dl pthread)
+
+  enable_testing()
+  add_executable(test_syscall_shim native/test_syscall_shim.c)
+  target_compile_options(test_syscall_shim PRIVATE -Wall -Wextra -Werror)
+  target_link_libraries(test_syscall_shim PRIVATE dl pthread)
+  add_test(NAME syscall_shim_base64 COMMAND test_syscall_shim)
+endif()

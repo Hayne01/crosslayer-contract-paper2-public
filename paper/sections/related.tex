@@ -1,0 +1,17 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Application protocol analysis.}
+ALICE extracts update-protocol dependencies and reasons about crash consistency in applications~\cite{alice2014}. It is the closest prior work to the claim that implicit ordering assumptions can be made explicit. CrossLayerCrash must therefore differentiate itself through concrete file-system guarantee instantiation and engine-recovery-set differential checking, not through extraction alone.
+
+\paragraph{Bounded crash testing.}
+B3 combines bounded crash-state exploration with black-box testing and recovery checks~\cite{b32018}. The present artifact shares the bounded-state motivation but focuses on persistence-event cuts and materialized crash images. Any claimed reduction or detection advantage requires a direct equal-budget comparison.
+
+\paragraph{Storage-system checking.}
+EXPLODE explores storage-system states to find serious errors~\cite{explode2006}. Chipmunk enumerates in-flight persistent-memory stores under crash interleavings~\cite{chipmunk2023}. These works establish that bounded crash exploration is not itself novel; the research question is the contract language, guarantee instantiation, and oracle used at the engine--file-system boundary.
+
+\paragraph{Crash-safety verification.}
+FSCQ and DFSCQ specify and prove crash-safe file-system behavior~\cite{fscq2015,dfscq2017}. The artifact is complementary: it tests concrete engines against explicit assumptions rather than proving a file system correct. It should not claim that testing replaces verification.
+
+\paragraph{Block-layer and file-system regression tools.}
+Device-mapper log-writes, flakey devices, xfstests, and engine fault-injection environments provide complementary infrastructure. They are not, by themselves, engine-semantic legal-recovery oracles.

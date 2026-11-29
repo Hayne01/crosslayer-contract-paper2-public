@@ -1,0 +1,43 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{CrossLayerCrash: Toward Executable Persistence Contracts\\at the Storage-Engine--File-System Boundary}
+\author{Artifact draft}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Storage-engine recovery depends on implicit assumptions about write persistence, namespace atomicity, synchronization, and file visibility. We present an executable contract-checking artifact that makes a bounded subset of these assumptions explicit, enumerates crash outcomes, materializes candidate crash images, and compares recovered key--value states with a legal recovery set. The artifact includes a LevelDB adapter and a Linux syscall recorder. This draft reports the contract model, reproducibility protocol, and bounded T2 smoke evidence: it does not yet claim novel engine defects, a complete engine-replay oracle, or empirical superiority over prior crash-testing systems.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/method}
+\input{sections/evaluation}
+\input{sections/related}
+\input{sections/threats}
+
+\begin{thebibliography}{99}
+\bibitem{alice2014}
+T.~S. Pillai et al., ``All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications,'' \emph{OSDI}, 2014.
+\bibitem{b32018}
+J.~Mohan et al., ``Finding Crash-Consistency Bugs with Bounded Black-Box Crash Testing,'' \emph{OSDI}, 2018.
+\bibitem{fscq2015}
+H.~Chen et al., ``Using Crash Hoare Logic for Certifying the FSCQ File System,'' \emph{SOSP}, 2015.
+\bibitem{dfscq2017}
+H.~Chen et al., ``Verifying a High-Performance Crash-Safe File System Using a Tree Specification,'' \emph{SOSP}, 2017.
+\bibitem{explode2006}
+J.~Yang, C.~Sar, and D.~Engler, ``EXPLODE: A Lightweight, General System for Finding Serious Storage System Errors,'' \emph{OSDI}, 2006.
+\bibitem{chipmunk2023}
+``Chipmunk: Investigating Crash-Consistency in Persistent-Memory File Systems,'' \emph{EuroSys}, 2023.
+\end{thebibliography}
+
+\end{document}

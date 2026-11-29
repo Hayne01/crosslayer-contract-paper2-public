@@ -1,0 +1,21 @@
+\section{Evaluation Protocol}
+\label{sec:evaluation}
+
+\subsection{Research Questions}
+The eventual evaluation asks: (RQ1) which explicit engine assumptions are mapped to real source operations; (RQ2) which mapped assumptions can be physically violated under a stated file-system model; (RQ3) how outcomes vary across file systems; (RQ4) how bounded enumeration compares with random cuts at equal budget; (RQ5) which violations are detected by each oracle layer; and (RQ6) what overhead the recorder and checker impose.
+
+\subsection{Current Matrix}
+The implemented smoke matrix uses LevelDB, a serialized syscall recorder, empty initial snapshots, and separate small synchronous and asynchronous write batches. Linux GitHub Actions builds the native harness, runs deterministic core tests, executes both probes, and uploads raw traces, crash-image manifests, scan results, and summaries. Every materialized outcome is explicitly labeled T2 rather than physically reproduced T1 evidence.
+
+The matrix is not yet a cross-file-system study. In particular, no result in this draft establishes divergence across ext4, XFS, and F2FS, compaction-path coverage, or a reduction factor relative to random testing.
+
+\subsection{Required Evidence Before Empirical Claims}
+A publishable empirical section requires: a pinned engine and file-system configuration; declared quiescence and background-work policy; complete selected and omitted cut counts; raw golden logs; per-outcome durability vectors; first- and second-restart states; seeded-fault recall; and independent reproduction. Every claimed defect must include a minimal trigger, violated predicate, legal-recovery argument, reachability tier, and upstream status.
+
+\subsection{Smoke Evidence}
+Commit \texttt{e2406f44} and Actions run \texttt{46168088803} exercised LevelDB pin \texttt{29465588} with three puts. The asynchronous run recorded 42 events, 17 cuts, and 162 materialized outcomes; all 162 were legal under the asynchronous oracle. The synchronous run recorded 45 events, 20 cuts, and 122 outcomes: 104 passed and 18 were abstract durable-state mismatches. Both runs omitted zero cuts and produced zero evaluation or enumeration errors. Before the first durable requirement, 69 asynchronous and 36 synchronous images could not be opened; these are expected optional-phase outcomes, not additional violations.
+
+All 18 synchronous mismatches require the enumerated namespace outcome \texttt{rename(CURRENT)=false}. Twelve images contain no CURRENT file; six retain the older CURRENT and therefore do not select the MANIFEST that records the new WAL. This is a concrete reduction of the smoke failures to the directory-entry assumption audited as A06. It is not yet evidence of a physically reproducible defect: every outcome is a T2 materialized image, and file-system-specific reachability remains unverified.
+
+\subsection{Current Result Status}
+No pass rate, confirmed defect count, cross-file-system divergence rate, or speedup is reported. The artifact now has an executed pipeline and raw smoke evidence, but not a completed empirical study.
