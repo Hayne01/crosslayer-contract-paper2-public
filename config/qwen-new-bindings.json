@@ -1,5 +1,6 @@
 {
-  "schema": "crosslayer-bindings-v1",
+  "schema": "crosslayer-bindings-v2",
+  "hash_canonicalization": "utf-8-lf",
   "bindings": [
     {
       "audit_id": "A03",
@@ -7,7 +8,7 @@
         "path": "third_party/leveldb/db/db_impl.cc",
         "start_line": 1230,
         "end_line": 1246,
-        "sha256": "3195c1af22a2480abb6f20857c45684a6f67748bbd06cf1e357419c7cb1300a1",
+        "sha256": "8ec9ebbd813dfbb4186993154f1d7c392b62926f3b36f356ffd26f3fd0006a81",
         "tokens": ["AddRecord", "Sync", "InsertInto"]
       },
       "arguments": [
@@ -28,7 +29,7 @@
         "path": "third_party/leveldb/db/version_set.cc",
         "start_line": 820,
         "end_line": 836,
-        "sha256": "aae15ac09c20a6529f822dd61f851723aa3fbfbc9ea746b1cef1ea92f804708e",
+        "sha256": "5f15221bd5f234d515792dac314f321e973592b56c223cb2e5991080a010edbb",
         "tokens": ["descriptor_file_->Sync", "SetCurrentFile"]
       },
       "arguments": [
@@ -48,7 +49,7 @@
         "path": "third_party/leveldb/db/filename.cc",
         "start_line": 123,
         "end_line": 138,
-        "sha256": "73eea24c9b115310e9ed27cf0653ef2c31f7e4aa9b1de20758bd7e7db6c3324d",
+        "sha256": "91147684c1a0d19108f39c2d5f1e87bf7d28e3f00bca4151bd6b1e4ab193ebc8",
         "tokens": ["WriteStringToFileSync", "RenameFile"]
       },
       "arguments": [
@@ -68,7 +69,7 @@
         "path": "third_party/leveldb/db/filename.cc",
         "start_line": 123,
         "end_line": 138,
-        "sha256": "73eea24c9b115310e9ed27cf0653ef2c31f7e4aa9b1de20758bd7e7db6c3324d",
+        "sha256": "91147684c1a0d19108f39c2d5f1e87bf7d28e3f00bca4151bd6b1e4ab193ebc8",
         "tokens": ["WriteStringToFileSync", "RenameFile"]
       },
       "anchor": {"types": ["rename"], "new_path": "CURRENT", "multiple": true},

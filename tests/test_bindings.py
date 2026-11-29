@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import hashlib
 from pathlib import Path
 
 import pytest
 
-from crosslayer_contract.bindings import BindingError, bind_audit, load_binding_specs, summarize_instances
+from crosslayer_contract.bindings import BindingError, SourceSite, bind_audit, load_binding_specs, summarize_instances, validate_source_site
 from crosslayer_contract.catalog import ALL_AUDITS
 from crosslayer_contract.events import DurabilityVector, Event, EventType, Trace
 
@@ -84,6 +85,21 @@ def test_ambiguous_selector_is_a_binding_error() -> None:
     result = summarize_instances(bind_audit(_audit("A03"), changed, trace, DurabilityVector(write_prefixes={"e2": 3}), ROOT))
     assert result["status"] == "binding_error"
     assert "expected one event" in result["instances"][0]["reason"]
+
+
+def test_source_hash_is_platform_independent(tmp_path: Path) -> None:
+    content = b"first line\nsecond line\n"
+    site = SourceSite(
+        path="source.cc",
+        start_line=1,
+        end_line=2,
+        sha256=hashlib.sha256(content).hexdigest(),
+        tokens=("first line", "second line"),
+    )
+    for name, data in (("lf.cc", content), ("crlf.cc", content.replace(b"\n", b"\r\n"))):
+        path = tmp_path / name
+        path.write_bytes(data)
+        validate_source_site(tmp_path, replace(site, path=name))
 
 
 def test_stale_source_hash_is_rejected() -> None:

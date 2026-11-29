@@ -8,7 +8,7 @@ This artifact implements an executable first step toward cross-layer crash-consi
 
 - Six-predicate Persistence Contract Language (PCL), executable over explicit observation bindings, and audit-entry schema.
 - Twenty candidate LevelDB assumptions, explicitly marked as candidates rather than confirmed defects.
-- Hash-pinned, source-range-checked declarative bindings for A03, A05, A06, and the derived A06-defense rule.
+- Hash-pinned, LF-canonicalized and source-range-checked declarative bindings for A03, A05, A06, and the derived A06-defense rule.
 - JSONL persistence-event traces and explicit durability result vectors.
 - Bounded crash-cut and unsynchronized-prefix enumeration.
 - A necessary `linux-sync-minimal` file/directory synchronization profile and an `unconstrained` simulator ablation. The Linux profile is not a portable POSIX guarantee and is not sufficient to prove physical reachability.
