@@ -24,7 +24,11 @@ from nbd_server import (  # noqa: E402
     recv_exact,
     serve_connection,
 )
-from run_nbd_powercut import is_current_missing_error, namespace_state  # noqa: E402
+from run_nbd_powercut import (  # noqa: E402
+    acknowledgement_state,
+    is_current_missing_error,
+    namespace_state,
+)
 
 
 def request(command: int, handle: int, offset: int = 0, length: int = 0, flags: int = 0, payload: bytes = b"") -> bytes:
@@ -80,10 +84,24 @@ def test_nbd_server_binds_ephemeral_port(tmp_path: Path) -> None:
     assert not server._thread.is_alive()
 
 
-def test_current_missing_error_excludes_permission_failures() -> None:
-    assert is_current_missing_error("IO error: /db/CURRENT: No such file or directory\n")
+def test_current_missing_error_matches_leveldb_open_semantics() -> None:
+    assert is_current_missing_error(
+        "Invalid argument: /db: does not exist (create_if_missing is false)\n"
+    )
     assert not is_current_missing_error("IO error: /db/LOCK: Permission denied\n")
-    assert not is_current_missing_error("IO error: /db/MANIFEST-000001: No such file or directory\n")
+    assert not is_current_missing_error("Corruption: /db/MANIFEST-000001: bad record\n")
+
+
+def test_acknowledgement_state_requires_sync_for_durability() -> None:
+    lines = [
+        "NBD_GUEST_READY",
+        '{"acknowledged":true,"sync":false}',
+        '{"acknowledged":true,"sync":true}',
+        "CRASH_READY",
+    ]
+    assert acknowledgement_state(lines) == (True, True)
+    assert acknowledgement_state(['{"acknowledged":true,"sync":false}']) == (True, False)
+    assert acknowledgement_state(["CRASH_READY"]) == (False, False)
 
 
 def test_namespace_state_records_recovery_inputs(tmp_path: Path) -> None:

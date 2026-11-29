@@ -23,25 +23,31 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j 2
-      - name: Crash after synchronous put on default ext4
+      - name: Crash after synchronous put on default ext4 (5 trials)
         run: |
-          python scripts/run_nbd_powercut.py \
-            --worker build/leveldb_worker_static \
-            --output runs/a06-ext4-default \
-            --mode populate-pause
-      - name: Crash after synchronous put with weakened ext4 allocation guarantees
+          for trial in 1 2 3 4 5; do
+            python scripts/run_nbd_powercut.py \
+              --worker build/leveldb_worker_static \
+              --output "runs/a06-ext4-default-$trial" \
+              --mode populate-pause
+          done
+      - name: Crash after synchronous put with weakened ext4 allocation guarantees (5 trials)
         run: |
-          python scripts/run_nbd_powercut.py \
-            --worker build/leveldb_worker_static \
-            --output runs/a06-ext4-noauto-da-alloc \
-            --mode populate-pause \
-            --mount-opts noauto_da_alloc,nodelalloc
-      - name: Crash after CURRENT repair rename
+          for trial in 1 2 3 4 5; do
+            python scripts/run_nbd_powercut.py \
+              --worker build/leveldb_worker_static \
+              --output "runs/a06-ext4-noauto-da-alloc-$trial" \
+              --mode populate-pause \
+              --mount-opts noauto_da_alloc,nodelalloc
+          done
+      - name: Crash after CURRENT repair rename (5 trials)
         run: |
-          python scripts/run_nbd_powercut.py \
-            --worker build/leveldb_worker_static \
-            --output runs/a06-repair-default \
-            --mode repair-pause
+          for trial in 1 2 3 4 5; do
+            python scripts/run_nbd_powercut.py \
+              --worker build/leveldb_worker_static \
+              --output "runs/a06-repair-default-$trial" \
+              --mode repair-pause
+          done
       - name: Upload powercut evidence
         if: always()
         uses: actions/upload-artifact@v4

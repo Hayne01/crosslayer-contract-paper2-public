@@ -84,7 +84,7 @@ void populate(const std::string& path, int count, bool sync, size_t write_buffer
     record_ack(static_cast<uint64_t>(i + 1));
     std::cout << "{\"seqno\":" << i + 1 << ",\"key\":" << json_string(key)
               << ",\"value_hex\":\"" << hex(value.data(), value.size())
-              << "\",\"acknowledged\":true}\n";
+              << "\",\"acknowledged\":true,\"sync\":" << (sync ? "true" : "false") << "}\n";
   }
   leveldb_writeoptions_destroy(write_options);
   leveldb_close(db);
@@ -129,6 +129,8 @@ void repair_then_pause(const std::string& path) {
   sync_directory(path);
   std::filesystem::remove(std::filesystem::path(path) / "CURRENT");
   sync_directory(path);
+  std::cout << "CURRENT_DELETED\n" << std::flush;
+  std::cout << "REPAIR_BEGIN\n" << std::flush;
   leveldb_options_t* options = leveldb_options_create();
   leveldb_options_set_create_if_missing(options, 0);
   leveldb_options_set_paranoid_checks(options, 1);
@@ -137,6 +139,7 @@ void repair_then_pause(const std::string& path) {
   leveldb_repair_db(options, path.c_str(), &error);
   require_no_error(error);
   leveldb_options_destroy(options);
+  std::cout << "REPAIR_RETURNED\n" << std::flush;
   std::cout << "CRASH_READY\n" << std::flush;
   for (;;) std::this_thread::sleep_for(std::chrono::seconds(60));
 }

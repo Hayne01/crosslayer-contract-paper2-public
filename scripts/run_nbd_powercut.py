@@ -27,11 +27,22 @@ def run_command(command: list[str], *, timeout: float = 60.0) -> subprocess.Comp
 
 
 def is_current_missing_error(stderr: str) -> bool:
-    message = stderr.lower()
-    return "current" in message and any(
-        marker in message
-        for marker in ("no such file or directory", "not found", "does not exist")
-    )
+    return "does not exist (create_if_missing is false)" in stderr.lower()
+
+
+def acknowledgement_state(lines: list[str]) -> tuple[bool, bool]:
+    acknowledged = False
+    durable = False
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(record, dict) or record.get("acknowledged") is not True:
+            continue
+        acknowledged = True
+        durable = durable or record.get("sync") is True
+    return acknowledged, durable
 
 
 def namespace_state(path: Path) -> dict[str, object]:
@@ -166,7 +177,7 @@ def main() -> int:
     )
     (output / "scan.stdout.jsonl").write_text(scan_stdout, encoding="utf-8")
     (output / "scan.stderr.txt").write_text(scan_stderr, encoding="utf-8")
-    acknowledged = any('"acknowledged":true' in line for line in collected)
+    acknowledged, durable_ack = acknowledgement_state(collected)
     recovered = []
     for line in scan_stdout.splitlines():
         if line.strip():
@@ -180,12 +191,12 @@ def main() -> int:
     current_missing_error = is_current_missing_error(scan_stderr)
     violation_candidate = (
         crash_ready
-        and acknowledged
+        and durable_ack
         and current_exists is False
         and scan_returncode != 0
         and current_missing_error
     )
-    control_valid = scan_returncode == 0 and recovered_expected_key
+    control_valid = crash_ready and durable_ack and scan_returncode == 0 and recovered_expected_key
     reachability = "T1_candidate" if violation_candidate else "control" if control_valid else "evaluation_error"
     summary = {
         "mode": args.mode,
@@ -193,7 +204,8 @@ def main() -> int:
         "evidence_origin": "qemu_vm_with_flush_committed_nbd",
         "reachability": reachability,
         "crash_ready": crash_ready,
-        "durable_ack_observed": acknowledged,
+        "acknowledged": acknowledged,
+        "durable_ack_observed": durable_ack,
         "nbd": nbd_stats,
         "namespace_before_recovery_scan": namespace,
         "current_exists_before_recovery_scan": current_exists,
