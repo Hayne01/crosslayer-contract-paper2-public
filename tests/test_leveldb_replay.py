@@ -663,6 +663,43 @@ def test_verifier_normalizes_only_rerun_image_paths(verifier_run, monkeypatch) -
     assert result["status"] == "pass", result["errors"]
 
 
+@pytest.mark.parametrize("artifact", ("LOCK", "LOG", "LOG.old"))
+def test_verifier_allows_runtime_artifact_changes(verifier_run, monkeypatch, artifact: str) -> None:
+    _output, _worker, _preload, verify = verifier_run
+    original = verify.verifier.run_worker
+
+    def logging_worker(worker, arguments, *, db, preload, timeout):
+        completed = original(worker, arguments, db=db, preload=preload, timeout=timeout)
+        with (db / artifact).open("ab") as handle:
+            handle.write(b"timestamp and thread id\n")
+        return completed
+
+    monkeypatch.setattr(verify.verifier, "run_worker", logging_worker)
+    result = verify()
+    assert result["status"] == "pass", result["errors"]
+
+
+@pytest.mark.parametrize("artifact", ("LOCK", "LOG", "LOG.old"))
+def test_verifier_rejects_nonregular_runtime_artifact(verifier_run, monkeypatch, artifact: str) -> None:
+    _output, _worker, _preload, verify = verifier_run
+    original = verify.verifier.run_worker
+
+    def malformed_worker(worker, arguments, *, db, preload, timeout):
+        completed = original(worker, arguments, db=db, preload=preload, timeout=timeout)
+        path = db / artifact
+        if path.is_dir():
+            shutil.rmtree(path)
+        elif path.exists():
+            path.unlink()
+        path.mkdir()
+        return completed
+
+    monkeypatch.setattr(verify.verifier, "run_worker", malformed_worker)
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("rerun namespace differs from archived snapshot" in error for error in result["errors"])
+
+
 def test_verifier_rejects_recovery_namespace_tampering(verifier_run) -> None:
     output, _worker, _preload, verify = verifier_run
     row = _read_rows(output)[0]

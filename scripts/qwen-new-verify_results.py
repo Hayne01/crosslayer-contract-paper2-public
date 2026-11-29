@@ -17,9 +17,9 @@ from crosslayer_contract.filesystem import (
     GuaranteeProfile, LINUX_SYNC_MINIMAL, UNCONSTRAINED, outcome_satisfies_profile,
 )
 from crosslayer_contract.leveldb_adapter import (
-    DIAGNOSTIC_POLICY_VERSION, RECOVERY_STABILITY_POLICY_VERSION, SUPPORTED_SUBSET,
-    golden_log_at, namespace_digest, namespace_objects_supported, namespace_snapshot,
-    parse_golden_records, protected_namespace_digest, run_worker,
+    DIAGNOSTIC_POLICY_VERSION, RECOVERY_STABILITY_POLICY_VERSION, RUNTIME_ARTIFACTS,
+    SUPPORTED_SUBSET, golden_log_at, namespace_digest, namespace_objects_supported,
+    namespace_snapshot, parse_golden_records, protected_namespace_digest, run_worker,
     unexpected_recovery_paths, validate_supported_probe,
 )
 from crosslayer_contract.leveldb_replay import replay_leveldb_files
@@ -219,8 +219,19 @@ def _check_snapshot(snapshot: Mapping[str, tuple[str, str]], locator: str, error
     if not namespace_objects_supported(snapshot):
         errors.append(f"{locator}: snapshot contains symlinks, directories, special files, or nested paths")
     for name, (kind, _) in snapshot.items():
-        if name in {"LOCK", "LOG", "LOG.old"} and kind != "file":
+        if name in RUNTIME_ARTIFACTS and kind != "file":
             errors.append(f"{locator}: runtime artifact {name} must be a regular root file")
+
+
+def _same_recovery_namespace(
+    actual: Mapping[str, tuple[str, str]],
+    expected: Mapping[str, tuple[str, str]],
+) -> bool:
+    actual_protected = {name: entry for name, entry in actual.items() if name not in RUNTIME_ARTIFACTS}
+    expected_protected = {name: entry for name, entry in expected.items() if name not in RUNTIME_ARTIFACTS}
+    return actual_protected == expected_protected and all(
+        kind == "file" for name, (kind, _) in actual.items() if name in RUNTIME_ARTIFACTS
+    )
 
 
 def _authenticate_file(path: Path | None, digest: object, locator: str, errors: list[str]) -> None:
@@ -305,7 +316,7 @@ def _replay_transcripts(
                 if rerun != archived:
                     errors.append(f"{locator}: {phase}_{stream} differs from archived transcript: rerun={rerun!r}, archived={archived!r}")
             expected_snapshot = first_snapshot if phase == "first" else second_snapshot
-            if expected_snapshot is not None and not _same_json(namespace_snapshot(replay_image), expected_snapshot):
+            if expected_snapshot is not None and not _same_recovery_namespace(namespace_snapshot(replay_image), expected_snapshot):
                 errors.append(f"{locator}: {phase} rerun namespace differs from archived snapshot")
     return calls
 
