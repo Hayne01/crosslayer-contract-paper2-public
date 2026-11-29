@@ -33,7 +33,11 @@ The user-space probe is separate from the physical VM pilot. Its materialized im
 
 ## Reproduce
 
+On a clean checkout, provide the pinned LevelDB source before running the source-bound tests. CMake reuses this checkout for the native build instead of fetching a second copy.
+
 ```sh
+git clone https://github.com/google/leveldb.git third_party/leveldb
+git -C third_party/leveldb checkout --detach 29465588d3dfdc80fba5e198037582b8fdb5dd60
 python -m pip install -e '.[test]'
 python -m pytest -q
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

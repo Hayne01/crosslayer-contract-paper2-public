@@ -6,6 +6,9 @@ include(FetchContent)
 set(LEVELDB_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LEVELDB_BUILD_BENCHMARKS OFF CACHE BOOL "" FORCE)
 set(LEVELDB_INSTALL OFF CACHE BOOL "" FORCE)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/leveldb/CMakeLists.txt")
+  set(FETCHCONTENT_SOURCE_DIR_LEVELDB "${CMAKE_CURRENT_SOURCE_DIR}/third_party/leveldb" CACHE PATH "Pinned LevelDB source used by bindings and native build" FORCE)
+endif()
 FetchContent_Declare(
   leveldb
   GIT_REPOSITORY https://github.com/google/leveldb.git

@@ -23,6 +23,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Check out pinned LevelDB sources
+        uses: actions/checkout@v4
+        with:
+          repository: google/leveldb
+          ref: 29465588d3dfdc80fba5e198037582b8fdb5dd60
+          path: third_party/leveldb
+          persist-credentials: false
       - name: Install VM and initramfs tools
         run: |
           sudo apt-get update
