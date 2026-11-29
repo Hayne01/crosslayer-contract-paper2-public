@@ -20,12 +20,31 @@ jobs:
             command -v mkfs.ext4 || true
             command -v mkfs.xfs || true
             command -v mkfs.f2fs || true
+            sudo apt-get update
+            sudo apt-get install -y f2fs-tools xfsprogs
             mkfs.xfs -V 2>&1 || true
             mkfs.f2fs -V 2>&1 || true
             ls /lib/modules/"$(uname -r)"/kernel/fs/xfs 2>/dev/null || true
             ls /lib/modules/"$(uname -r)"/kernel/fs/f2fs 2>/dev/null || true
-            sudo modprobe xfs 2>&1 || true
-            sudo modprobe f2fs 2>&1 || true
+            for fs in xfs f2fs; do
+              echo "SMOKE $fs"
+              sudo modprobe "$fs"
+              grep -qw "$fs" /proc/filesystems
+              image=$(mktemp)
+              mountpoint=$(mktemp -d)
+              truncate -s 256M "$image"
+              if [ "$fs" = xfs ]; then
+                mkfs.xfs -f -q "$image"
+              else
+                mkfs.f2fs -f "$image"
+              fi
+              sudo mount -t "$fs" -o loop "$image" "$mountpoint"
+              sudo touch "$mountpoint/capability-probe"
+              sudo sync
+              sudo umount "$mountpoint"
+              rm -f "$image"
+              rmdir "$mountpoint"
+            done
             ls -l /dev/mapper/control 2>/dev/null || true
             sudo dmsetup targets 2>&1 || true
             sudo modprobe dm-flakey 2>&1 || true
@@ -34,8 +53,11 @@ jobs:
             sudo losetup -f 2>&1 || true
             cat /proc/sys/kernel/sysrq 2>/dev/null || true
           } 2>&1 | tee capability.txt
-          tee -a "$GITHUB_STEP_SUMMARY" < capability.txt
+      - name: Summarize capability report
+        if: always()
+        run: tee -a "$GITHUB_STEP_SUMMARY" < capability.txt
       - name: Upload capability report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: powercut-capability
