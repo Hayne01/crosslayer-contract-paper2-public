@@ -59,6 +59,25 @@ poweroff -f
 '''
 
 
+def copy_binary_with_libraries(root: Path, binary: Path, destination: Path) -> None:
+    binary = binary.resolve()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.is_symlink() or destination.exists():
+        destination.unlink()
+    shutil.copy2(binary, destination)
+    dependencies = subprocess.check_output(
+        ["ldd", str(binary)], text=True, stderr=subprocess.STDOUT
+    )
+    for line in dependencies.splitlines():
+        for field in line.split():
+            library = Path(field)
+            if library.is_absolute() and library.is_file():
+                target = root / str(library).lstrip("/\\")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if not target.exists():
+                    shutil.copy2(library, target)
+
+
 def build_initramfs(output: Path, worker: Path, busybox: Path, kernel_release: str) -> None:
     root = output.parent / f"{output.stem}-root"
     if root.exists():
@@ -68,9 +87,15 @@ def build_initramfs(output: Path, worker: Path, busybox: Path, kernel_release: s
     shutil.copy2(busybox, root / "bin" / "busybox")
     applets = subprocess.check_output([str(busybox), "--list"], text=True).splitlines()
     for applet in applets:
+        if applet == "modprobe":
+            continue
         link = root / "bin" / applet
         if not link.exists():
             link.symlink_to("busybox")
+    modprobe = Path(shutil.which("modprobe") or "")
+    if not modprobe.is_file():
+        raise FileNotFoundError("modprobe is required to load compressed kernel modules")
+    copy_binary_with_libraries(root, modprobe, root / "bin" / "modprobe")
     shutil.copy2(worker, root / "leveldb_worker")
     modules = Path("/lib/modules") / kernel_release
     if not modules.is_dir():
