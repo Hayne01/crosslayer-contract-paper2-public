@@ -19,10 +19,7 @@ def find_kernel(release: str) -> Path:
     exact = Path("/boot") / f"vmlinuz-{release}"
     if exact.is_file():
         return exact
-    candidates = sorted(Path("/boot").glob("vmlinuz-*"))
-    if not candidates:
-        raise FileNotFoundError("no guest kernel found under /boot")
-    return candidates[-1]
+    raise FileNotFoundError(f"guest kernel not found: {exact}")
 
 
 def run_command(command: list[str], *, timeout: float = 60.0) -> subprocess.CompletedProcess[str]:
@@ -174,10 +171,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--mode", choices=("populate-pause", "repair-pause"), default="populate-pause")
     parser.add_argument("--filesystem", choices=("ext4", "xfs", "f2fs"), default="ext4")
+    parser.add_argument("--kernel-release")
     parser.add_argument("--mount-opts", default="")
     parser.add_argument("--size-mib", type=int)
     parser.add_argument("--timeout", type=float, default=180.0)
     args = parser.parse_args()
+    guest_kernel_release = args.kernel_release or platform.release()
     size_mib = args.size_mib
     if size_mib is None:
         size_mib = DEFAULT_IMAGE_SIZE_MIB[args.filesystem]
@@ -194,7 +193,8 @@ def main() -> int:
     if qemu is None or busybox is None or shutil.which(mkfs) is None:
         parser.error(f"qemu-system-x86_64, busybox, and {mkfs} are required")
     environment = {
-        "kernel_release": platform.release(),
+        "host_kernel_release": platform.release(),
+        "guest_kernel_release": guest_kernel_release,
         "qemu_version": subprocess.check_output([qemu, "--version"], text=True).splitlines()[0],
         "filesystem": args.filesystem,
         "image_size_mib": size_mib,
@@ -214,9 +214,9 @@ def main() -> int:
         format_command = [mkfs, "-f", str(image)]
     run_command(format_command)
     initramfs = output / "initramfs.cpio.gz"
-    build_initramfs(initramfs, worker, Path(busybox), platform.release())
+    build_initramfs(initramfs, worker, Path(busybox), guest_kernel_release)
     kernel = output / "vmlinuz"
-    run_command(["sudo", "install", "-m", "0644", str(find_kernel(platform.release())), str(kernel)])
+    run_command(["sudo", "install", "-m", "0644", str(find_kernel(guest_kernel_release)), str(kernel)])
     server = NbdServer(image)
     server.start()
     guest_log = output / "guest.log"

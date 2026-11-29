@@ -23,7 +23,17 @@ jobs:
             command -v mkfs.xfs || true
             command -v mkfs.f2fs || true
             sudo apt-get update
-            sudo apt-get install -y f2fs-tools xfsprogs linux-image-azure linux-modules-azure linux-modules-extra-azure
+            sudo apt-get install -y f2fs-tools xfsprogs linux-image-azure
+            guest_release=
+            for candidate in $(find /boot -maxdepth 1 -name 'vmlinuz-*' | sort -V); do
+              candidate_release=${candidate#/boot/vmlinuz-}
+              if [ "$candidate_release" != "$(uname -r)" ]; then
+                guest_release=$candidate_release
+              fi
+            done
+            test -n "$guest_release"
+            sudo apt-get install -y "linux-modules-extra-$guest_release"
+            guest_kernel=/boot/vmlinuz-$guest_release
             mkfs.xfs -V 2>&1 || true
             mkfs.f2fs -V 2>&1 || true
             guest_kernel=
