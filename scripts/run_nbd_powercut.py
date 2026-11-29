@@ -50,6 +50,8 @@ def main() -> int:
     run_command(["mkfs.ext4", "-F", "-q", str(image)])
     initramfs = output / "initramfs.cpio.gz"
     build_initramfs(initramfs, worker, Path(busybox), platform.release())
+    kernel = output / "vmlinuz"
+    run_command(["sudo", "install", "-m", "0644", str(find_kernel(platform.release())), str(kernel)])
     server = NbdServer(image)
     server.start()
     guest_log = output / "guest.log"
@@ -72,7 +74,7 @@ def main() -> int:
         "none",
         "-no-reboot",
         "-kernel",
-        str(find_kernel(platform.release())),
+        str(kernel),
         "-initrd",
         str(initramfs),
         "-append",
