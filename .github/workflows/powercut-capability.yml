@@ -19,5 +19,8 @@ jobs:
           command -v mkfs.ext4 || true
           ls -l /dev/mapper/control 2>/dev/null || true
           sudo dmsetup targets 2>&1 || true
+          sudo modprobe dm-flakey 2>&1 || true
+          sudo modprobe dm-log-writes 2>&1 || true
+          sudo dmsetup targets 2>&1 || true
           sudo losetup -f 2>&1 || true
           cat /proc/sys/kernel/sysrq 2>/dev/null || true
