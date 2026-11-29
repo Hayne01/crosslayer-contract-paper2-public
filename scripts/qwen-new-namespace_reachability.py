@@ -363,19 +363,19 @@ def main() -> int:
             baseline_output = wait_marker(worker, "BASELINE_READY", args.timeout, pending_stdout)
             markers.append({"marker": "BASELINE_READY", "output": baseline_output})
             run(["dmsetup", "message", name, "0", "mark", "baseline"])
-            worker.stdin.write("continue\n")
+            worker.stdin.write(b"continue\n")
             worker.stdin.flush()
             second_output = wait_marker(worker, "SECOND_RENAME_RETURNED", args.timeout, pending_stdout)
             markers.append({"marker": "SECOND_RENAME_RETURNED", "output": second_output})
             run(["dmsetup", "message", name, "0", "mark", "second-rename-issued"])
-            worker.stdin.write("continue\n")
+            worker.stdin.write(b"continue\n")
             worker.stdin.flush()
             unlink_output = wait_marker(worker, "UNLINK_RETURNED", args.timeout, pending_stdout)
             markers.append({"marker": "UNLINK_RETURNED", "output": unlink_output})
             run(["dmsetup", "message", name, "0", "mark", "unlink-issued"])
             settle_result = wait_log_settled(log_image, args.settle_seconds, args.timeout)
             run(["dmsetup", "message", name, "0", "mark", "unlink-settled"])
-            worker.stdin.write("continue\n")
+            worker.stdin.write(b"continue\n")
             worker.stdin.flush()
             crash_output = wait_marker(worker, "CRASH_READY", args.timeout, pending_stdout)
             markers.append({"marker": "CRASH_READY", "output": crash_output})
@@ -453,6 +453,11 @@ def main() -> int:
             seen.add(classification)
             previous_classification = classification
 
+    if len(prefix_records) != len(write_entries):
+        raise RuntimeError(f"prefix coverage mismatch: {len(prefix_records)} != {len(write_entries)}")
+    observed_target = any(record["classification"] == "unlink_only_target" for record in prefix_records)
+    if observed_target != ("unlink_only_target" in seen):
+        raise RuntimeError("target status disagrees with preserved namespace states")
     for index, state in enumerate(states, 1):
         preserved = snapshots / state["snapshot"]
         state["recovery"] = recover_snapshot(

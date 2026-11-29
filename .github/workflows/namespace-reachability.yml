@@ -8,7 +8,9 @@ on:
       - 'CMakeLists.txt'
       - 'native/qwen-new-namespace_worker.cpp'
       - 'scripts/qwen-new-namespace_reachability.py'
+      - 'scripts/qwen-new-verify_namespace_reachability.py'
       - 'tests/test_qwen_new_namespace_reachability.py'
+      - 'tests/test_qwen_new_verify_namespace_reachability.py'
 
 permissions:
   contents: read
@@ -34,8 +36,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y dmsetup e2fsprogs util-linux
           python -m pip install -e '.[test]'
-      - name: Test parser, replay, and classifier
-        run: python -m pytest tests/test_qwen_new_namespace_reachability.py -q
+      - name: Test parser, replay, classifier, and verifier
+        run: |
+          python -m pytest tests/test_qwen_new_namespace_reachability.py \
+            tests/test_qwen_new_verify_namespace_reachability.py -q
       - name: Build namespace worker
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -54,6 +58,8 @@ jobs:
             --size-mib 64 \
             --max-target-prefixes 4096 \
             --settle-seconds 3
+      - name: Independently replay and authenticate archived JSON
+        run: python scripts/qwen-new-verify_namespace_reachability.py runs/namespace-reachability
       - uses: actions/upload-artifact@v4
         if: always()
         with:
