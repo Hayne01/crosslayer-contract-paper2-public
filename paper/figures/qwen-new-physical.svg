@@ -376,7 +376,7 @@ z
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="352.224" y="50.22584" transform="rotate(-0 352.224 50.22584)">5/5</text>
    </g>
    <g id="text_10">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="50.22584" transform="rotate(-0 447.4368 50.22584)">control</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="50.19459" transform="rotate(-0 447.4368 50.19459)">sync-put control</text>
    </g>
    <g id="text_11">
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="64.432592" transform="rotate(-0 89.136 64.432592)">ext4 weakened put</text>
@@ -391,10 +391,10 @@ z
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="352.224" y="64.432592" transform="rotate(-0 352.224 64.432592)">5/5</text>
    </g>
    <g id="text_15">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="64.432592" transform="rotate(-0 447.4368 64.432592)">control</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="64.401342" transform="rotate(-0 447.4368 64.401342)">sync-put control</text>
    </g>
    <g id="text_16">
-    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="78.639344" transform="rotate(-0 89.136 78.639344)">ext4 repair</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="78.639344" transform="rotate(-0 89.136 78.639344)">ext4 injected repair</text>
    </g>
    <g id="text_17">
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="209.4048" y="78.639344" transform="rotate(-0 209.4048 78.639344)">5/5</text>
@@ -406,7 +406,7 @@ z
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="352.224" y="78.639344" transform="rotate(-0 352.224 78.639344)">0/5</text>
    </g>
    <g id="text_20">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b23a48" x="447.4368" y="78.639344" transform="rotate(-0 447.4368 78.639344)">T1 candidate</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b23a48" x="447.4368" y="78.608094" transform="rotate(-0 447.4368 78.608094)">injected repair control</text>
    </g>
    <g id="text_21">
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="92.846096" transform="rotate(-0 89.136 92.846096)">XFS default put</text>
@@ -421,10 +421,10 @@ z
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="352.224" y="92.846096" transform="rotate(-0 352.224 92.846096)">5/5</text>
    </g>
    <g id="text_25">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="92.846096" transform="rotate(-0 447.4368 92.846096)">control</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="92.814846" transform="rotate(-0 447.4368 92.814846)">sync-put control</text>
    </g>
    <g id="text_26">
-    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="107.052848" transform="rotate(-0 89.136 107.052848)">XFS repair</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="107.052848" transform="rotate(-0 89.136 107.052848)">XFS injected repair</text>
    </g>
    <g id="text_27">
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="209.4048" y="107.052848" transform="rotate(-0 209.4048 107.052848)">5/5</text>
@@ -436,7 +436,7 @@ z
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="352.224" y="107.052848" transform="rotate(-0 352.224 107.052848)">0/5</text>
    </g>
    <g id="text_30">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b23a48" x="447.4368" y="107.052848" transform="rotate(-0 447.4368 107.052848)">T1 candidate</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b23a48" x="447.4368" y="107.021598" transform="rotate(-0 447.4368 107.021598)">injected repair control</text>
    </g>
    <g id="text_31">
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="121.2596" transform="rotate(-0 89.136 121.2596)">F2FS default put</text>
@@ -451,10 +451,10 @@ z
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="352.224" y="121.2596" transform="rotate(-0 352.224 121.2596)">5/5</text>
    </g>
    <g id="text_35">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="121.2596" transform="rotate(-0 447.4368 121.2596)">control</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="447.4368" y="121.22835" transform="rotate(-0 447.4368 121.22835)">sync-put control</text>
    </g>
    <g id="text_36">
-    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="135.466352" transform="rotate(-0 89.136 135.466352)">F2FS repair</text>
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="89.136" y="135.466352" transform="rotate(-0 89.136 135.466352)">F2FS injected repair</text>
    </g>
    <g id="text_37">
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="209.4048" y="135.466352" transform="rotate(-0 209.4048 135.466352)">5/5</text>
@@ -466,13 +466,13 @@ z
     <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="352.224" y="135.466352" transform="rotate(-0 352.224 135.466352)">0/5</text>
    </g>
    <g id="text_40">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b23a48" x="447.4368" y="135.466352" transform="rotate(-0 447.4368 135.466352)">T1 candidate</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b23a48" x="447.4368" y="135.435102" transform="rotate(-0 447.4368 135.435102)">injected repair control</text>
    </g>
    <g id="text_41">
     <text style="font-size: 7.8px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #657786" x="1.44" y="146.544796" transform="rotate(-0 1.44 146.544796)">Each trial: workload mount, crash, unmount/remount, then two recovery scans.</text>
    </g>
    <g id="text_42">
-    <text style="font-weight: 700; font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="1.44" y="8.658516" transform="rotate(-0 1.44 8.658516)">(a) True-restart recovery matrix</text>
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="1.44" y="8.658516" transform="rotate(-0 1.44 8.658516)">(a) True-restart robustness controls</text>
    </g>
   </g>
   <g id="axes_2">
@@ -629,7 +629,7 @@ z
     <text style="font-size: 7.8px; font-family: 'DejaVu Sans'; fill: #657786" transform="translate(418.420222 260.466564)">open fails twice</text>
    </g>
    <g id="text_58">
-    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b23a48" x="3.9456" y="287.578756" transform="rotate(-0 3.9456 287.578756)">Repair result: 5/5 T1 candidates per filesystem on ext4, XFS, and F2FS.</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #b23a48" x="3.9456" y="287.578756" transform="rotate(-0 3.9456 287.578756)">Explicit CURRENT deletion: 15/15 repair controls fail twice; seeded stimulus, not natural discovery.</text>
    </g>
    <g id="text_59">
     <text style="font-weight: 700; font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="1.44" y="176.220516" transform="rotate(-0 1.44 176.220516)">(b) Injected repair crash sequence</text>

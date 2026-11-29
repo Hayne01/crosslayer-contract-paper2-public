@@ -154,3 +154,32 @@ def test_profile_figure_consumes_fresh_v4_without_post_hoc_filtering(tmp_path: P
     bound_paths["linux-sync-minimal"].write_text(json.dumps(constrained), encoding="utf-8")
     with pytest.raises(ValueError, match="post-hoc profile filtering"):
         figures.profile_figure(tmp_path, profile_path, bound_paths["unconstrained"], bound_paths["linux-sync-minimal"])
+
+
+def test_repair_figure_labels_seeded_controls_not_natural_findings(tmp_path: Path) -> None:
+    rows = [
+        {
+            "scenario": scenario,
+            "mode": "repair-pause",
+            "valid": 5,
+            "current": 0,
+            "key_both": 0,
+            "outcome": "injected repair control",
+        }
+        for scenario in ("ext4-repair", "xfs-repair", "f2fs-repair")
+    ]
+    figures.physical_figure({"evaluation_valid": True, "trials_per_scenario": 5, "scenarios": rows}, tmp_path)
+    svg = (tmp_path / "qwen-new-physical.svg").read_text(encoding="utf-8")
+    data = json.loads((tmp_path / "qwen-new-physical-data.json").read_text(encoding="utf-8"))
+    assert "T1 candidate" not in svg
+    assert "seeded stimulus, not natural discovery" in svg
+    assert all(row["outcome"] == "injected repair control" for row in data["scenarios"])
+
+
+def test_architecture_figure_uses_current_evidence_labels(tmp_path: Path) -> None:
+    figures.architecture_figure(tmp_path)
+    svg = (tmp_path / "qwen-new-architecture.svg").read_text(encoding="utf-8")
+    assert "reachability tier" not in svg
+    assert "unproven / candidate" not in svg
+    assert "reachability status" in svg
+    assert "seeded is not natural" in svg

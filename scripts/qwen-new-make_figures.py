@@ -104,7 +104,7 @@ def architecture_figure(output: Path) -> None:
         ("1  SPECIFY", ("Source-pinned PCL", "trace-event selectors", "file + directory rules"), TEAL),
         ("2  ENUMERATE", ("Durability vectors d", "bounded prefix images", "SHA-256 manifests"), NAVY),
         ("3  CHECK", ("Physical-record replay", "real LevelDB restart", "differential recovery check"), TEAL),
-        ("4  CLASSIFY", ("pass / mismatch", "unproven / candidate", "reachability tier"), ORANGE),
+        ("4  CLASSIFY", ("pass / mismatch", "reachability status", "seeded is not natural"), ORANGE),
     )
     for index, (title, body, color) in enumerate(stages):
         draw_box(ax, 1.5 + index * 24.5, 9.0, 23.0, 25.5, title, body, color)
@@ -526,7 +526,8 @@ def physical_evidence(run_root: Path, trials: int) -> dict[str, object]:
                 "sync_ack": sync_ack,
                 "current": current,
                 "key_both": key_both,
-                "outcome": "T1 candidate" if mode == "repair-pause" else "control",
+                "outcome": "injected repair control" if mode == "repair-pause" else "sync-put control",
+                "evidence_class": "seeded_robustness_control" if mode == "repair-pause" else "synchronous_put_control",
                 "flush_range": [min(flush_counts), max(flush_counts)],
                 "write_range": [min(write_counts), max(write_counts)],
                 "committed_bytes_range": [min(committed_bytes), max(committed_bytes)],
@@ -548,6 +549,7 @@ def physical_evidence(run_root: Path, trials: int) -> dict[str, object]:
         "environment": {key: environments[0][key] for key in common_keys},
         "filesystem_environments": by_filesystem,
         "evaluation_valid": all(row["valid"] == trials for row in rows),
+        "evidence_scope": "The repair scenarios explicitly delete and synchronize CURRENT before RepairDB. They are seeded robustness controls, not natural defect-discovery trials; the raw producer classification remains archived in each trial summary.",
         "scenarios": rows,
         "evidence_sha256": hashes,
     }
@@ -663,7 +665,7 @@ def physical_figure(data: dict[str, object], output: Path) -> None:
     table.set_xlim(0, 1)
     table.set_ylim(0, 1)
     table.axis("off")
-    table.set_title("(a) True-restart recovery matrix", loc="left", color=NAVY, weight="bold", fontsize=9.5, pad=7)
+    table.set_title("(a) True-restart robustness controls", loc="left", color=NAVY, weight="bold", fontsize=9.5, pad=7)
     columns = [0.0, 0.35, 0.48, 0.62, 0.78, 1.0]
     headers = ["Scenario", "Valid", "CURRENT", "Key, both", "Outcome"]
     for index, header in enumerate(headers):
@@ -672,11 +674,11 @@ def physical_figure(data: dict[str, object], output: Path) -> None:
     labels = {
         "ext4-default": "ext4 default put",
         "ext4-noauto-da-alloc": "ext4 weakened put",
-        "ext4-repair": "ext4 repair",
+        "ext4-repair": "ext4 injected repair",
         "xfs-default": "XFS default put",
-        "xfs-repair": "XFS repair",
+        "xfs-repair": "XFS injected repair",
         "f2fs-default": "F2FS default put",
-        "f2fs-repair": "F2FS repair",
+        "f2fs-repair": "F2FS injected repair",
     }
     trials = int(data["trials_per_scenario"])
     for row_index, row in enumerate(rows):
@@ -716,7 +718,7 @@ def physical_figure(data: dict[str, object], output: Path) -> None:
         timeline.text(x + 0.092, 0.77, number, ha="center", va="center", color=WHITE, fontsize=9.0, weight="bold")
         timeline.text(x + 0.092, 0.57, title, ha="center", va="center", color=NAVY, fontsize=8.1, weight="bold")
         timeline.text(x + 0.092, 0.34, body, ha="center", va="center", color=GRAY, fontsize=7.8, linespacing=1.35)
-    timeline.text(0.005, 0.02, f"Repair result: {trials}/{trials} T1 candidates per filesystem on ext4, XFS, and F2FS.", color=RED, fontsize=8.0, weight="bold")
+    timeline.text(0.005, 0.02, f"Explicit CURRENT deletion: {trials * 3}/{trials * 3} repair controls fail twice; seeded stimulus, not natural discovery.", color=RED, fontsize=8.0, weight="bold")
 
     save_figure(fig, output, "qwen-new-physical")
     physical_path = output / "qwen-new-physical-data.json"

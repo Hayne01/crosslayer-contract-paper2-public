@@ -5,6 +5,7 @@
     "qemu_version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)"
   },
   "evaluation_valid": true,
+  "evidence_scope": "The repair scenarios explicitly delete and synchronize CURRENT before RepairDB. They are seeded robustness controls, not natural defect-discovery trials; the raw producer classification remains archived in each trial summary.",
   "evidence_sha256": {
     "a06-ext4-default-1/disk.img": "e3348b67eb3c2350f349ccaf5c67ea6d0e96773f0efc8786f0fdca6d15263ce2",
     "a06-ext4-default-1/guest.log": "71323508b0a2c2ba68ca45f109f80862ea62222813ad950d944d17591342937b",
@@ -428,6 +429,7 @@
         233472
       ],
       "current": 5,
+      "evidence_class": "synchronous_put_control",
       "filesystem": "ext4",
       "flush_range": [
         15,
@@ -436,7 +438,7 @@
       "key_both": 5,
       "mode": "populate-pause",
       "mount_options": "",
-      "outcome": "control",
+      "outcome": "sync-put control",
       "scenario": "ext4-default",
       "sync_ack": 5,
       "trials": 5,
@@ -452,6 +454,7 @@
         200704
       ],
       "current": 5,
+      "evidence_class": "synchronous_put_control",
       "filesystem": "ext4",
       "flush_range": [
         13,
@@ -460,7 +463,7 @@
       "key_both": 5,
       "mode": "populate-pause",
       "mount_options": "noauto_da_alloc,nodelalloc",
-      "outcome": "control",
+      "outcome": "sync-put control",
       "scenario": "ext4-noauto-da-alloc",
       "sync_ack": 5,
       "trials": 5,
@@ -476,6 +479,7 @@
         348160
       ],
       "current": 0,
+      "evidence_class": "seeded_robustness_control",
       "filesystem": "ext4",
       "flush_range": [
         21,
@@ -484,7 +488,7 @@
       "key_both": 0,
       "mode": "repair-pause",
       "mount_options": "",
-      "outcome": "T1 candidate",
+      "outcome": "injected repair control",
       "scenario": "ext4-repair",
       "sync_ack": 5,
       "trials": 5,
@@ -500,6 +504,7 @@
         2159104
       ],
       "current": 5,
+      "evidence_class": "synchronous_put_control",
       "filesystem": "xfs",
       "flush_range": [
         15,
@@ -508,7 +513,7 @@
       "key_both": 5,
       "mode": "populate-pause",
       "mount_options": "",
-      "outcome": "control",
+      "outcome": "sync-put control",
       "scenario": "xfs-default",
       "sync_ack": 5,
       "trials": 5,
@@ -524,6 +529,7 @@
         2183168
       ],
       "current": 0,
+      "evidence_class": "seeded_robustness_control",
       "filesystem": "xfs",
       "flush_range": [
         21,
@@ -532,7 +538,7 @@
       "key_both": 0,
       "mode": "repair-pause",
       "mount_options": "",
-      "outcome": "T1 candidate",
+      "outcome": "injected repair control",
       "scenario": "xfs-repair",
       "sync_ack": 5,
       "trials": 5,
@@ -548,6 +554,7 @@
         77824
       ],
       "current": 5,
+      "evidence_class": "synchronous_put_control",
       "filesystem": "f2fs",
       "flush_range": [
         9,
@@ -556,7 +563,7 @@
       "key_both": 5,
       "mode": "populate-pause",
       "mount_options": "",
-      "outcome": "control",
+      "outcome": "sync-put control",
       "scenario": "f2fs-default",
       "sync_ack": 5,
       "trials": 5,
@@ -572,6 +579,7 @@
         126976
       ],
       "current": 0,
+      "evidence_class": "seeded_robustness_control",
       "filesystem": "f2fs",
       "flush_range": [
         15,
@@ -580,7 +588,7 @@
       "key_both": 0,
       "mode": "repair-pause",
       "mount_options": "",
-      "outcome": "T1 candidate",
+      "outcome": "injected repair control",
       "scenario": "f2fs-repair",
       "sync_ack": 5,
       "trials": 5,

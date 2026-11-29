@@ -1,15 +1,15 @@
 {
   "figures_sha256": {
-    "qwen-new-architecture.pdf": "cdb6706f5f923e7870b959834534c219054d76ea042bbcecae5069f761d872d7",
-    "qwen-new-architecture.svg": "76297100e505ad30b835388846ba5c1b2c7693bc8b32308f6e23d79cc81b0f25",
+    "qwen-new-architecture.pdf": "fd281f0aa79617254b9f2407e387f4b561fbb9a4d9886dc5b1e7846c1842cde0",
+    "qwen-new-architecture.svg": "bb0a34e78f658b212c2be42917a714de3faaf530e54a2f869f5c4fbe3226d9ed",
     "qwen-new-bound-audits-profile.json": "117ba25d7bdde6f4f183f96c68b03c6869e0f26b590efce752e04bb92d670c9c",
     "qwen-new-bound-audits-unconstrained.json": "23cb55409642b0b9bb5391dba4d064db4b0d66ff605b87490a511f4f877c8e8c",
     "qwen-new-figure-data.json": "be237b4d59869f7734724a7b54c4e95598e5ea2b337b250575e63fb3c5697f21",
     "qwen-new-outcomes.pdf": "c8c302142c1ebd94b173bbb263b21bd617cbc366e49f32462e2d83df89ef3712",
     "qwen-new-outcomes.svg": "cd3c723747b79ac5b7a9ff4df0796c577f8e16fbe7c56061a9ccdc78b7c82a48",
-    "qwen-new-physical-data.json": "ebc032fe7e2b73be1c643e5c34c6a21a56ac63d2570505929b7e8ed576b55345",
-    "qwen-new-physical.pdf": "96a3368cbacbcf2ec340e1c54c412e775222cb4c80b8dc60765c2ff7aad8afaa",
-    "qwen-new-physical.svg": "c8f3a1fa52fd8206f7b5be3b099a4f39476632c574ab74e19160a57030c03e12",
+    "qwen-new-physical-data.json": "317d58e76043148e0d22cd3bde4d8eabeae088dda9c56d74803c3d4ea3037952",
+    "qwen-new-physical.pdf": "355e17c1a2bd16dc47b639f7a9dd1ae60bb41e845f847dd5b9340787ac679882",
+    "qwen-new-physical.svg": "194072cf62407b7c6dcd7550f0774e4f49042800a8a9a9828afef9fc535a41a3",
     "qwen-new-pebble-seeded.json": "7440c20126975bfe3bffdeae28bdf4df58c1a533efc82ff884bab546960d036e",
     "qwen-new-profile-data.json": "f81c88cc0ad89fcd1f358ec99f6ae1c03f9e4957dac99fe5f4ffe380f81a9290",
     "qwen-new-profile.pdf": "03f92b54222f95b2ddb0c50a3ab44134e99893c9a2d5599920ea18ffbe4da2de",
@@ -27,15 +27,18 @@
     "Permuting every result label leaves both deterministic selection hashes and all anchor-external synthetic-label recall values unchanged.",
     "The Pebble #1243 pre-fix/post-fix/uninjected control reproduced 3/3 trials on the same golden image; all twelve checks passed in every trial.",
     "The blinded Pebble probe received no expected-outcome input and made no expected-outcome assertions; both post-injection reopens were recorded and checked.",
-    "The seeded-fault evidence archive contains 103 source/log/result/database-image files plus a SHA-256 manifest and passed ZIP CRC and per-file hash verification."
+    "The seeded-fault evidence archive contains 103 source/log/result/database-image files plus a SHA-256 manifest and passed ZIP CRC and per-file hash verification.",
+    "The repair figure labels all 15 repair trials as explicitly seeded robustness controls, not natural defect discoveries; its six-test figure-data regression suite passes.",
+    "The architecture figure uses reachability-status and seeded-versus-natural labels; the retired reachability-tier wording is absent from the manuscript and generated figures.",
+    "The namespace verifier's 21 runnable tests pass with one Linux-only test skipped; the full replay and journal-recovery verifier passed in GitHub Actions run 46291043965."
   ],
   "manuscript": {
-    "bytes": 431502,
+    "bytes": 425714,
     "latex_warnings": 0,
-    "pages": 12,
+    "pages": 13,
     "path": "paper/main.pdf",
-    "sha256": "102ee4194e918cb283c8018de8c2d5637b308b14acd85c593ab161a2b4e12106",
-    "visual_review": "all 12 pages rendered and inspected; page 8 rechecked after adding blinded observations and the second restart"
+    "sha256": "e6a4585dd26257d89af8ff60be3a6accf7943090b87b3105be87073453f95a3f",
+    "visual_review": "all 13 pages rendered and inspected; page 10 rechecked for the injected-repair terminology and matching figure"
   },
   "selection_baseline_study": {
     "schema": "crosslayer-selection-baseline-v1",
@@ -77,6 +80,39 @@
     "checks_per_trial": 12,
     "observation_policy": "The probe receives no expected outcome and contains no expected-outcome assertions; the offline orchestrator attaches case labels after reading raw observations.",
     "evidence_scope": "Deterministic VFS write-error injection on a real filesystem, with the same golden database image reused across pre-fix, post-fix, and uninjected controls. This is not physical power-loss evidence and does not show CrossLayerCrash detecting the defect."
+  },
+  "namespace_prefix_reachability": {
+    "schema": "crosslayer-namespace-prefix-reachability-v2",
+    "artifact_id": "15322570072",
+    "artifact_name": "namespace-prefix-reachability",
+    "artifact_sha256": "5ecfa7f709c3907d3308cfa060b80330de1b11eda346038833ea10de04a3c691",
+    "commit": "e193f0547ce4110ead0af5534255bc4c00f94567",
+    "summary_sha256": "6bd4da23b2f882cca0ad0143d99bb9678a06c16daaae3770bb19289af03ab125",
+    "workflow_run": "46291043965",
+    "workflow_run_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46291043965",
+    "filesystem": "ext4",
+    "log_entries": 119,
+    "target_write_prefixes": 19,
+    "prefix_bound": 4096,
+    "marks": {
+      "baseline": 73,
+      "second-rename-issued": 74,
+      "unlink-issued": 75,
+      "unlink-settled": 98,
+      "dm-log-writes-end": 118
+    },
+    "target": "unlink_only_target",
+    "status": "target_not_reached_in_bounded_prefixes",
+    "first_recovered_transition": "second_rename_and_unlink",
+    "first_transition_entry": 85,
+    "recovered_namespace_sha256": "e4bcd175ba290730c8f482d75407ce0f4ebc74a50e728b0ac411bf15b0f385e6",
+    "independent_verifier": {
+      "status": "pass",
+      "entries": 119,
+      "prefixes": 19,
+      "scope": "Standalone SHA256SUMS authentication, independent log decoding, zero-initialized replay of baseline and every prefix, repeated journal-only recovery, read-only namespace classification, and raw/recovered snapshot hash checks. Volatile recovery image hashes are provenance only; canonical namespace fingerprints authenticate semantic equality."
+    },
+    "evidence_scope": "Exhaustive in-order write prefixes of one ext4 run after a durable first-rename baseline. Non-reachability is bounded to these 19 prefixes; it is not a device-reordering, hardware power-loss, or universal impossibility proof."
   },
   "paired_model_study": {
     "artifact_bytes": 70912864,
@@ -133,12 +169,12 @@
     "zip_entries": 211175,
     "zip_test": "pass"
   },
-  "physical_pilot": {
+  "injected_repair_robustness_control": {
     "artifact_bytes": 9758335,
     "artifact_filename": "qwen-new-powercut-46238127559.zip",
     "artifact_id": "15301071524",
     "artifact_sha256": "7c77ff2d7155b2452ff44e73820830a948a806ebc64142bd36d13a387d702ddc",
-    "boundary": "Missing-CURRENT repair candidate under flush-commit NBD model; not the stale-CURRENT model state.",
+    "boundary": "The stimulus explicitly deletes and synchronizes CURRENT before RepairDB. This tests missing-CURRENT repair robustness under a flush-commit NBD model, not natural defect discovery, stale-CURRENT reachability, or ordinary synchronous-put data loss.",
     "commit": "d6ade286da57bc461cd8687a2f888300decf98c5",
     "filesystems": [
       "ext4",
