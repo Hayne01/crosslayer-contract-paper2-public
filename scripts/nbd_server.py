@@ -10,6 +10,7 @@ import threading
 NBDMAGIC = 0x4E42444D41474943
 IHAVEOPT = 0x49484156454F5054
 REQUEST_MAGIC = 0x25609513
+OPTION_REPLY_MAGIC = 0x3E889045565A9
 REPLY_MAGIC = 0x67446698
 
 FLAG_FIXED_NEWSTYLE = 1 << 0
@@ -116,7 +117,7 @@ def send_exact(connection: socket.socket, payload: bytes) -> None:
 
 
 def send_option_reply(connection: socket.socket, option: int, reply: int, payload: bytes = b"") -> None:
-    send_exact(connection, struct.pack(">QIII", REPLY_MAGIC, option, reply, len(payload)) + payload)
+    send_exact(connection, struct.pack(">QIII", OPTION_REPLY_MAGIC, option, reply, len(payload)) + payload)
 
 
 def negotiate(connection: socket.socket, disk: VolatileDisk) -> bool:

@@ -19,6 +19,7 @@ from nbd_server import (  # noqa: E402
     REQUEST_MAGIC,
     REPLY_MAGIC,
     NbdServer,
+    OPTION_REPLY_MAGIC,
     VolatileDisk,
     recv_exact,
     serve_connection,
@@ -44,9 +45,9 @@ def test_nbd_write_is_volatile_until_flush(tmp_path: Path) -> None:
         client.sendall(struct.pack(">I", FLAG_FIXED_NEWSTYLE | FLAG_NO_ZEROES))
         client.sendall(struct.pack(">QII", IHAVEOPT, OPT_GO, 4) + struct.pack(">I", 0))
         reply = struct.unpack(">QIII", recv_exact(client, 20))
-        assert reply == (REPLY_MAGIC, OPT_GO, 3, 12)
+        assert reply == (OPTION_REPLY_MAGIC, OPT_GO, 3, 12)
         assert len(recv_exact(client, 12)) == 12
-        assert struct.unpack(">QIII", recv_exact(client, 20)) == (REPLY_MAGIC, OPT_GO, 1, 0)
+        assert struct.unpack(">QIII", recv_exact(client, 20)) == (OPTION_REPLY_MAGIC, OPT_GO, 1, 0)
         client.sendall(request(CMD_WRITE, 1, 128, 4, payload=b"data"))
         assert struct.unpack(">IIQ", recv_exact(client, 16)) == (REPLY_MAGIC, 0, 1)
         assert image.read_bytes()[128:132] == b"\0" * 4
