@@ -17,6 +17,14 @@ jobs:
           command -v dmsetup || true
           command -v losetup || true
           command -v mkfs.ext4 || true
+          command -v mkfs.xfs || true
+          command -v mkfs.f2fs || true
+          mkfs.xfs -V 2>&1 || true
+          mkfs.f2fs -V 2>&1 || true
+          ls /lib/modules/"$(uname -r)"/kernel/fs/xfs 2>/dev/null || true
+          ls /lib/modules/"$(uname -r)"/kernel/fs/f2fs 2>/dev/null || true
+          sudo modprobe xfs 2>&1 || true
+          sudo modprobe f2fs 2>&1 || true
           ls -l /dev/mapper/control 2>/dev/null || true
           sudo dmsetup targets 2>&1 || true
           sudo modprobe dm-flakey 2>&1 || true
