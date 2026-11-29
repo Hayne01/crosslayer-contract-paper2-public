@@ -76,6 +76,7 @@
     "omitted_cuts": 0,
     "oracle_policy_mismatches": 0,
     "reachability": "unproven for all model images",
+    "release_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-29",
     "total_model_outcomes": 12208,
     "verification_scope": "trusted invocation parameters + worker transcript rerun + shared-core deterministic recomputation",
     "worker_reruns_authenticated": 24416,
@@ -85,6 +86,10 @@
     "zip_test": "pass"
   },
   "physical_pilot": {
+    "artifact_bytes": 9758335,
+    "artifact_filename": "qwen-new-powercut-46238127559.zip",
+    "artifact_id": "15301071524",
+    "artifact_sha256": "7c77ff2d7155b2452ff44e73820830a948a806ebc64142bd36d13a387d702ddc",
     "boundary": "Missing-CURRENT repair candidate under flush-commit NBD model; not the stale-CURRENT model state.",
     "commit": "d6ade286da57bc461cd8687a2f888300decf98c5",
     "filesystems": [
@@ -92,6 +97,7 @@
       "xfs",
       "f2fs"
     ],
+    "release_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-29",
     "repair_injections": 15,
     "sync_put_controls": 20,
     "trials": 35,
@@ -130,6 +136,25 @@
     "runs\\qwen-new-paired\\leveldb-probe-sync\\populate.stdout.jsonl": "ce7ddc3c1550eec739a8486fcabac11ddabc399d2f3a48af44d7b64055704e2a",
     "runs\\qwen-new-paired\\leveldb-probe-sync\\trace.jsonl": "9bf6c454ccfdb0bbb3e65a254fd0c5b0e13293e1e433fdc7d6efc066eeb46273",
     "runs\\qwen-new-paired\\paired-summary.json": "f0539b8c39e603f33e6fb0037c89eb27ad5e0dc24184fa46fc2d6ee426830557"
+  },
+  "release": {
+    "assets": {
+      "qwen-new-main.pdf": {
+        "bytes": 421342,
+        "sha256": "8c0b7f922d9291adb6f82fc749360f547925d05a36177739694d9c8856ab38f0"
+      },
+      "qwen-new-paired-46263065188.zip": {
+        "bytes": 70912864,
+        "sha256": "707b411d4cb5c1e93ba8a354567235957b1f60b1ab48aeb9f7bb21151be160ad"
+      },
+      "qwen-new-powercut-46238127559.zip": {
+        "bytes": 9758335,
+        "sha256": "7c77ff2d7155b2452ff44e73820830a948a806ebc64142bd36d13a387d702ddc"
+      }
+    },
+    "release_id": "462390163",
+    "tag": "evidence-2026-11-29",
+    "url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-29"
   },
   "schema": "crosslayer-evidence-provenance-v1"
 }
