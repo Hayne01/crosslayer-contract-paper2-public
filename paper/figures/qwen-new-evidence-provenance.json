@@ -163,8 +163,8 @@
   "release": {
     "assets": {
       "qwen-new-main.pdf": {
-        "bytes": 421342,
-        "sha256": "8c0b7f922d9291adb6f82fc749360f547925d05a36177739694d9c8856ab38f0"
+        "bytes": 424449,
+        "sha256": "c05e2a4446cbd3b6a9a9eac3400c4e8841624c57a064dfe0c924fd0bebdbceee"
       },
       "qwen-new-paired-46263065188.zip": {
         "bytes": 70912864,
@@ -173,6 +173,10 @@
       "qwen-new-powercut-46238127559.zip": {
         "bytes": 9758335,
         "sha256": "7c77ff2d7155b2452ff44e73820830a948a806ebc64142bd36d13a387d702ddc"
+      },
+      "qwen-new-selection-baseline.json": {
+        "bytes": 84194,
+        "sha256": "b336705b07d274ee1609ada47cac629399e6222f3213c467135819afdf351eb7"
       }
     },
     "release_id": "462390163",
