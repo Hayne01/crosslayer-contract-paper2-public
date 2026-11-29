@@ -23,7 +23,7 @@ The six predicates are executable over explicit observation bindings, and the ca
 The twenty entries are hypotheses derived from source inspection. Source locations, trigger conditions, and file-system coverage must be validated before any item is counted as a finding. In particular, \code{RepairDB} is documented as best-effort and may lose data; the pilot tests the narrower assumption that a successful repair return leaves a crash-recoverable namespace. Whether that assumption is an intended API guarantee requires upstream clarification.
 
 \paragraph{File-system assumptions require evidence.}
-The artifact does not assume that ext4, XFS, and F2FS provide identical persistence behavior. Cross-file-system claims require named mount options, kernel versions, and measured or documented guarantees. General POSIX wording is insufficient.
+The artifact does not assume that ext4, XFS, and F2FS provide identical persistence behavior. The implemented \code{linux-sync-minimal} profile encodes only necessary operation-level closure: file synchronization fixes covered file effects, directory synchronization fixes covered entries, and a cross-directory rename requires both parents. It is not a portable POSIX guarantee, does not model allocation or journaling policy, and is not sufficient for physical reachability. Cross-file-system claims require named mount options, kernel versions, and measured or documented guarantees; general POSIX wording is insufficient.
 
 \paragraph{Bounded enumeration limits coverage.}
 The declared outcome bound and cut sampling can omit relevant states. Every run records omissions and enumeration failures. Saturation studies and seeded-fault calibration are required before drawing recall conclusions.

@@ -7,6 +7,7 @@ on:
       - 'src/**'
       - 'scripts/**'
       - 'tests/**'
+      - 'config/**'
       - 'native/**'
       - 'CMakeLists.txt'
   pull_request:
@@ -15,6 +16,7 @@ on:
       - 'src/**'
       - 'scripts/**'
       - 'tests/**'
+      - 'config/**'
       - 'native/**'
       - 'CMakeLists.txt'
   workflow_dispatch:

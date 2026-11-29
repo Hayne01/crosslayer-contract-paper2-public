@@ -84,8 +84,8 @@ def _selector(raw: Mapping[str, Any]) -> EventSelector:
 
 def load_binding_specs(path: str | Path) -> tuple[BindingSpec, ...]:
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
-    if raw.get("schema") != "crosslayer-bindings-v1":
-        raise BindingError("unsupported binding schema")
+    if raw.get("schema") != "crosslayer-bindings-v2" or raw.get("hash_canonicalization") != "utf-8-lf":
+        raise BindingError("unsupported binding schema or hash canonicalization")
     specs: list[BindingSpec] = []
     for item in raw["bindings"]:
         site_raw = item["source"]
@@ -113,10 +113,11 @@ def validate_source_site(root: str | Path, site: SourceSite) -> None:
         raise BindingError(f"source path escapes root: {site.path}") from exc
     if not path.is_file():
         raise BindingError(f"source file does not exist: {site.path}")
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    source = path.read_bytes().replace(b"\r\n", b"\n")
+    digest = hashlib.sha256(source).hexdigest()
     if digest != site.sha256:
         raise BindingError(f"source hash mismatch: {site.path}")
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = source.decode("utf-8").splitlines()
     if site.start_line < 1 or site.end_line < site.start_line or site.end_line > len(lines):
         raise BindingError(f"invalid source range: {site.path}:{site.start_line}-{site.end_line}")
     excerpt = "\n".join(lines[site.start_line - 1 : site.end_line])
