@@ -346,7 +346,8 @@ def main() -> int:
         data_loop = run(["losetup", "--find", "--show", str(image)]).stdout.strip()
         log_loop = run(["losetup", "--find", "--show", str(log_image)]).stdout.strip()
         sectors = image.stat().st_size // 512
-        run(["dmsetup", "create", name, f"0 {sectors} log-writes {data_loop} {log_loop}"])
+        table = f"0 {sectors} log-writes {data_loop} {log_loop}"
+        run(["dmsetup", "create", name, "--table", table])
         run(["mkfs.ext4", "-F", "-q", str(mapped)])
         run(["mount", str(mapped), str(mountpoint)])
         mounted = True
