@@ -10,7 +10,7 @@
     "qwen-new-physical-data.json": "ebc032fe7e2b73be1c643e5c34c6a21a56ac63d2570505929b7e8ed576b55345",
     "qwen-new-physical.pdf": "96a3368cbacbcf2ec340e1c54c412e775222cb4c80b8dc60765c2ff7aad8afaa",
     "qwen-new-physical.svg": "c8f3a1fa52fd8206f7b5be3b099a4f39476632c574ab74e19160a57030c03e12",
-    "qwen-new-pebble-seeded.json": "66a7abdc581332b4fa90c00ab11c9dad02532bc5a1e576363597b08b25d082f2",
+    "qwen-new-pebble-seeded.json": "7440c20126975bfe3bffdeae28bdf4df58c1a533efc82ff884bab546960d036e",
     "qwen-new-profile-data.json": "f81c88cc0ad89fcd1f358ec99f6ae1c03f9e4957dac99fe5f4ffe380f81a9290",
     "qwen-new-profile.pdf": "03f92b54222f95b2ddb0c50a3ab44134e99893c9a2d5599920ea18ffbe4da2de",
     "qwen-new-profile.svg": "11d3fb60ffad67afe80b589250c95aa20279deb0fe0095cb14061c3a27f35877",
@@ -26,15 +26,16 @@
     "The equal-budget baseline exactly re-enumerates all 72 constrained synchronous outcomes and reproduces byte-identical JSON on repeated runs.",
     "Permuting every result label leaves both deterministic selection hashes and all anchor-external synthetic-label recall values unchanged.",
     "The Pebble #1243 pre-fix/post-fix/uninjected control reproduced 3/3 trials on the same golden image; all twelve checks passed in every trial.",
-    "The seeded-fault evidence archive contains 100 source/log/result/database-image files plus a SHA-256 manifest and passed ZIP CRC verification."
+    "The blinded Pebble probe received no expected-outcome input and made no expected-outcome assertions; both post-injection reopens were recorded and checked.",
+    "The seeded-fault evidence archive contains 103 source/log/result/database-image files plus a SHA-256 manifest and passed ZIP CRC and per-file hash verification."
   ],
   "manuscript": {
-    "bytes": 431364,
+    "bytes": 431502,
     "latex_warnings": 0,
     "pages": 12,
     "path": "paper/main.pdf",
-    "sha256": "760005ba907a3d512eed72f9d3275eecde90067d6aa7ded1309ffc18ab2adcdc",
-    "visual_review": "all 12 pages rendered and inspected; revised pages 7-12 rechecked after adding the historical seeded-fault control"
+    "sha256": "102ee4194e918cb283c8018de8c2d5637b308b14acd85c593ab161a2b4e12106",
+    "visual_review": "all 12 pages rendered and inspected; page 8 rechecked after adding blinded observations and the second restart"
   },
   "selection_baseline_study": {
     "schema": "crosslayer-selection-baseline-v1",
@@ -57,22 +58,24 @@
     "evidence_scope": "Retrospective selection-only comparison; synthetic positives are label mutations, not injected faults; no runtime, ALICE, or B3 comparison."
   },
   "seeded_fault_study": {
-    "schema": "crosslayer-pebble-seeded-fault-v1",
+    "schema": "crosslayer-pebble-seeded-fault-v2",
     "case": "Pebble #1243: interrupted OPTIONS write",
     "pre_commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
     "post_commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
     "merge_commit": "9656de4a3019f4e1de0fd6f7787678606e238850",
     "trials": 3,
+    "reopens_per_trial": 2,
     "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e",
-    "json_sha256": "66a7abdc581332b4fa90c00ab11c9dad02532bc5a1e576363597b08b25d082f2",
-    "json_bytes": 26694,
+    "json_sha256": "7440c20126975bfe3bffdeae28bdf4df58c1a533efc82ff884bab546960d036e",
+    "json_bytes": 35359,
     "archive_filename": "qwen-new-pebble-seeded-evidence.zip",
-    "archive_bytes": 75749,
-    "archive_sha256": "df476f90f9518b023a2e125462f6d7444c860890432607f97f175105334f0065",
-    "archive_entries": 101,
-    "archive_manifest_files": 100,
+    "archive_bytes": 79844,
+    "archive_sha256": "05b33e9d1906200c5c86698927b027ced967b67fb92b972bcdc06270409f9f92",
+    "archive_entries": 104,
+    "archive_manifest_files": 103,
     "zip_crc_test": "pass",
     "checks_per_trial": 12,
+    "observation_policy": "The probe receives no expected outcome and contains no expected-outcome assertions; the offline orchestrator attaches case labels after reading raw observations.",
     "evidence_scope": "Deterministic VFS write-error injection on a real filesystem, with the same golden database image reused across pre-fix, post-fix, and uninjected controls. This is not physical power-loss evidence and does not show CrossLayerCrash detecting the defect."
   },
   "paired_model_study": {
@@ -185,20 +188,20 @@
   "release": {
     "assets": {
       "qwen-new-main.pdf": {
-        "bytes": 431364,
-        "sha256": "760005ba907a3d512eed72f9d3275eecde90067d6aa7ded1309ffc18ab2adcdc"
+        "bytes": 431502,
+        "sha256": "102ee4194e918cb283c8018de8c2d5637b308b14acd85c593ab161a2b4e12106"
       },
       "qwen-new-paired-46263065188.zip": {
         "bytes": 70912864,
         "sha256": "707b411d4cb5c1e93ba8a354567235957b1f60b1ab48aeb9f7bb21151be160ad"
       },
       "qwen-new-pebble-seeded-evidence.zip": {
-        "bytes": 75749,
-        "sha256": "df476f90f9518b023a2e125462f6d7444c860890432607f97f175105334f0065"
+        "bytes": 79844,
+        "sha256": "05b33e9d1906200c5c86698927b027ced967b67fb92b972bcdc06270409f9f92"
       },
       "qwen-new-pebble-seeded.json": {
-        "bytes": 26694,
-        "sha256": "66a7abdc581332b4fa90c00ab11c9dad02532bc5a1e576363597b08b25d082f2"
+        "bytes": 35359,
+        "sha256": "7440c20126975bfe3bffdeae28bdf4df58c1a533efc82ff884bab546960d036e"
       },
       "qwen-new-powercut-46238127559.zip": {
         "bytes": 9758335,

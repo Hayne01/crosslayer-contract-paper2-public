@@ -42,15 +42,17 @@ func (f qwenNewTornWriteFile) Write(b []byte) (int, error) {
 }
 
 type qwenNewResult struct {
-	Expected           string            `json:"expected"`
 	Injected           bool              `json:"injected"`
 	FirstOpenError     string            `json:"first_open_error"`
 	ReopenError        string            `json:"reopen_error"`
+	SecondReopenError  string            `json:"second_reopen_error"`
 	Value              string            `json:"value"`
+	SecondValue        string            `json:"second_value"`
 	WorkDir            string            `json:"work_dir"`
 	BeforeInjection    map[string]string `json:"before_injection_sha256"`
 	AfterInjection     map[string]string `json:"after_injection_sha256"`
 	AfterReopen        map[string]string `json:"after_reopen_sha256"`
+	AfterSecondReopen  map[string]string `json:"after_second_reopen_sha256"`
 	GoldenManifestHash string            `json:"golden_manifest_sha256"`
 }
 
@@ -139,6 +141,27 @@ func qwenNewCreateDB(root string) error {
 	return db.Close()
 }
 
+func qwenNewReopen(root string) (string, error) {
+	db, err := Open(root, &Options{FS: vfs.Default})
+	if err != nil {
+		return "", err
+	}
+	value, closer, err := db.Get([]byte("key"))
+	if err != nil {
+		_ = db.Close()
+		return "", err
+	}
+	result := string(value)
+	if err := closer.Close(); err != nil {
+		_ = db.Close()
+		return "", err
+	}
+	if err := db.Close(); err != nil {
+		return "", err
+	}
+	return result, nil
+}
+
 func TestQwenNewOptionsCrash(t *testing.T) {
 	golden := os.Getenv("QWEN_NEW_PEBBLE_GOLDEN")
 	if golden == "" {
@@ -168,7 +191,6 @@ func TestQwenNewOptionsCrash(t *testing.T) {
 		t.Fatal(err)
 	}
 	result := qwenNewResult{
-		Expected:           os.Getenv("QWEN_NEW_PEBBLE_EXPECT_REOPEN"),
 		Injected:           os.Getenv("QWEN_NEW_PEBBLE_INJECT") != "0",
 		WorkDir:            work,
 		BeforeInjection:    before,
@@ -178,44 +200,35 @@ func TestQwenNewOptionsCrash(t *testing.T) {
 		db, err := Open(work, &Options{FS: qwenNewTornWriteFS{FS: vfs.Default}})
 		if db != nil {
 			_ = db.Close()
-			t.Fatal("torn OPTIONS write unexpectedly opened the database")
 		}
-		if err == nil {
-			t.Fatal("torn OPTIONS write unexpectedly returned nil error")
+		if err != nil {
+			result.FirstOpenError = err.Error()
 		}
-		result.FirstOpenError = err.Error()
 	} else {
 		db, err := Open(work, &Options{FS: vfs.Default})
 		if err != nil {
-			t.Fatalf("uninjected open failed: %v", err)
-		}
-		if err := db.Close(); err != nil {
-			t.Fatal(err)
+			result.FirstOpenError = err.Error()
+		} else if err := db.Close(); err != nil {
+			result.FirstOpenError = err.Error()
 		}
 	}
 	result.AfterInjection, err = qwenNewManifest(work)
 	if err != nil {
 		t.Fatal(err)
 	}
-	db, err := Open(work, &Options{FS: vfs.Default})
+	result.Value, err = qwenNewReopen(work)
 	if err != nil {
 		result.ReopenError = err.Error()
-	} else {
-		value, closer, err := db.Get([]byte("key"))
-		if err != nil {
-			_ = db.Close()
-			t.Fatalf("read acknowledged key after reopen: %v", err)
-		}
-		result.Value = string(value)
-		if err := closer.Close(); err != nil {
-			_ = db.Close()
-			t.Fatal(err)
-		}
-		if err := db.Close(); err != nil {
-			t.Fatal(err)
-		}
 	}
 	result.AfterReopen, err = qwenNewManifest(work)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result.SecondValue, err = qwenNewReopen(work)
+	if err != nil {
+		result.SecondReopenError = err.Error()
+	}
+	result.AfterSecondReopen, err = qwenNewManifest(work)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,17 +240,5 @@ func TestQwenNewOptionsCrash(t *testing.T) {
 		if err := os.WriteFile(output, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
-	}
-	switch result.Expected {
-	case "failure":
-		if result.ReopenError == "" {
-			t.Fatal("expected pre-fix reopen failure")
-		}
-	case "success":
-		if result.ReopenError != "" || result.Value != "value" {
-			t.Fatalf("expected post-fix successful reopen with value, got error=%q value=%q", result.ReopenError, result.Value)
-		}
-	default:
-		t.Fatalf("invalid QWEN_NEW_PEBBLE_EXPECT_REOPEN=%q", result.Expected)
 	}
 }

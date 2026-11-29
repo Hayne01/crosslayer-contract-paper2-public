@@ -34,14 +34,16 @@ def run_command(
 def load_result(path: Path) -> dict[str, Any]:
     result = json.loads(path.read_text(encoding="utf-8"))
     required = {
-        "expected",
         "injected",
         "first_open_error",
         "reopen_error",
+        "second_reopen_error",
         "value",
+        "second_value",
         "before_injection_sha256",
         "after_injection_sha256",
         "after_reopen_sha256",
+        "after_second_reopen_sha256",
         "golden_manifest_sha256",
     }
     missing = required - result.keys()
@@ -77,18 +79,24 @@ def validate_trial(
             and pre["value"] == ""
         ),
         "pre_fix_failed_reopen_is_stable": (
-            pre["after_reopen_sha256"] == pre["after_injection_sha256"]
+            pre["reopen_error"] == pre["second_reopen_error"]
+            and pre["after_reopen_sha256"] == pre["after_injection_sha256"]
+            and pre["after_second_reopen_sha256"] == pre["after_injection_sha256"]
         ),
         "post_fix_reopen_succeeds": (
             post["injected"]
             and post["reopen_error"] == ""
             and post["value"] == "value"
+            and post["second_reopen_error"] == ""
+            and post["second_value"] == "value"
         ),
         "uninjected_pre_fix_control_succeeds": (
             not control["injected"]
             and control["first_open_error"] == ""
             and control["reopen_error"] == ""
             and control["value"] == "value"
+            and control["second_reopen_error"] == ""
+            and control["second_value"] == "value"
         ),
     }
     before = pre["before_injection_sha256"]
@@ -166,7 +174,6 @@ def main() -> int:
             {
                 "QWEN_NEW_PEBBLE_WORK_ROOT": str(case_root / "work"),
                 "QWEN_NEW_PEBBLE_RESULT": str(result_path),
-                "QWEN_NEW_PEBBLE_EXPECT_REOPEN": expected,
                 "QWEN_NEW_PEBBLE_INJECT": "1" if inject else "0",
             }
         )
@@ -180,7 +187,7 @@ def main() -> int:
             ".",
         ]
         run_command(command, env=env, log_path=logs / f"{label}.log", cwd=source)
-        return load_result(result_path)
+        return {"expected": expected, **load_result(result_path)}
 
     trials = []
     for index in range(1, args.trials + 1):
@@ -208,7 +215,7 @@ def main() -> int:
         trials.append({"trial": index, "pre": pre, "post": post, "control": control, "checks": checks})
 
     output = {
-        "schema": "crosslayer-pebble-seeded-fault-v1",
+        "schema": "crosslayer-pebble-seeded-fault-v2",
         "case": "Pebble #1243: interrupted OPTIONS write",
         "issue_url": "https://github.com/cockroachdb/pebble/issues/1243",
         "fix_url": "https://github.com/cockroachdb/pebble/pull/1264",
@@ -220,6 +227,10 @@ def main() -> int:
         "golden_manifest_sha256": trials[0]["pre"]["golden_manifest_sha256"],
         "results": trials,
         "validation": "all trials passed",
+        "observation_policy": (
+            "The probe receives no expected outcome and contains no expected-outcome assertions; "
+            "the offline orchestrator attaches case labels after reading the raw observations."
+        ),
         "evidence_scope": (
             "Deterministic VFS write-error injection on a real filesystem, with the same golden "
             "database image reused across pre-fix, post-fix, and uninjected controls. This is not "

@@ -21,7 +21,8 @@ def test_committed_seeded_fault_results_are_complete() -> None:
             encoding="utf-8"
         )
     )
-    assert data["schema"] == "crosslayer-pebble-seeded-fault-v1"
+    assert data["schema"] == "crosslayer-pebble-seeded-fault-v2"
+    assert "receives no expected outcome" in data["observation_policy"]
     assert data["pre_commit"] == "b85224b9fa3053881a4e12120cb0aa1ed44fda91"
     assert data["post_commit"] == "58c7aae89a3c4617bce06e567d34eade0a54cd20"
     assert data["trials"] == 3
@@ -38,12 +39,28 @@ def test_committed_seeded_fault_results_are_complete() -> None:
             'pebble: comparer name from file "" != comparer name from options '
             '"leveldb.BytewiseComparator"'
         )
+        assert pre["second_reopen_error"] == pre["reopen_error"]
+        assert pre["after_second_reopen_sha256"] == pre["after_injection_sha256"]
         assert post["reopen_error"] == ""
         assert post["value"] == "value"
+        assert post["second_reopen_error"] == ""
+        assert post["second_value"] == "value"
         assert control["injected"] is False
         assert control["first_open_error"] == ""
         assert control["reopen_error"] == ""
         assert control["value"] == "value"
+        assert control["second_reopen_error"] == ""
+        assert control["second_value"] == "value"
+
+
+def test_probe_has_no_expected_outcome_input_or_assertions() -> None:
+    probe = (ROOT / "native" / "qwen-new-pebble-options-probe_test.go").read_text(
+        encoding="utf-8"
+    )
+    assert "QWEN_NEW_PEBBLE_EXPECT_REOPEN" not in probe
+    assert "Expected" not in probe
+    assert "expected pre-fix" not in probe
+    assert "expected post-fix" not in probe
 
 
 def test_manuscript_seeded_fault_table_matches_json() -> None:
