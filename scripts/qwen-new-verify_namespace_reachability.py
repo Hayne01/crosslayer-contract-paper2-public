@@ -4,7 +4,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
+import subprocess
+import tempfile
 from typing import Any
 
 
@@ -101,10 +104,41 @@ def replay(image: bytearray, entry: dict[str, Any], sector_size: int) -> None:
     image[start:end] = bytes(len(payload)) if entry["flags"] & DISCARD else payload
 
 
+def recovered_namespace(image: bytes, scratch: Path) -> tuple[str, str]:
+    path = scratch / "recovery.img"
+    path.write_bytes(image)
+    checked = subprocess.run(["e2fsck", "-fy", str(path)], capture_output=True, text=True, check=False)
+    if checked.returncode not in (0, 1):
+        raise ValueError(f"independent journal recovery failed: {checked.returncode}: {checked.stdout}{checked.stderr}")
+    recovered = path.read_bytes()
+    listing = subprocess.run(["debugfs", "-c", "-R", "ls -p /db", str(path)], capture_output=True, check=False)
+    names = {
+        line.split("/")[5]
+        for line in listing.stdout.decode("utf-8", errors="replace").splitlines()
+        if line.startswith("/") and len(line.split("/")) >= 7
+    }
+    current = subprocess.run(["debugfs", "-c", "-R", "cat /db/CURRENT", str(path)], capture_output=True, check=False)
+    match = re.search(rb"MANIFEST-[0-9]{6}", current.stdout)
+    target = match.group(0).decode() if match else None
+    manifest1 = "MANIFEST-000001" in names
+    manifest2 = "MANIFEST-000002" in names
+    if "CURRENT" in names and target == "MANIFEST-000001" and manifest1 and manifest2:
+        classification = "baseline"
+    elif "CURRENT" in names and target == "MANIFEST-000002" and manifest1 and manifest2:
+        classification = "second_rename_only"
+    elif "CURRENT" in names and target == "MANIFEST-000001" and not manifest1 and manifest2:
+        classification = "unlink_only_target"
+    elif "CURRENT" in names and target == "MANIFEST-000002" and not manifest1 and manifest2:
+        classification = "second_rename_and_unlink"
+    else:
+        classification = "other"
+    return digest(recovered), classification
+
+
 def verify(root: Path) -> dict[str, object]:
     authenticate_files(root)
     summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))
-    if summary.get("schema") != "crosslayer-namespace-prefix-reachability-v1":
+    if summary.get("schema") != "crosslayer-namespace-prefix-reachability-v2":
         raise ValueError("wrong schema")
     sector_size, entries = decode_log((root / "log.img").read_bytes())
     if summary["environment"]["sector_size"] != sector_size:
@@ -136,22 +170,36 @@ def verify(root: Path) -> dict[str, object]:
         raise ValueError("baseline replay mismatch")
     if digest((root / "snapshots" / "baseline.img").read_bytes()) != digest(baseline):
         raise ValueError("baseline snapshot mismatch")
-    image = baseline
-
-    records = summary["prefix_records"]
-    position = 0
-    for entry in entries[baseline_index + 1 : settled_index + 1]:
-        replay(image, entry, sector_size)
-        if entry["flags"] & MARK or not entry["payload"]:
-            continue
-        if position >= len(records) or records[position]["entry_index"] != entry["index"]:
-            raise ValueError("prefix ordering mismatch")
-        record = records[position]
-        if record["image_sha256"] != digest(image):
-            raise ValueError(f"prefix {entry['index']} replay mismatch")
-        position += 1
-    if position != len(records):
-        raise ValueError("prefix coverage mismatch")
+    baseline_recovery = summary["baseline"]["recovery"]
+    if baseline_recovery["image_sha256_before_recovery"] != digest(baseline):
+        raise ValueError("baseline recovery input mismatch")
+    if digest((root / "snapshots" / "baseline-recovered.img").read_bytes()) != baseline_recovery["image_sha256_after_recovery"]:
+        raise ValueError("baseline recovered snapshot mismatch")
+    with tempfile.TemporaryDirectory(prefix="qwen-new-ns-verify-") as temporary:
+        scratch = Path(temporary)
+        baseline_hash, baseline_class = recovered_namespace(baseline, scratch)
+        if baseline_hash != baseline_recovery["image_sha256_after_recovery"] or baseline_class != "baseline":
+            raise ValueError("independent baseline recovery mismatch")
+        if baseline_recovery["namespace"]["classification"] != baseline_class:
+            raise ValueError("baseline recovery classification mismatch")
+        image = baseline
+        records = summary["prefix_records"]
+        position = 0
+        for entry in entries[baseline_index + 1 : settled_index + 1]:
+            replay(image, entry, sector_size)
+            if entry["flags"] & MARK or not entry["payload"]:
+                continue
+            if position >= len(records) or records[position]["entry_index"] != entry["index"]:
+                raise ValueError("prefix ordering mismatch")
+            record = records[position]
+            if record["image_sha256"] != digest(image):
+                raise ValueError(f"prefix {entry['index']} replay mismatch")
+            recovered_hash, recovered_class = recovered_namespace(image, scratch)
+            if recovered_hash != record["recovered_image_sha256"] or recovered_class != record["classification"]:
+                raise ValueError(f"prefix {entry['index']} recovery mismatch")
+            position += 1
+        if position != len(records):
+            raise ValueError("prefix coverage mismatch")
     expected_target = any(record["classification"] == "unlink_only_target" for record in records)
     if expected_target != summary["target_reached"]:
         raise ValueError("target status mismatch")
@@ -167,6 +215,11 @@ def verify(root: Path) -> dict[str, object]:
         snapshot = root / "snapshots" / state["snapshot"]
         if digest(snapshot.read_bytes()) != state["image_sha256"]:
             raise ValueError("observed state snapshot mismatch")
+        recovered_snapshot = root / "snapshots" / state["recovered_snapshot"]
+        if digest(recovered_snapshot.read_bytes()) != state["recovery"]["image_sha256_after_recovery"]:
+            raise ValueError("observed recovered state snapshot mismatch")
+        if state["recovery"]["namespace"]["classification"] != state["classification"]:
+            raise ValueError("observed state recovery classification mismatch")
     return {"status": summary["status"], "entries": len(entries), "prefixes": len(records)}
 
 
