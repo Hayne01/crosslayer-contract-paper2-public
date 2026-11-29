@@ -88,7 +88,7 @@ def parse_module_dependencies(output: str) -> list[Path]:
 
 
 def copy_kernel_modules(root: Path, kernel_release: str, modprobe: Path) -> list[Path]:
-    modules = Path("/lib/modules") / kernel_release
+    modules = (Path("/lib/modules") / kernel_release).resolve()
     if not modules.is_dir():
         raise FileNotFoundError(f"kernel modules not found: {modules}")
     requested = ("virtio_pci", "virtio_blk", "ext4", "jbd2", "mbcache", "xfs", "f2fs")
