@@ -16,7 +16,7 @@
 \maketitle
 
 \begin{abstract}
-Storage-engine recovery depends on implicit assumptions about write persistence, namespace atomicity, synchronization, and file visibility. We present an executable contract-checking artifact that makes a bounded subset of these assumptions explicit, enumerates crash outcomes, materializes candidate crash images, and compares recovered key--value states with a legal recovery set. The artifact includes a LevelDB adapter and a Linux syscall recorder. This draft reports the contract model, reproducibility protocol, and bounded T2 smoke evidence: it does not yet claim novel engine defects, a complete engine-replay oracle, or empirical superiority over prior crash-testing systems.
+Storage-engine recovery depends on implicit assumptions about write persistence, namespace atomicity, synchronization, and file visibility. We present an executable contract-checking artifact that makes a bounded subset of these assumptions explicit, enumerates crash outcomes, materializes candidate crash images, and compares LevelDB WAL/MANIFEST/CURRENT replay with recovered key--value states. The artifact includes a LevelDB adapter and a Linux syscall recorder. This draft reports the contract model, reproducibility protocol, and bounded T2 smoke evidence: it does not yet claim novel engine defects, a complete engine-replay oracle, or empirical superiority over prior crash-testing systems.
 \end{abstract}
 
 \input{sections/introduction}

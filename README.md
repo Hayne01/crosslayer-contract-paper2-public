@@ -1,5 +1,7 @@
 # CrossLayerCrash artifact
 
+Public CI mirror: https://github.com/Hayne01/crosslayer-contract-paper2-public
+
 This artifact implements an executable first step toward cross-layer crash-consistency contract checking. It does not yet establish novel storage-engine defects or a complete engine-replay oracle.
 
 ## Implemented
@@ -9,13 +11,14 @@ This artifact implements an executable first step toward cross-layer crash-consi
 - JSONL persistence-event traces and explicit durability result vectors.
 - Bounded crash-cut and unsynchronized-prefix enumeration.
 - Crash-image materialization with SHA-256 manifests and path-containment checks.
-- A key-level legal-recovery-set oracle and second-restart idempotence check.
+- A key-level durable-contract checker and second-restart idempotence check.
+- A LevelDB WAL/MANIFEST/CURRENT replay oracle for empty snapshots without SST files.
 - A LevelDB C-API worker and Linux `LD_PRELOAD` syscall recorder.
 - End-to-end LevelDB probe that records, truncates, materializes, reopens, and scans crash images.
 
 ## Current evidence boundary
 
-The Python core has deterministic unit tests. GitHub Actions runs separate asynchronous and synchronous LevelDB probes. A successful workflow means the harness ran without evaluation or enumeration errors; it does not mean LevelDB is correct or defective. The current oracle is a key-level abstraction and rejects trace-level durability vectors; it is not yet the full engine-replay construction `R(G,d)`.
+The Python core has deterministic unit tests. GitHub Actions runs separate asynchronous and synchronous LevelDB probes. A successful workflow means the harness ran without evaluation or enumeration errors; it does not mean LevelDB is correct or defective. For the supported empty-snapshot, no-SST subset, the oracle parses CURRENT and MANIFEST, replays physical WAL records with CRC32C and WriteBatch decoding, and requires the worker's recovered state or open error to match replay. A mismatch is an evaluation error, not a defect. SST replay and full engine semantics remain unsupported.
 
 An ACK records successful return from `put`. It creates a durable requirement only in synchronous mode; an acknowledged asynchronous write remains optional after a crash.
 
@@ -49,19 +52,19 @@ The output directory must be absent or empty. The probe never silently truncates
 
 ## Smoke evidence (2026-11-29)
 
-Commit `e2406f44bd022fdd0afa7c4f7657576477cc389e`, Actions run `46168088803`, LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
+Public mirror commit `2447e3dfd14914aeb99402715a3eefe81a9f3622`, Actions run `46223297395`, LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
 
-| Mode | Trace events | Cuts | Outcomes | Oracle pass | Abstract mismatch | Open errors before any durable requirement |
+| Mode | Trace events | Cuts | Outcomes | Oracle pass | Replay-contract mismatch | Open errors before any durable requirement |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | async | 42 | 17 | 162 | 162 | 0 | 69 |
 | sync | 45 | 20 | 122 | 104 | 18 | 36 |
 
-Both runs omitted zero cuts and produced zero evaluation or enumeration errors. The open-error column is a subset of outcomes before the first durable requirement, not an additional outcome class. All 18 synchronous mismatches require the materialized namespace outcome `rename(CURRENT)=false`; 12 images have no CURRENT and six retain an older CURRENT. These are T2 oracle results, not T1 defect claims or pass rates.
+Both runs omitted zero cuts and produced zero evaluation or enumeration errors. The replay oracle matched all 284 recorded worker outcomes, including expected open errors. The open-error column is a subset of outcomes before the first durable requirement, not an additional outcome class. All 18 synchronous mismatches require the materialized namespace outcome `rename(CURRENT)=false`; 12 images have no CURRENT and six retain an older CURRENT. These are T2 oracle results, not T1 defect claims or pass rates.
 
 ## Interpretation
 
-- `pass`: recovered KV state is in the enumerated legal set and no seqno/orphan policy check failed.
-- `true_violation`: recovered state or seqno check violates the current oracle; this is not automatically a physically reproduced engine defect.
+- `pass`: worker recovery matches LevelDB replay and satisfies the implemented durable-contract and seqno checks.
+- `true_violation`: replay predicts a state or recovery error that violates a durable requirement; this is not automatically a physically reproduced engine defect.
 - `oracle_policy_mismatch`: a policy-dependent file-hygiene rule fired.
 - `evaluation_error`: the harness could not materialize or evaluate the outcome.
 - `enumeration_error`: the bounded outcome space exceeded its declared limit.
