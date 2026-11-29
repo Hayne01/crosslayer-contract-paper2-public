@@ -61,5 +61,7 @@ jobs:
             runs/a06-*/namespace-before-recovery.json
             runs/a06-*/scan.stdout.jsonl
             runs/a06-*/scan.stderr.txt
+            runs/a06-*/restart.stdout.jsonl
+            runs/a06-*/restart.stderr.txt
             runs/a06-*/disk.img
           if-no-files-found: warn

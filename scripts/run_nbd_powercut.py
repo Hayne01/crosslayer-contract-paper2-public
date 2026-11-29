@@ -80,6 +80,13 @@ def main() -> int:
     busybox = shutil.which("busybox")
     if qemu is None or busybox is None:
         parser.error("qemu-system-x86_64 and busybox are required")
+    environment = {
+        "kernel_release": platform.release(),
+        "qemu_version": subprocess.check_output([qemu, "--version"], text=True).splitlines()[0],
+        "mkfs_ext4_version": subprocess.check_output(
+            ["mkfs.ext4", "-V"], text=True, stderr=subprocess.STDOUT
+        ).splitlines()[0],
+    }
     image = output / "disk.img"
     with image.open("wb") as handle:
         handle.truncate(args.size_mib * 1024 * 1024)
@@ -155,6 +162,9 @@ def main() -> int:
     scan_returncode: int | None = None
     scan_stdout = ""
     scan_stderr = ""
+    restart_returncode: int | None = None
+    restart_stdout = ""
+    restart_stderr = ""
     namespace: dict[str, object] | None = None
     try:
         run_command(["sudo", "mount", "-o", "loop", str(image), str(mountpoint)])
@@ -169,6 +179,15 @@ def main() -> int:
         scan_returncode = scan.returncode
         scan_stdout = scan.stdout
         scan_stderr = scan.stderr
+        restart = subprocess.run(
+            ["sudo", "-n", str(worker), "scan", str(mountpoint / "db")],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        restart_returncode = restart.returncode
+        restart_stdout = restart.stdout
+        restart_stderr = restart.stderr
     finally:
         if mounted:
             run_command(["sudo", "umount", str(mountpoint)])
@@ -177,6 +196,8 @@ def main() -> int:
     )
     (output / "scan.stdout.jsonl").write_text(scan_stdout, encoding="utf-8")
     (output / "scan.stderr.txt").write_text(scan_stderr, encoding="utf-8")
+    (output / "restart.stdout.jsonl").write_text(restart_stdout, encoding="utf-8")
+    (output / "restart.stderr.txt").write_text(restart_stderr, encoding="utf-8")
     acknowledged, durable_ack = acknowledgement_state(collected)
     recovered = []
     for line in scan_stdout.splitlines():
@@ -184,24 +205,41 @@ def main() -> int:
             recovered.append(json.loads(line))
     expected_key = b"key-000000".hex()
     recovered_expected_key = any(record.get("key_hex") == expected_key for record in recovered)
+    restart_recovered = []
+    for line in restart_stdout.splitlines():
+        if line.strip():
+            restart_recovered.append(json.loads(line))
+    restart_recovered_expected_key = any(record.get("key_hex") == expected_key for record in restart_recovered)
     nbd_stats = server.disk.stats()
     if server.error is not None:
         raise RuntimeError(f"NBD server failed: {server.error}")
     current_exists = namespace["current_exists"] if namespace is not None else None
     current_missing_error = is_current_missing_error(scan_stderr)
+    restart_current_missing_error = is_current_missing_error(restart_stderr)
     violation_candidate = (
         crash_ready
         and durable_ack
         and current_exists is False
         and scan_returncode != 0
+        and restart_returncode != 0
         and current_missing_error
+        and restart_current_missing_error
     )
-    control_valid = crash_ready and durable_ack and scan_returncode == 0 and recovered_expected_key
+    control_valid = (
+        crash_ready
+        and durable_ack
+        and scan_returncode == 0
+        and restart_returncode == 0
+        and recovered_expected_key
+        and restart_recovered_expected_key
+    )
     reachability = "T1_candidate" if violation_candidate else "control" if control_valid else "evaluation_error"
     summary = {
         "mode": args.mode,
+        "output_directory": output.name,
         "mount_options": args.mount_opts,
         "evidence_origin": "qemu_vm_with_flush_committed_nbd",
+        "environment": environment,
         "reachability": reachability,
         "crash_ready": crash_ready,
         "acknowledged": acknowledged,
@@ -213,6 +251,10 @@ def main() -> int:
         "scan_stderr": scan_stderr,
         "current_missing_error": current_missing_error,
         "recovered_expected_key": recovered_expected_key,
+        "restart_scan_returncode": restart_returncode,
+        "restart_scan_stderr": restart_stderr,
+        "restart_current_missing_error": restart_current_missing_error,
+        "restart_recovered_expected_key": restart_recovered_expected_key,
         "violation_candidate": violation_candidate,
     }
     (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")

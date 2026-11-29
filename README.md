@@ -15,6 +15,7 @@ This artifact implements an executable first step toward cross-layer crash-consi
 - A LevelDB WAL/MANIFEST/CURRENT replay oracle for empty snapshots without SST files.
 - A LevelDB C-API worker and Linux `LD_PRELOAD` syscall recorder.
 - End-to-end LevelDB probe that records, truncates, materializes, reopens, and scans crash images.
+- A QEMU/ext4 power-cut pilot with a volatile NBD device that commits guest writes only on flush or FUA.
 
 ## Current evidence boundary
 
@@ -23,6 +24,8 @@ The Python core has deterministic unit tests. GitHub Actions runs separate async
 An ACK records successful return from `put`. It creates a durable requirement only in synchronous mode; an acknowledged asynchronous write remains optional after a crash.
 
 The syscall recorder serializes intercepted persistence operations to make completion order deterministic. This is a modeling choice, not a claim that the original engine had no concurrent background work. Compaction coverage and quiescence require separate validation.
+
+The VM pilot is separate from the materialized T2 probe. It provides physical reproduction only under the declared volatile-NBD flush-commit model. It does not model torn sectors, device firmware, or arbitrary device reordering, and a repair-path result must not be described as data loss on the normal synchronous-put path.
 
 ## Reproduce
 
@@ -49,6 +52,23 @@ python scripts/run_leveldb_probe.py \
 ```
 
 The output directory must be absent or empty. The probe never silently truncates an oversized outcome space: each rejected cut is recorded as `enumeration_error`. Selected-cut sampling records both selected and omitted cut counts.
+
+## VM power-cut pilot
+
+The Linux pilot requires `qemu-system-x86_64`, `busybox`, `cpio`, `mkfs.ext4`, and passwordless `sudo`. It boots a static LevelDB worker in a QEMU guest, mounts the virtual disk as ext4, and kills QEMU after the worker prints `CRASH_READY`. The host NBD server keeps writes volatile until the guest issues flush or FUA; it then writes the full image to the host and calls `fsync`. This is a flush-commit device model, not a hardware power-cut or torn-sector model.
+
+```sh
+python scripts/run_nbd_powercut.py \
+  --worker build/leveldb_worker_static \
+  --output runs/a06-ext4-default \
+  --mode populate-pause
+python scripts/run_nbd_powercut.py \
+  --worker build/leveldb_worker_static \
+  --output runs/a06-repair-default \
+  --mode repair-pause
+```
+
+The recovery scan runs as root because the ext4 mount is root-owned, and it is repeated to check second-restart behavior. A scenario is a control only when a synchronous ACK is observed, both recovery scans succeed, and both recover the expected key. A T1 candidate additionally requires `CURRENT` to be absent before recovery and both scans to return LevelDB's normalized missing-database error with `create_if_missing=false`.
 
 ## Smoke evidence (2026-11-29)
 

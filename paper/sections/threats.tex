@@ -2,7 +2,7 @@
 \label{sec:threats}
 
 \paragraph{User-space recording is not a power-loss device.}
-Intercepting libc operations does not model partial block persistence, volatile page-cache behavior after power loss, or device-level reordering. The current threat model is a process-crash model with explicit durable-prefix choices. Claims about real power loss require a block-layer or device-level experiment.
+Intercepting libc operations does not model partial block persistence, volatile page-cache behavior after power loss, or device-level reordering. The syscall-recorder threat model is therefore a process-crash model with explicit durable-prefix choices. The separate VM pilot uses a volatile NBD device that commits writes only on flush or FUA and then kills QEMU at a marked crash point. This strengthens the evidence beyond user-space materialization but still excludes torn sectors, device firmware behavior, and reordering beyond the declared flush-commit model; it is not a hardware power-cut test.
 
 \paragraph{Serialization changes concurrency.}
 The recorder serializes intercepted persistence operations to obtain a deterministic completion order. This removes some background-thread interleavings and may hide defects. Compaction and flush concurrency must be studied separately before generalizing to industrial workloads.
