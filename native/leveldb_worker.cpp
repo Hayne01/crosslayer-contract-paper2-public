@@ -2,16 +2,22 @@
 
 #ifdef __linux__
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -85,6 +91,56 @@ void populate(const std::string& path, int count, bool sync, size_t write_buffer
   leveldb_options_destroy(options);
 }
 
+void pause_after_sync_put(const std::string& path) {
+  leveldb_options_t* options = leveldb_options_create();
+  leveldb_options_set_create_if_missing(options, 1);
+  leveldb_options_set_paranoid_checks(options, 1);
+  leveldb_options_set_compression(options, leveldb_no_compression);
+  char* error = nullptr;
+  leveldb_t* db = leveldb_open(options, path.c_str(), &error);
+  require_no_error(error);
+  if (db == nullptr) throw std::runtime_error("leveldb_open returned null");
+  leveldb_writeoptions_t* write_options = leveldb_writeoptions_create();
+  leveldb_writeoptions_set_sync(write_options, 1);
+  const std::string key = "key-000000";
+  const std::string value = "durable-before-crash";
+  leveldb_put(db, write_options, key.data(), key.size(), value.data(), value.size(), &error);
+  require_no_error(error);
+  record_ack(1);
+  std::cout << "{\"seqno\":1,\"key\":\"" << key << "\",\"acknowledged\":true,\"sync\":true}\n" << std::flush;
+  std::cout << "CRASH_READY\n" << std::flush;
+  for (;;) std::this_thread::sleep_for(std::chrono::seconds(60));
+}
+
+void sync_directory(const std::string& path) {
+#ifdef __linux__
+  const int fd = open(path.c_str(), O_RDONLY | O_DIRECTORY);
+  if (fd < 0) throw std::runtime_error("open directory for fsync failed");
+  if (fsync(fd) != 0) throw std::runtime_error("fsync directory failed");
+  close(fd);
+#else
+  (void)path;
+  throw std::runtime_error("directory fsync requires Linux");
+#endif
+}
+
+void repair_then_pause(const std::string& path) {
+  populate(path, 1, true, 65536);
+  sync_directory(path);
+  std::filesystem::remove(std::filesystem::path(path) / "CURRENT");
+  sync_directory(path);
+  leveldb_options_t* options = leveldb_options_create();
+  leveldb_options_set_create_if_missing(options, 0);
+  leveldb_options_set_paranoid_checks(options, 1);
+  leveldb_options_set_compression(options, leveldb_no_compression);
+  char* error = nullptr;
+  leveldb_repair_db(options, path.c_str(), &error);
+  require_no_error(error);
+  leveldb_options_destroy(options);
+  std::cout << "CRASH_READY\n" << std::flush;
+  for (;;) std::this_thread::sleep_for(std::chrono::seconds(60));
+}
+
 void scan(const std::string& path) {
   leveldb_options_t* options = leveldb_options_create();
   leveldb_options_set_create_if_missing(options, 0);
@@ -127,7 +183,17 @@ int main(int argc, char** argv) {
       scan(argv[2]);
       return 0;
     }
+    if (argc == 3 && std::strcmp(argv[1], "populate-pause") == 0) {
+      pause_after_sync_put(argv[2]);
+      return 0;
+    }
+    if (argc == 3 && std::strcmp(argv[1], "repair-pause") == 0) {
+      repair_then_pause(argv[2]);
+      return 0;
+    }
     std::cerr << "usage: leveldb_worker populate DB COUNT sync|async WRITE_BUFFER\n"
+              << "       leveldb_worker populate-pause DB\n"
+              << "       leveldb_worker repair-pause DB\n"
               << "       leveldb_worker scan DB\n";
     return 2;
   } catch (const std::exception& error) {

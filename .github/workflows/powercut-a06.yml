@@ -1,0 +1,51 @@
+name: powercut-a06
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powercut:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install VM and initramfs tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 busybox-static cpio
+      - name: Install Python package
+        run: python -m pip install -e '.[test]'
+      - name: Run tests
+        run: python -m pytest -q
+      - name: Build workers
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j 2
+      - name: Crash after synchronous put on default ext4
+        run: |
+          python scripts/run_nbd_powercut.py \
+            --worker build/leveldb_worker_static \
+            --output runs/a06-ext4-default \
+            --mode populate-pause
+      - name: Crash after synchronous put with weakened ext4 allocation guarantees
+        run: |
+          python scripts/run_nbd_powercut.py \
+            --worker build/leveldb_worker_static \
+            --output runs/a06-ext4-noauto-da-alloc \
+            --mode populate-pause \
+            --mount-opts noauto_da_alloc,nodelalloc
+      - name: Crash after CURRENT repair rename
+        run: |
+          python scripts/run_nbd_powercut.py \
+            --worker build/leveldb_worker_static \
+            --output runs/a06-repair-default \
+            --mode repair-pause
+      - name: Upload powercut evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: powercut-a06-evidence
+          path: runs/a06-*
+          if-no-files-found: warn

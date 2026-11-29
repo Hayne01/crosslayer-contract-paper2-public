@@ -19,6 +19,11 @@ target_link_libraries(leveldb_worker PRIVATE leveldb)
 target_compile_features(leveldb_worker PRIVATE cxx_std_17)
 
 if(UNIX AND NOT APPLE)
+  add_executable(leveldb_worker_static native/leveldb_worker.cpp)
+  target_link_libraries(leveldb_worker_static PRIVATE leveldb)
+  target_compile_features(leveldb_worker_static PRIVATE cxx_std_17)
+  target_link_options(leveldb_worker_static PRIVATE -static)
+
   add_library(crosslayer_syscall SHARED native/syscall_shim.c)
   target_compile_options(crosslayer_syscall PRIVATE -Wall -Wextra -Werror)
   target_link_libraries(crosslayer_syscall PRIVATE dl pthread)

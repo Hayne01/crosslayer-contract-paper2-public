@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import argparse
+import gzip
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+
+INIT_SCRIPT = r'''#!/bin/sh
+export PATH=/bin:/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+modprobe virtio_pci 2>/dev/null || true
+modprobe virtio_blk 2>/dev/null || true
+modprobe ext4 2>/dev/null || true
+modprobe jbd2 2>/dev/null || true
+modprobe mbcache 2>/dev/null || true
+i=0
+while [ ! -b /dev/vda ] && [ "$i" -lt 50 ]; do
+  sleep 0.1
+  i=$((i + 1))
+done
+mode=populate-pause
+opts=
+for token in $(cat /proc/cmdline); do
+  case "$token" in
+    crosslayer.mode=*) mode=${token#crosslayer.mode=} ;;
+    crosslayer.opts=*) opts=${token#crosslayer.opts=} ;;
+  esac
+done
+mkdir -p /mnt
+if [ -n "$opts" ]; then
+  mount -t ext4 -o "$opts" /dev/vda /mnt
+else
+  mount -t ext4 /dev/vda /mnt
+fi
+echo NBD_GUEST_READY
+"/leveldb_worker" "$mode" /mnt/db
+echo WORKER_FAILED
+poweroff -f
+'''
+
+
+def build_initramfs(output: Path, worker: Path, busybox: Path, kernel_release: str) -> None:
+    root = output.parent / f"{output.stem}-root"
+    if root.exists():
+        shutil.rmtree(root)
+    for directory in ("bin", "sbin", "dev", "proc", "sys", "tmp", "mnt", "lib", "lib64"):
+        (root / directory).mkdir(parents=True, exist_ok=True)
+    shutil.copy2(busybox, root / "bin" / "busybox")
+    subprocess.run([str(root / "bin" / "busybox"), "--install", "-s", str(root / "bin")], check=True)
+    shutil.copy2(worker, root / "leveldb_worker")
+    modules = Path("/lib/modules") / kernel_release
+    if not modules.is_dir():
+        raise FileNotFoundError(f"kernel modules not found: {modules}")
+    shutil.copytree(modules, root / "lib" / "modules" / kernel_release, symlinks=True, dirs_exist_ok=True)
+    subprocess.run(["depmod", "-b", str(root), kernel_release], check=True)
+    init = root / "init"
+    init.write_text(INIT_SCRIPT, encoding="utf-8", newline="\n")
+    init.chmod(0o755)
+    archive = subprocess.Popen(
+        ["cpio", "--null", "-o", "-H", "newc"],
+        cwd=root,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    assert archive.stdin is not None and archive.stdout is not None
+    paths = sorted(str(path.relative_to(root)) for path in root.rglob("*"))
+    payload = b"".join(os.fsencode(path) + b"\0" for path in paths)
+    compressed, errors = archive.communicate(payload)
+    if archive.returncode != 0:
+        raise RuntimeError(errors.decode("utf-8", errors="replace"))
+    with gzip.GzipFile(filename=str(output), mode="wb", compresslevel=6, mtime=0) as handle:
+        handle.write(compressed)
+    shutil.rmtree(root)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--worker", type=Path, required=True)
+    parser.add_argument("--busybox", type=Path)
+    parser.add_argument("--kernel-release", default=platform.release())
+    args = parser.parse_args()
+    busybox = args.busybox or Path(shutil.which("busybox") or "")
+    if not busybox.is_file():
+        parser.error("busybox is required")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    build_initramfs(args.output.resolve(), args.worker.resolve(), busybox.resolve(), args.kernel_release)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
