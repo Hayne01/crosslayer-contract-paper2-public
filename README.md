@@ -81,6 +81,22 @@ Public mirror commit `2447e3dfd14914aeb99402715a3eefe81a9f3622`, Actions run `46
 
 Both runs omitted zero cuts and produced zero evaluation or enumeration errors. The replay oracle matched all 284 recorded worker outcomes, including expected open errors. The open-error column is a subset of outcomes before the first durable requirement, not an additional outcome class. All 18 synchronous mismatches require the materialized namespace outcome `rename(CURRENT)=false`; 12 images have no CURRENT and six retain an older CURRENT. These are T2 oracle results, not T1 defect claims or pass rates.
 
+## Physical VM evidence (2026-11-29)
+
+Public mirror commit `a74d59492a4d53e258ac054a060d271894581238`, Actions run [`46230584397`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46230584397), LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
+
+| Scenario | Trials | Sync ACK | CURRENT present | Expected key recovered (both scans) | NBD flush/write commands | Committed write bytes | Outcome |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| default ext4, synchronous put | 5 | 5/5 | 5/5 | 5/5 | 15 / 22 | 233,472 | control |
+| `noauto_da_alloc,nodelalloc`, synchronous put | 5 | 5/5 | 5/5 | 5/5 | 13 / 18 | 200,704 | control |
+| default ext4, injected repair | 5 | 5/5 | 0/5 | 0/5 | 21 / 30 | 348,160 | T1 candidate 5/5 |
+
+Every trial reached `CRASH_READY`, recorded at least one NBD flush, and ended with zero uncommitted NBD write bytes. That counter alone does not prove the final rename durable: a namespace change still held in guest memory may issue no block write. The two put controls recovered `key-000000` with value `durable-before-crash` on both the first and second recovery scans. In every repair trial, the pre-recovery namespace contained `MANIFEST-000001`, an SST, and `lost/`, but no `CURRENT`; both scans returned `does not exist (create_if_missing is false)`.
+
+The recorded environment is kernel `7.0.0-1020-azure`, QEMU `8.2.2`, and `mke2fs 1.47.0`. Artifact `15297094517` has SHA-256 `8f3467a5025f775b4ccce0a7d3c47d9abc5c051fabc04306c74113ff4d28fffb`.
+
+The repair scenario first creates a database with a synchronous put, fsyncs the database directory, durably deletes `CURRENT`, calls `leveldb_repair_db`, and crashes after the repair call returns. `SetCurrentFile` fsyncs its temporary file and renames it to `CURRENT`, but does not fsync the parent directory afterward (`third_party/leveldb/db/filename.cc:123-138`); repair reaches the same helper (`third_party/leveldb/db/repair.cc:397-400`). LevelDB checks for `CURRENT` before recovery and emits the normalized missing-database error when creation is disabled (`third_party/leveldb/db/db_impl.cc:305-315`). This is a physically reproduced A06 candidate under the declared flush-commit NBD model, not evidence that an ordinary synchronous put lost data and not a confirmed upstream defect. `RepairDB` is documented as best-effort; the candidate assumption is narrower: a successful repair return should leave a crash-recoverable namespace.
+
 ## Interpretation
 
 - `pass`: worker recovery matches LevelDB replay and satisfies the implemented durable-contract and seqno checks.

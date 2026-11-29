@@ -2,7 +2,7 @@
 \label{sec:threats}
 
 \paragraph{User-space recording is not a power-loss device.}
-Intercepting libc operations does not model partial block persistence, volatile page-cache behavior after power loss, or device-level reordering. The syscall-recorder threat model is therefore a process-crash model with explicit durable-prefix choices. The separate VM pilot uses a volatile NBD device that commits writes only on flush or FUA and then kills QEMU at a marked crash point. This strengthens the evidence beyond user-space materialization but still excludes torn sectors, device firmware behavior, and reordering beyond the declared flush-commit model; it is not a hardware power-cut test.
+Intercepting libc operations does not model partial block persistence, volatile page-cache behavior after power loss, or device-level reordering. The syscall-recorder threat model is therefore a process-crash model with explicit durable-prefix choices. The separate VM pilot uses a volatile NBD device that commits writes only on flush or FUA and then kills QEMU at a marked crash point. This strengthens the evidence beyond user-space materialization but still excludes torn sectors, device firmware behavior, and reordering beyond the declared flush-commit model; it is not a hardware power-cut test. Zero pending NBD write bytes at the crash point does not prove that the final namespace rename was durable: a rename still held in guest memory may issue no block write at all. The pre-recovery namespace and LevelDB open result, rather than the pending-byte counter alone, determine the observed outcome.
 
 \paragraph{Serialization changes concurrency.}
 The recorder serializes intercepted persistence operations to obtain a deterministic completion order. This removes some background-thread interleavings and may hide defects. Compaction and flush concurrency must be studied separately before generalizing to industrial workloads.
@@ -11,7 +11,7 @@ The recorder serializes intercepted persistence operations to obtain a determini
 The WAL replay models physical-record fragmentation, checksums, WriteBatch decoding, sequence numbers, and the active log range selected by CURRENT and MANIFEST. It does not replay SST tables, comparator-specific ordering, compaction output, or concurrent background work. Inputs requiring those features are rejected rather than silently approximated. A worker/replay mismatch is an evaluation error, and a replay match is not a proof of full LevelDB crash consistency.
 
 \paragraph{Candidate audits are not defects.}
-The twenty entries are hypotheses derived from source inspection. Source locations, trigger conditions, and file-system coverage must be validated before any item is counted as a finding.
+The twenty entries are hypotheses derived from source inspection. Source locations, trigger conditions, and file-system coverage must be validated before any item is counted as a finding. In particular, \code{RepairDB} is documented as best-effort and may lose data; the pilot tests the narrower assumption that a successful repair return leaves a crash-recoverable namespace. Whether that assumption is an intended API guarantee requires upstream clarification.
 
 \paragraph{File-system assumptions require evidence.}
 The artifact does not assume that ext4, XFS, and F2FS provide identical persistence behavior. Cross-file-system claims require named mount options, kernel versions, and measured or documented guarantees. General POSIX wording is insufficient.

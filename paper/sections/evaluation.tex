@@ -15,7 +15,32 @@ A publishable empirical section requires: a pinned engine and file-system config
 \subsection{Smoke Evidence}
 Commit \texttt{2447e3df} and Actions run \texttt{46223297395} exercised LevelDB pin \texttt{29465588} with three puts. The asynchronous run recorded 42 events, 17 cuts, and 162 materialized outcomes; all 162 were legal under the asynchronous contract. The synchronous run recorded 45 events, 20 cuts, and 122 outcomes: 104 passed and 18 were replay-contract mismatches. Both runs omitted zero cuts and produced zero evaluation or enumeration errors. The WAL/MANIFEST/CURRENT replay matched all 284 worker outcomes, including expected open errors. Before the first durable requirement, 69 asynchronous and 36 synchronous images could not be opened; these are expected optional-phase outcomes, not additional violations.
 
-All 18 synchronous mismatches require the enumerated namespace outcome \texttt{rename(CURRENT)=false}. Twelve images contain no CURRENT file; six retain the older CURRENT and therefore do not select the MANIFEST that records the new WAL. This is a concrete reduction of the smoke failures to the directory-entry assumption audited as A06. It is not yet evidence of a physically reproducible defect: every outcome is a T2 materialized image, and file-system-specific reachability remains unverified.
+All 18 synchronous mismatches require the enumerated namespace outcome \texttt{rename(CURRENT)=false}. Twelve images contain no CURRENT file; six retain the older CURRENT and therefore do not select the MANIFEST that records the new WAL. This is a concrete reduction of the smoke failures to the directory-entry assumption audited as A06. The materialized images alone are not evidence of a physically reproducible defect: every outcome is a T2 image, and file-system-specific reachability requires the separate physical pilot below.
+
+\subsection{Physical VM Pilot}
+Commit \texttt{a74d59492a4d} and Actions run \texttt{46230584397} executed five trials in each of three scenarios. A static LevelDB worker runs inside a QEMU guest with ext4 on a volatile NBD disk. NBD writes remain in host memory until the guest issues flush or FUA; only then does the host write the image and call \code{fsync}. The host kills QEMU after the worker prints \code{CRASH\_READY}. Recovery runs as root and scans the mounted image twice. The recorded environment is kernel \texttt{7.0.0-1020-azure}, QEMU \texttt{8.2.2}, and \texttt{mke2fs 1.47.0}.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Scenario & Trials & Sync ACK & CURRENT & Key, both scans & Outcome \\
+\midrule
+Default ext4 put & 5 & 5/5 & 5/5 & 5/5 & control \\
+Weakened ext4 put & 5 & 5/5 & 5/5 & 5/5 & control \\
+Injected repair & 5 & 5/5 & 0/5 & 0/5 & T1 candidate \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The weakened configuration mounts ext4 with \code{noauto\_da\_alloc,nodelalloc}; the other scenarios use default ext4 mount options.
+
+The put controls recover \code{key-000000} with value \code{durable-before-crash} on both scans in every trial. Their NBD flush/write counts are respectively 15/22 and 13/18, with 233,472 and 200,704 committed write bytes per trial. The repair trials issue 21 flushes and 30 writes, committing 348,160 bytes per trial. Every trial ends with zero uncommitted NBD write bytes.
+
+The repair scenario is deliberate fault injection: create a database with a synchronous put, fsync the database directory, durably delete \code{CURRENT}, call \code{leveldb\_repair\_db}, and crash after the call returns. Every repaired image contains \code{MANIFEST-000001}, an SST, and \code{lost/}, but no \code{CURRENT}. LevelDB checks for \code{CURRENT} before recovery and returns \code{does not exist (create\_if\_missing is false)} when the file is absent. Both recovery scans fail identically in all five repair trials, reproducing the A06 directory-entry outcome under the declared device model.
+
+The source reduction is specific. \code{SetCurrentFile} fsyncs a temporary file and renames it to \code{CURRENT}, but does not fsync the parent directory after the rename (\code{db/filename.cc:123-138}); repair invokes the same helper (\code{db/repair.cc:397-400}). The corresponding defensive rule is \code{must\_sync(dir(CURRENT), return(SetCurrentFile))}. This result does not show data loss on the ordinary synchronous-put path: both put controls survive. It also does not model torn sectors, device firmware, or arbitrary device reordering, and it is not a confirmed upstream defect.
 
 \subsection{Current Result Status}
-No pass rate, confirmed defect count, cross-file-system divergence rate, or speedup is reported. The artifact now has an executed pipeline and raw smoke evidence, but not a completed empirical study.
+The artifact reports a small-N physical pilot: 5/5 injected repair trials produce an A06 T1 candidate, while 5/5 trials in each of two synchronous-put control scenarios recover successfully. These counts are reproduction frequencies for the declared scenarios, not pass rates, confirmed defect counts, cross-file-system divergence rates, or speedups. Multi-file-system, multi-engine, seeded-fault, and independent reproduction studies remain future work.
