@@ -15,27 +15,36 @@ mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 modprobe virtio_pci 2>/dev/null || true
 modprobe virtio_blk 2>/dev/null || true
-modprobe ext4 2>/dev/null || true
-modprobe jbd2 2>/dev/null || true
-modprobe mbcache 2>/dev/null || true
 i=0
 while [ ! -b /dev/vda ] && [ "$i" -lt 50 ]; do
   sleep 0.1
   i=$((i + 1))
 done
 mode=populate-pause
+fs=ext4
 opts=
 for token in $(cat /proc/cmdline); do
   case "$token" in
     crosslayer.mode=*) mode=${token#crosslayer.mode=} ;;
+    crosslayer.fs=*) fs=${token#crosslayer.fs=} ;;
     crosslayer.opts=*) opts=${token#crosslayer.opts=} ;;
   esac
 done
+case "$fs" in
+  ext4)
+    modprobe ext4 2>/dev/null || true
+    modprobe jbd2 2>/dev/null || true
+    modprobe mbcache 2>/dev/null || true
+    ;;
+  xfs) modprobe xfs 2>/dev/null || true ;;
+  f2fs) modprobe f2fs 2>/dev/null || true ;;
+  *) echo "UNSUPPORTED_FILESYSTEM $fs"; poweroff -f ;;
+esac
 mkdir -p /mnt
 if [ -n "$opts" ]; then
-  mount -t ext4 -o "$opts" /dev/vda /mnt
+  mount -t "$fs" -o "$opts" /dev/vda /mnt
 else
-  mount -t ext4 /dev/vda /mnt
+  mount -t "$fs" /dev/vda /mnt
 fi
 echo NBD_GUEST_READY
 "/leveldb_worker" "$mode" /mnt/db

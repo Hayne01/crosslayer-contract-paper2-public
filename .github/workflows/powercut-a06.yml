@@ -2,9 +2,21 @@ name: powercut-a06
 
 on:
   workflow_dispatch:
+    inputs:
+      trials:
+        description: Trials per scenario
+        required: true
+        type: choice
+        options:
+          - "1"
+          - "5"
+        default: "5"
 
 permissions:
   contents: read
+
+env:
+  TRIALS: ${{ inputs.trials }}
 
 jobs:
   powercut:
@@ -14,7 +26,7 @@ jobs:
       - name: Install VM and initramfs tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 busybox-static cpio
+          sudo apt-get install -y qemu-system-x86 busybox-static cpio xfsprogs f2fs-tools
       - name: Install Python package
         run: python -m pip install -e '.[test]'
       - name: Run tests
@@ -23,29 +35,65 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j 2
-      - name: Crash after synchronous put on default ext4 (5 trials)
+      - name: Crash after synchronous put on default ext4 (selected trials)
         run: |
-          for trial in 1 2 3 4 5; do
+          for trial in $(seq 1 "$TRIALS"); do
             python scripts/run_nbd_powercut.py \
               --worker build/leveldb_worker_static \
               --output "runs/a06-ext4-default-$trial" \
               --mode populate-pause
           done
-      - name: Crash after synchronous put with weakened ext4 allocation guarantees (5 trials)
+      - name: Crash after synchronous put with weakened ext4 allocation guarantees (selected trials)
         run: |
-          for trial in 1 2 3 4 5; do
+          for trial in $(seq 1 "$TRIALS"); do
             python scripts/run_nbd_powercut.py \
               --worker build/leveldb_worker_static \
               --output "runs/a06-ext4-noauto-da-alloc-$trial" \
               --mode populate-pause \
               --mount-opts noauto_da_alloc,nodelalloc
           done
-      - name: Crash after CURRENT repair rename (5 trials)
+      - name: Crash after CURRENT repair rename (selected trials)
         run: |
-          for trial in 1 2 3 4 5; do
+          for trial in $(seq 1 "$TRIALS"); do
             python scripts/run_nbd_powercut.py \
               --worker build/leveldb_worker_static \
               --output "runs/a06-repair-default-$trial" \
+              --mode repair-pause
+          done
+      - name: Crash after synchronous put on XFS (selected trials)
+        run: |
+          for trial in $(seq 1 "$TRIALS"); do
+            python scripts/run_nbd_powercut.py \
+              --worker build/leveldb_worker_static \
+              --output "runs/a06-xfs-default-$trial" \
+              --filesystem xfs \
+              --mode populate-pause
+          done
+      - name: Crash after CURRENT repair rename on XFS (selected trials)
+        run: |
+          for trial in $(seq 1 "$TRIALS"); do
+            python scripts/run_nbd_powercut.py \
+              --worker build/leveldb_worker_static \
+              --output "runs/a06-xfs-repair-$trial" \
+              --filesystem xfs \
+              --mode repair-pause
+          done
+      - name: Crash after synchronous put on F2FS (selected trials)
+        run: |
+          for trial in $(seq 1 "$TRIALS"); do
+            python scripts/run_nbd_powercut.py \
+              --worker build/leveldb_worker_static \
+              --output "runs/a06-f2fs-default-$trial" \
+              --filesystem f2fs \
+              --mode populate-pause
+          done
+      - name: Crash after CURRENT repair rename on F2FS (selected trials)
+        run: |
+          for trial in $(seq 1 "$TRIALS"); do
+            python scripts/run_nbd_powercut.py \
+              --worker build/leveldb_worker_static \
+              --output "runs/a06-f2fs-repair-$trial" \
+              --filesystem f2fs \
               --mode repair-pause
           done
       - name: Upload powercut evidence
@@ -59,6 +107,7 @@ jobs:
             runs/a06-*/qemu.stderr.log
             runs/a06-*/qemu-command.json
             runs/a06-*/namespace-before-recovery.json
+            runs/a06-*/namespace-before-restart.json
             runs/a06-*/scan.stdout.jsonl
             runs/a06-*/scan.stderr.txt
             runs/a06-*/restart.stdout.jsonl

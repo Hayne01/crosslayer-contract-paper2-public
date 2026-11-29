@@ -107,7 +107,9 @@ void pause_after_sync_put(const std::string& path) {
   leveldb_put(db, write_options, key.data(), key.size(), value.data(), value.size(), &error);
   require_no_error(error);
   record_ack(1);
-  std::cout << "{\"seqno\":1,\"key\":\"" << key << "\",\"acknowledged\":true,\"sync\":true}\n" << std::flush;
+  std::cout << "{\"seqno\":1,\"key\":\"" << key << "\",\"value_hex\":\""
+            << hex(value.data(), value.size())
+            << "\",\"acknowledged\":true,\"sync\":true}\n" << std::flush;
   std::cout << "CRASH_READY\n" << std::flush;
   for (;;) std::this_thread::sleep_for(std::chrono::seconds(60));
 }
@@ -127,7 +129,9 @@ void sync_directory(const std::string& path) {
 void repair_then_pause(const std::string& path) {
   populate(path, 1, true, 65536);
   sync_directory(path);
-  std::filesystem::remove(std::filesystem::path(path) / "CURRENT");
+  if (!std::filesystem::remove(std::filesystem::path(path) / "CURRENT")) {
+    throw std::runtime_error("remove CURRENT failed");
+  }
   sync_directory(path);
   std::cout << "CURRENT_DELETED\n" << std::flush;
   std::cout << "REPAIR_BEGIN\n" << std::flush;

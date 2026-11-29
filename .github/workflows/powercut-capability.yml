@@ -11,7 +11,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Inspect crash-test capabilities
+        shell: bash
         run: |
+          set -eo pipefail
           {
             id
             uname -a
@@ -32,10 +34,11 @@ jobs:
               grep -qw "$fs" /proc/filesystems
               image=$(mktemp)
               mountpoint=$(mktemp -d)
-              truncate -s 256M "$image"
               if [ "$fs" = xfs ]; then
+                truncate -s 512M "$image"
                 mkfs.xfs -f -q "$image"
               else
+                truncate -s 256M "$image"
                 mkfs.f2fs -f "$image"
               fi
               sudo mount -t "$fs" -o loop "$image" "$mountpoint"

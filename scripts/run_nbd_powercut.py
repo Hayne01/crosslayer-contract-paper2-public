@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import platform
@@ -10,6 +11,8 @@ import time
 
 from build_initramfs import build_initramfs
 from nbd_server import NbdServer
+
+DEFAULT_IMAGE_SIZE_MIB = {"ext4": 64, "xfs": 512, "f2fs": 256}
 
 
 def find_kernel(release: str) -> Path:
@@ -45,6 +48,92 @@ def acknowledgement_state(lines: list[str]) -> tuple[bool, bool]:
     return acknowledged, durable
 
 
+def expected_key_value(mode: str) -> tuple[str, str]:
+    key = b"key-000000"
+    value = (
+        b"durable-before-crash"
+        if mode == "populate-pause"
+        else b"value-" + key + b"-" + b"x" * 32
+    )
+    return key.hex(), value.hex()
+
+
+def acknowledgement_matches_expected(lines: list[str], mode: str) -> bool:
+    expected_key, expected_value = expected_key_value(mode)
+    key = bytes.fromhex(expected_key).decode("utf-8")
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if (
+            isinstance(record, dict)
+            and record.get("acknowledged") is True
+            and record.get("sync") is True
+            and record.get("key") == key
+            and record.get("value_hex") == expected_value
+        ):
+            return True
+    return False
+
+
+def has_expected_record(records: list[dict[str, object]], mode: str) -> bool:
+    expected_key, expected_value = expected_key_value(mode)
+    return any(
+        record.get("key_hex") == expected_key
+        and record.get("value_hex") == expected_value
+        for record in records
+    )
+
+
+def has_ordered_markers(lines: list[str], markers: tuple[str, ...]) -> bool:
+    position = 0
+    for line in lines:
+        if position < len(markers) and line == markers[position]:
+            position += 1
+    return position == len(markers)
+
+
+def classify_recovery(
+    *,
+    mode: str,
+    crash_ready: bool,
+    durable_ack: bool,
+    acknowledged_expected: bool,
+    flush_count: int,
+    current_exists: bool | None,
+    scan_returncode: int | None,
+    restart_returncode: int | None,
+    current_missing_error: bool,
+    restart_current_missing_error: bool,
+    recovered_expected_key: bool,
+    restart_recovered_expected_key: bool,
+    repair_markers: bool,
+) -> tuple[str, bool, bool]:
+    common = crash_ready and durable_ack and acknowledged_expected and flush_count > 0
+    violation = (
+        common
+        and mode == "repair-pause"
+        and repair_markers
+        and current_exists is False
+        and scan_returncode != 0
+        and restart_returncode != 0
+        and current_missing_error
+        and restart_current_missing_error
+    )
+    control = (
+        common
+        and mode == "populate-pause"
+        and current_exists is True
+        and scan_returncode == 0
+        and restart_returncode == 0
+        and recovered_expected_key
+        and restart_recovered_expected_key
+    )
+    reachability = "T1_candidate" if violation else "control" if control else "evaluation_error"
+    return reachability, violation, control
+
+
 def namespace_state(path: Path) -> dict[str, object]:
     current = path / "CURRENT"
     current_target = None
@@ -62,15 +151,38 @@ def namespace_state(path: Path) -> dict[str, object]:
     }
 
 
+def decode_mount_field(value: str) -> str:
+    return (
+        value.replace(r"\040", " ")
+        .replace(r"\011", "\t")
+        .replace(r"\012", "\n")
+        .replace(r"\134", "\\")
+    )
+
+
+def mount_state(path: Path) -> dict[str, str | None]:
+    for line in Path("/proc/mounts").read_text(encoding="utf-8").splitlines():
+        fields = line.split()
+        if len(fields) >= 4 and Path(decode_mount_field(fields[1])) == path:
+            return {"filesystem": fields[2], "options": fields[3]}
+    return {"filesystem": None, "options": None}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--mode", choices=("populate-pause", "repair-pause"), default="populate-pause")
+    parser.add_argument("--filesystem", choices=("ext4", "xfs", "f2fs"), default="ext4")
     parser.add_argument("--mount-opts", default="")
-    parser.add_argument("--size-mib", type=int, default=64)
+    parser.add_argument("--size-mib", type=int)
     parser.add_argument("--timeout", type=float, default=180.0)
     args = parser.parse_args()
+    size_mib = args.size_mib
+    if size_mib is None:
+        size_mib = DEFAULT_IMAGE_SIZE_MIB[args.filesystem]
+    if size_mib <= 0:
+        parser.error("--size-mib must be positive")
     output = args.output.resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         parser.error("output directory must be absent or empty")
@@ -78,19 +190,29 @@ def main() -> int:
     worker = args.worker.resolve()
     qemu = shutil.which("qemu-system-x86_64")
     busybox = shutil.which("busybox")
-    if qemu is None or busybox is None:
-        parser.error("qemu-system-x86_64 and busybox are required")
+    mkfs = f"mkfs.{args.filesystem}"
+    if qemu is None or busybox is None or shutil.which(mkfs) is None:
+        parser.error(f"qemu-system-x86_64, busybox, and {mkfs} are required")
     environment = {
         "kernel_release": platform.release(),
         "qemu_version": subprocess.check_output([qemu, "--version"], text=True).splitlines()[0],
-        "mkfs_ext4_version": subprocess.check_output(
-            ["mkfs.ext4", "-V"], text=True, stderr=subprocess.STDOUT
+        "filesystem": args.filesystem,
+        "image_size_mib": size_mib,
+        "mkfs_tool": mkfs,
+        "mkfs_version": subprocess.check_output(
+            [mkfs, "-V"], text=True, stderr=subprocess.STDOUT
         ).splitlines()[0],
     }
     image = output / "disk.img"
     with image.open("wb") as handle:
-        handle.truncate(args.size_mib * 1024 * 1024)
-    run_command(["mkfs.ext4", "-F", "-q", str(image)])
+        handle.truncate(size_mib * 1024 * 1024)
+    if args.filesystem == "ext4":
+        format_command = [mkfs, "-F", "-q", str(image)]
+    elif args.filesystem == "xfs":
+        format_command = [mkfs, "-f", "-q", str(image)]
+    else:
+        format_command = [mkfs, "-f", str(image)]
+    run_command(format_command)
     initramfs = output / "initramfs.cpio.gz"
     build_initramfs(initramfs, worker, Path(busybox), platform.release())
     kernel = output / "vmlinuz"
@@ -121,7 +243,7 @@ def main() -> int:
         "-initrd",
         str(initramfs),
         "-append",
-        f"console=ttyS0 panic=-1 quiet crosslayer.mode={args.mode} crosslayer.opts={args.mount_opts}",
+        f"console=ttyS0 panic=-1 quiet crosslayer.mode={args.mode} crosslayer.fs={args.filesystem} crosslayer.opts={args.mount_opts}",
         "-drive",
         f"file=nbd://127.0.0.1:{server.port},format=raw,if=virtio,cache=none",
     ]
@@ -156,6 +278,8 @@ def main() -> int:
             process.wait(timeout=10)
         server.close()
     collected = guest_log.read_text(encoding="utf-8", errors="replace").splitlines()
+    with image.open("rb") as handle:
+        disk_sha256_before_recovery = hashlib.file_digest(handle, "sha256").hexdigest()
     mountpoint = output / "recovered"
     mountpoint.mkdir()
     mounted = False
@@ -166,9 +290,15 @@ def main() -> int:
     restart_stdout = ""
     restart_stderr = ""
     namespace: dict[str, object] | None = None
+    restart_namespace: dict[str, object] | None = None
+    observed_mount: dict[str, str | None] | None = None
+    restart_observed_mount: dict[str, str | None] | None = None
     try:
         run_command(["sudo", "mount", "-o", "loop", str(image), str(mountpoint)])
         mounted = True
+        observed_mount = mount_state(mountpoint)
+        if observed_mount["filesystem"] != args.filesystem:
+            raise RuntimeError(f"mounted filesystem does not match request: {observed_mount}")
         namespace = namespace_state(mountpoint / "db")
         scan = subprocess.run(
             ["sudo", "-n", str(worker), "scan", str(mountpoint / "db")],
@@ -179,6 +309,16 @@ def main() -> int:
         scan_returncode = scan.returncode
         scan_stdout = scan.stdout
         scan_stderr = scan.stderr
+        run_command(["sudo", "umount", str(mountpoint)])
+        mounted = False
+        run_command(["sudo", "mount", "-o", "loop", str(image), str(mountpoint)])
+        mounted = True
+        restart_observed_mount = mount_state(mountpoint)
+        if restart_observed_mount["filesystem"] != args.filesystem:
+            raise RuntimeError(
+                f"remounted filesystem does not match request: {restart_observed_mount}"
+            )
+        restart_namespace = namespace_state(mountpoint / "db")
         restart = subprocess.run(
             ["sudo", "-n", str(worker), "scan", str(mountpoint / "db")],
             capture_output=True,
@@ -194,72 +334,83 @@ def main() -> int:
     (output / "namespace-before-recovery.json").write_text(
         json.dumps(namespace, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    (output / "namespace-before-restart.json").write_text(
+        json.dumps(restart_namespace, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     (output / "scan.stdout.jsonl").write_text(scan_stdout, encoding="utf-8")
     (output / "scan.stderr.txt").write_text(scan_stderr, encoding="utf-8")
     (output / "restart.stdout.jsonl").write_text(restart_stdout, encoding="utf-8")
     (output / "restart.stderr.txt").write_text(restart_stderr, encoding="utf-8")
     acknowledged, durable_ack = acknowledgement_state(collected)
-    recovered = []
-    for line in scan_stdout.splitlines():
-        if line.strip():
-            recovered.append(json.loads(line))
-    expected_key = b"key-000000".hex()
-    recovered_expected_key = any(record.get("key_hex") == expected_key for record in recovered)
-    restart_recovered = []
-    for line in restart_stdout.splitlines():
-        if line.strip():
-            restart_recovered.append(json.loads(line))
-    restart_recovered_expected_key = any(record.get("key_hex") == expected_key for record in restart_recovered)
+    acknowledged_expected = acknowledgement_matches_expected(collected, args.mode)
+    recovered = [json.loads(line) for line in scan_stdout.splitlines() if line.strip()]
+    recovered_expected_record = has_expected_record(recovered, args.mode)
+    restart_recovered = [
+        json.loads(line) for line in restart_stdout.splitlines() if line.strip()
+    ]
+    restart_recovered_expected_record = has_expected_record(restart_recovered, args.mode)
     nbd_stats = server.disk.stats()
     if server.error is not None:
         raise RuntimeError(f"NBD server failed: {server.error}")
     current_exists = namespace["current_exists"] if namespace is not None else None
+    restart_current_exists = (
+        restart_namespace["current_exists"] if restart_namespace is not None else None
+    )
     current_missing_error = is_current_missing_error(scan_stderr)
     restart_current_missing_error = is_current_missing_error(restart_stderr)
-    violation_candidate = (
-        crash_ready
-        and durable_ack
-        and current_exists is False
-        and scan_returncode != 0
-        and restart_returncode != 0
-        and current_missing_error
-        and restart_current_missing_error
+    repair_markers = has_ordered_markers(
+        collected, ("CURRENT_DELETED", "REPAIR_BEGIN", "REPAIR_RETURNED", "CRASH_READY")
     )
-    control_valid = (
-        crash_ready
-        and durable_ack
-        and scan_returncode == 0
-        and restart_returncode == 0
-        and recovered_expected_key
-        and restart_recovered_expected_key
+    reachability, violation_candidate, control_valid = classify_recovery(
+        mode=args.mode,
+        crash_ready=crash_ready,
+        durable_ack=durable_ack,
+        acknowledged_expected=acknowledged_expected,
+        flush_count=nbd_stats["flush_count"],
+        current_exists=current_exists,
+        scan_returncode=scan_returncode,
+        restart_returncode=restart_returncode,
+        current_missing_error=current_missing_error,
+        restart_current_missing_error=restart_current_missing_error,
+        recovered_expected_key=recovered_expected_record,
+        restart_recovered_expected_key=restart_recovered_expected_record,
+        repair_markers=repair_markers,
     )
-    reachability = "T1_candidate" if violation_candidate else "control" if control_valid else "evaluation_error"
     summary = {
         "mode": args.mode,
+        "filesystem": args.filesystem,
         "output_directory": output.name,
         "mount_options": args.mount_opts,
+        "observed_mount": observed_mount,
+        "disk_sha256_before_recovery": disk_sha256_before_recovery,
         "evidence_origin": "qemu_vm_with_flush_committed_nbd",
         "environment": environment,
         "reachability": reachability,
         "crash_ready": crash_ready,
         "acknowledged": acknowledged,
         "durable_ack_observed": durable_ack,
+        "acknowledged_expected_record": acknowledged_expected,
+        "repair_markers_observed": repair_markers,
         "nbd": nbd_stats,
         "namespace_before_recovery_scan": namespace,
         "current_exists_before_recovery_scan": current_exists,
         "scan_returncode": scan_returncode,
         "scan_stderr": scan_stderr,
         "current_missing_error": current_missing_error,
-        "recovered_expected_key": recovered_expected_key,
+        "recovered_expected_record": recovered_expected_record,
+        "restart_namespace_before_scan": restart_namespace,
+        "restart_observed_mount": restart_observed_mount,
+        "restart_current_exists_before_scan": restart_current_exists,
         "restart_scan_returncode": restart_returncode,
         "restart_scan_stderr": restart_stderr,
         "restart_current_missing_error": restart_current_missing_error,
-        "restart_recovered_expected_key": restart_recovered_expected_key,
+        "restart_recovered_expected_record": restart_recovered_expected_record,
         "violation_candidate": violation_candidate,
+        "control_valid": control_valid,
     }
     (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2, sort_keys=True))
-    return 0 if crash_ready and nbd_stats["flush_count"] > 0 and (violation_candidate or control_valid) else 1
+    return 0 if violation_candidate or control_valid else 1
 
 
 if __name__ == "__main__":

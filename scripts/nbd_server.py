@@ -184,16 +184,24 @@ def serve_connection(connection: socket.socket, disk: VolatileDisk) -> None:
                     disk.write(offset, payload)
                     if flags & CMD_FLAG_FUA:
                         disk.flush(fua=True)
-                except ValueError:
-                    send_simple_reply(connection, handle, errno.EINVAL)
+                except (ValueError, OSError) as error:
+                    send_simple_reply(
+                        connection,
+                        handle,
+                        errno.EINVAL if isinstance(error, ValueError) else errno.EIO,
+                    )
                 else:
                     send_simple_reply(connection, handle)
                 continue
             if command == CMD_READ:
                 try:
                     payload = disk.read(offset, length)
-                except ValueError:
-                    send_simple_reply(connection, handle, errno.EINVAL)
+                except (ValueError, OSError) as error:
+                    send_simple_reply(
+                        connection,
+                        handle,
+                        errno.EINVAL if isinstance(error, ValueError) else errno.EIO,
+                    )
                 else:
                     send_simple_reply(connection, handle, payload=payload)
                 continue
@@ -210,8 +218,12 @@ def serve_connection(connection: socket.socket, disk: VolatileDisk) -> None:
                     disk.discard(offset, length)
                     if flags & CMD_FLAG_FUA:
                         disk.flush(fua=True)
-                except ValueError:
-                    send_simple_reply(connection, handle, errno.EINVAL)
+                except (ValueError, OSError) as error:
+                    send_simple_reply(
+                        connection,
+                        handle,
+                        errno.EINVAL if isinstance(error, ValueError) else errno.EIO,
+                    )
                 else:
                     send_simple_reply(connection, handle)
                 continue
