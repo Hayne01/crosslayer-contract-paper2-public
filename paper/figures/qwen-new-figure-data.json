@@ -1,0 +1,82 @@
+{
+  "causal_slices": [
+    {
+      "current": "stale",
+      "images": 6,
+      "namespace_outcomes": {
+        "e15": true,
+        "e32": false,
+        "e33": true
+      }
+    }
+  ],
+  "counts": {
+    "async": {
+      "evaluation_error": 0,
+      "missing": 0,
+      "oracle_mismatch": 0,
+      "recovered": 62,
+      "stale": 0,
+      "unrequired": 30
+    },
+    "sync": {
+      "evaluation_error": 0,
+      "missing": 0,
+      "oracle_mismatch": 0,
+      "recovered": 47,
+      "stale": 6,
+      "unrequired": 19
+    }
+  },
+  "namespace_events": {
+    "rename1": "e15",
+    "rename2": "e32",
+    "unlink": "e33"
+  },
+  "profiles": {
+    "async": {
+      "claim": "necessary closure; not sufficient for reachability",
+      "description": "Necessary Linux operation-level closure only: a successful file fsync/fdatasync persists prior writes and truncations of that file; directory-entry durability is required only after a successful fsync/fdatasync of each affected parent directory. A cross-directory rename requires both parents. The profile is not a portable POSIX directory guarantee, does not assert that unsynced operations are lost, and is not sufficient to establish physical reachability.",
+      "digest": "58a43b2210d8830086b5b211cceb33f9d8d17ffa9aabceeaf6afa7ca2df53b39",
+      "directory_sync_closure": true,
+      "file_sync_closure": true,
+      "name": "linux-sync-minimal",
+      "references": [
+        "Linux fsync(2)",
+        "Linux fdatasync(2)",
+        "Linux open(2) directory descriptors"
+      ],
+      "scope": "linux-documented-minimum",
+      "version": "2"
+    },
+    "sync": {
+      "claim": "necessary closure; not sufficient for reachability",
+      "description": "Necessary Linux operation-level closure only: a successful file fsync/fdatasync persists prior writes and truncations of that file; directory-entry durability is required only after a successful fsync/fdatasync of each affected parent directory. A cross-directory rename requires both parents. The profile is not a portable POSIX directory guarantee, does not assert that unsynced operations are lost, and is not sufficient to establish physical reachability.",
+      "digest": "58a43b2210d8830086b5b211cceb33f9d8d17ffa9aabceeaf6afa7ca2df53b39",
+      "directory_sync_closure": true,
+      "file_sync_closure": true,
+      "name": "linux-sync-minimal",
+      "references": [
+        "Linux fsync(2)",
+        "Linux fdatasync(2)",
+        "Linux open(2) directory descriptors"
+      ],
+      "scope": "linux-documented-minimum",
+      "version": "2"
+    }
+  },
+  "source_run": "qwen-new-paired",
+  "source_sha256": {
+    "leveldb-probe-async-linux-sync-minimal/results.jsonl": "88b7ab31761727f01f3a595df92789b6cad237ec3cdca4d460f9a8141267c83d",
+    "leveldb-probe-async-linux-sync-minimal/trace.jsonl": "286faa8b02cd4e90d2094f63158b55016ebf835e1907c579752499bde8386538",
+    "leveldb-probe-async-linux-sync-minimal/verification.json": "02c9bed2ae075c6840801009b304792b7616a228b7810ba1443484bcf63f50ed",
+    "leveldb-probe-async/populate.stdout.jsonl": "c154ecc6fe9b6d1b3b39744aaede8480a8b0ca3bc431cc9e448ed6e2bf023e8c",
+    "leveldb-probe-async/trace.jsonl": "7b8faef36660a7d44f2f9211d5cfac60f978330fb98834b6871703e2624ad6ea",
+    "leveldb-probe-sync-linux-sync-minimal/results.jsonl": "5d65b748898e834503faa0e35168db1f3161806cdf15a94e14c13f97791c6abe",
+    "leveldb-probe-sync-linux-sync-minimal/trace.jsonl": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+    "leveldb-probe-sync-linux-sync-minimal/verification.json": "ac0ee528321700dc01b0ee61e5d9c1ef1427567438c27f77632b36d9de51d6f6",
+    "leveldb-probe-sync/populate.stdout.jsonl": "ce7ddc3c1550eec739a8486fcabac11ddabc399d2f3a48af44d7b64055704e2a",
+    "leveldb-probe-sync/trace.jsonl": "9bf6c454ccfdb0bbb3e65a254fd0c5b0e13293e1e433fdc7d6efc066eeb46273",
+    "paired-summary.json": "f0539b8c39e603f33e6fb0037c89eb27ad5e0dc24184fa46fc2d6ee426830557"
+  }
+}

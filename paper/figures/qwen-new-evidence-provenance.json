@@ -1,0 +1,135 @@
+{
+  "figures_sha256": {
+    "qwen-new-architecture.pdf": "cdb6706f5f923e7870b959834534c219054d76ea042bbcecae5069f761d872d7",
+    "qwen-new-architecture.svg": "76297100e505ad30b835388846ba5c1b2c7693bc8b32308f6e23d79cc81b0f25",
+    "qwen-new-bound-audits-profile.json": "117ba25d7bdde6f4f183f96c68b03c6869e0f26b590efce752e04bb92d670c9c",
+    "qwen-new-bound-audits-unconstrained.json": "23cb55409642b0b9bb5391dba4d064db4b0d66ff605b87490a511f4f877c8e8c",
+    "qwen-new-figure-data.json": "be237b4d59869f7734724a7b54c4e95598e5ea2b337b250575e63fb3c5697f21",
+    "qwen-new-outcomes.pdf": "c8c302142c1ebd94b173bbb263b21bd617cbc366e49f32462e2d83df89ef3712",
+    "qwen-new-outcomes.svg": "cd3c723747b79ac5b7a9ff4df0796c577f8e16fbe7c56061a9ccdc78b7c82a48",
+    "qwen-new-physical-data.json": "ebc032fe7e2b73be1c643e5c34c6a21a56ac63d2570505929b7e8ed576b55345",
+    "qwen-new-physical.pdf": "96a3368cbacbcf2ec340e1c54c412e775222cb4c80b8dc60765c2ff7aad8afaa",
+    "qwen-new-physical.svg": "c8f3a1fa52fd8206f7b5be3b099a4f39476632c574ab74e19160a57030c03e12",
+    "qwen-new-profile-data.json": "f81c88cc0ad89fcd1f358ec99f6ae1c03f9e4957dac99fe5f4ffe380f81a9290",
+    "qwen-new-profile.pdf": "03f92b54222f95b2ddb0c50a3ab44134e99893c9a2d5599920ea18ffbe4da2de",
+    "qwen-new-profile.svg": "11d3fb60ffad67afe80b589250c95aa20279deb0fe0095cb14061c3a27f35877"
+  },
+  "local_validation": [
+    "All four result-file SHA-256 values equal archived deterministic-revalidation receipts.",
+    "All outcome counts, cut sets, trace hashes, population-record hashes, and worker-replay counts were recomputed from raw files.",
+    "Population and evaluated traces are semantically equal after recorded path normalization.",
+    "Both source-bound audit JSON files were exactly reproduced from pinned sources, traces, and results.",
+    "Profile and outcomes figure-data JSON files were checked against raw result hashes and receipts.",
+    "Fresh SVG labels contain 92/72 outcomes and six constrained stale-CURRENT images; stale 162/122/18 labels are absent."
+  ],
+  "manuscript": {
+    "bytes": 421342,
+    "latex_warnings": 0,
+    "pages": 11,
+    "path": "paper/main.pdf",
+    "sha256": "8c0b7f922d9291adb6f82fc749360f547925d05a36177739694d9c8856ab38f0",
+    "visual_review": "all 11 pages rendered and inspected"
+  },
+  "paired_model_study": {
+    "artifact_bytes": 70912864,
+    "artifact_filename": "qwen-new-paired-46263065188.zip",
+    "artifact_id": "15311098096",
+    "artifact_name": "paired-probe",
+    "artifact_sha256": "707b411d4cb5c1e93ba8a354567235957b1f60b1ab48aeb9f7bb21151be160ad",
+    "commit": "3093d8ad430c48dc7476bca00fa455dfab8bd146",
+    "constrained_violation_vector": {
+      "e15": true,
+      "e32": false,
+      "e33": true
+    },
+    "counts": {
+      "async_linux_sync_minimal": {
+        "expected_open_errors": 30,
+        "outcomes": 92,
+        "pass": 92,
+        "recovered": 62
+      },
+      "async_unconstrained": {
+        "expected_open_errors": 3823,
+        "outcomes": 4230,
+        "pass": 4230,
+        "recovered": 407
+      },
+      "sync_linux_sync_minimal": {
+        "expected_open_errors": 19,
+        "outcomes": 72,
+        "pass": 66,
+        "recovered": 47,
+        "true_violations": 6
+      },
+      "sync_unconstrained": {
+        "expected_open_errors": 1503,
+        "outcomes": 7814,
+        "pass": 1862,
+        "recovered": 359,
+        "true_violations": 5952
+      }
+    },
+    "enumeration_errors": 0,
+    "evaluation_errors": 0,
+    "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
+    "omitted_cuts": 0,
+    "oracle_policy_mismatches": 0,
+    "reachability": "unproven for all model images",
+    "total_model_outcomes": 12208,
+    "verification_scope": "trusted invocation parameters + worker transcript rerun + shared-core deterministic recomputation",
+    "worker_reruns_authenticated": 24416,
+    "workflow_run": "46263065188",
+    "workflow_run_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46263065188",
+    "zip_entries": 211175,
+    "zip_test": "pass"
+  },
+  "physical_pilot": {
+    "boundary": "Missing-CURRENT repair candidate under flush-commit NBD model; not the stale-CURRENT model state.",
+    "commit": "d6ade286da57bc461cd8687a2f888300decf98c5",
+    "filesystems": [
+      "ext4",
+      "xfs",
+      "f2fs"
+    ],
+    "repair_injections": 15,
+    "sync_put_controls": 20,
+    "trials": 35,
+    "workflow_run": "46238127559",
+    "workflow_run_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46238127559"
+  },
+  "raw_files_sha256": {
+    "runs\\qwen-new-paired\\leveldb-probe-async-linux-sync-minimal\\populate.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs\\qwen-new-paired\\leveldb-probe-async-linux-sync-minimal\\populate.stdout.jsonl": "f09567f9f14b5cfd1d8fb37469a2d05681650001475e6c2bb3b80bbde5427c34",
+    "runs\\qwen-new-paired\\leveldb-probe-async-linux-sync-minimal\\results.jsonl": "88b7ab31761727f01f3a595df92789b6cad237ec3cdca4d460f9a8141267c83d",
+    "runs\\qwen-new-paired\\leveldb-probe-async-linux-sync-minimal\\summary.json": "62001c62d830291ae4aa26ad2ef3fa7568bb98e5a415e1f08d12de380dcff1da",
+    "runs\\qwen-new-paired\\leveldb-probe-async-linux-sync-minimal\\trace.jsonl": "286faa8b02cd4e90d2094f63158b55016ebf835e1907c579752499bde8386538",
+    "runs\\qwen-new-paired\\leveldb-probe-async-linux-sync-minimal\\verification.json": "02c9bed2ae075c6840801009b304792b7616a228b7810ba1443484bcf63f50ed",
+    "runs\\qwen-new-paired\\leveldb-probe-async-unconstrained\\populate.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs\\qwen-new-paired\\leveldb-probe-async-unconstrained\\populate.stdout.jsonl": "f09567f9f14b5cfd1d8fb37469a2d05681650001475e6c2bb3b80bbde5427c34",
+    "runs\\qwen-new-paired\\leveldb-probe-async-unconstrained\\results.jsonl": "c16cb3240de2061334b802a73c8a34f7f55d729aff401e71911b01dfcc76bfc3",
+    "runs\\qwen-new-paired\\leveldb-probe-async-unconstrained\\summary.json": "6b332a434bd2d6a392c3aba04324b54f204a76735e10b2b173920e44959cfe81",
+    "runs\\qwen-new-paired\\leveldb-probe-async-unconstrained\\trace.jsonl": "286faa8b02cd4e90d2094f63158b55016ebf835e1907c579752499bde8386538",
+    "runs\\qwen-new-paired\\leveldb-probe-async-unconstrained\\verification.json": "84181fad6a8203ef3f4a72ed30ee5386c9fd190ea653415655ba3cf5f2086f4f",
+    "runs\\qwen-new-paired\\leveldb-probe-async\\populate.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs\\qwen-new-paired\\leveldb-probe-async\\populate.stdout.jsonl": "c154ecc6fe9b6d1b3b39744aaede8480a8b0ca3bc431cc9e448ed6e2bf023e8c",
+    "runs\\qwen-new-paired\\leveldb-probe-async\\trace.jsonl": "7b8faef36660a7d44f2f9211d5cfac60f978330fb98834b6871703e2624ad6ea",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-linux-sync-minimal\\populate.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-linux-sync-minimal\\populate.stdout.jsonl": "b1260c2e025a054b8bee15d4c7e68de597376cbd52186748e90c9e34198ebaa5",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-linux-sync-minimal\\results.jsonl": "5d65b748898e834503faa0e35168db1f3161806cdf15a94e14c13f97791c6abe",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-linux-sync-minimal\\summary.json": "2c5a4ea74564d3dd2ae312be3361da98a317cfebac7653779b4e8a4dd8690e15",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-linux-sync-minimal\\trace.jsonl": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-linux-sync-minimal\\verification.json": "ac0ee528321700dc01b0ee61e5d9c1ef1427567438c27f77632b36d9de51d6f6",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-unconstrained\\populate.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-unconstrained\\populate.stdout.jsonl": "b1260c2e025a054b8bee15d4c7e68de597376cbd52186748e90c9e34198ebaa5",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-unconstrained\\results.jsonl": "33b65895078c69c93fa456652a26316502219cee828798912673dc98f36bca33",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-unconstrained\\summary.json": "fd3eadcea88a06bfb0d7ee9aea71649e9645a972ba70309a5be4dc032f7c76fa",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-unconstrained\\trace.jsonl": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+    "runs\\qwen-new-paired\\leveldb-probe-sync-unconstrained\\verification.json": "8245e873f2184de8f172da2fb97903c83cac4d003ce8f71aa056473082329351",
+    "runs\\qwen-new-paired\\leveldb-probe-sync\\populate.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs\\qwen-new-paired\\leveldb-probe-sync\\populate.stdout.jsonl": "ce7ddc3c1550eec739a8486fcabac11ddabc399d2f3a48af44d7b64055704e2a",
+    "runs\\qwen-new-paired\\leveldb-probe-sync\\trace.jsonl": "9bf6c454ccfdb0bbb3e65a254fd0c5b0e13293e1e433fdc7d6efc066eeb46273",
+    "runs\\qwen-new-paired\\paired-summary.json": "f0539b8c39e603f33e6fb0037c89eb27ad5e0dc24184fa46fc2d6ee426830557"
+  },
+  "schema": "crosslayer-evidence-provenance-v1"
+}

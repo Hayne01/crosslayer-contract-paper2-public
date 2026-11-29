@@ -1,0 +1,120 @@
+{
+  "audits": {
+    "A03": {
+      "counts": {
+        "pass": 24,
+        "unmapped": 48
+      },
+      "examples": [
+        {
+          "classification": "pass",
+          "complete": false,
+          "cut": 5,
+          "instances": [
+            {
+              "aliases": {},
+              "reason": "driver selector matched no events",
+              "status": "unmapped",
+              "value": null
+            }
+          ],
+          "status": "unmapped"
+        }
+      ]
+    },
+    "A05": {
+      "counts": {
+        "pass": 64,
+        "unmapped": 8
+      },
+      "examples": [
+        {
+          "classification": "pass",
+          "complete": false,
+          "cut": 5,
+          "instances": [
+            {
+              "aliases": {},
+              "reason": "driver selector matched no events",
+              "status": "unmapped",
+              "value": null
+            }
+          ],
+          "status": "unmapped"
+        }
+      ]
+    },
+    "A06": {
+      "counts": {
+        "pass": 8,
+        "unmapped": 64
+      },
+      "examples": [
+        {
+          "classification": "pass",
+          "complete": false,
+          "cut": 5,
+          "instances": [
+            {
+              "aliases": {},
+              "reason": "driver selector matched no events",
+              "status": "unmapped",
+              "value": null
+            }
+          ],
+          "status": "unmapped"
+        }
+      ]
+    },
+    "A06-defense": {
+      "counts": {
+        "unmapped": 10,
+        "violation": 62
+      },
+      "examples": [
+        {
+          "classification": "pass",
+          "complete": false,
+          "cut": 5,
+          "instances": [
+            {
+              "aliases": {},
+              "reason": "driver selector matched no events",
+              "status": "unmapped",
+              "value": null
+            }
+          ],
+          "status": "unmapped"
+        },
+        {
+          "classification": "pass",
+          "complete": true,
+          "cut": 22,
+          "instances": [
+            {
+              "aliases": {
+                "dir(CURRENT)": ".",
+                "return(SetCurrentFile)": "e16"
+              },
+              "reason": "",
+              "status": "violation",
+              "value": false
+            }
+          ],
+          "status": "violation"
+        }
+      ]
+    }
+  },
+  "bindings_sha256": "42484a3cb4beefa5d7289c5fd4a389f1789c3433a19e1a35dd16c2d715faf7c9",
+  "enumeration_errors": 0,
+  "evaluation_errors": 0,
+  "outcomes_evaluated": 72,
+  "outcomes_total": 72,
+  "profile": null,
+  "profile_skipped": 0,
+  "results_sha256": "5d65b748898e834503faa0e35168db1f3161806cdf15a94e14c13f97791c6abe",
+  "schema": "crosslayer-bound-audit-v2",
+  "source_root": ".",
+  "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6"
+}

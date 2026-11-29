@@ -1,0 +1,262 @@
+{
+  "interpretation": "Both profiles are freshly enumerated and evaluated from the same trace and cut set. The Linux profile applies necessary synchronization closure before enumeration; counts do not establish physical reachability.",
+  "modes": {
+    "async": {
+      "crash_cuts": [
+        5,
+        7,
+        9,
+        12,
+        13,
+        15,
+        22,
+        23,
+        25,
+        27,
+        29,
+        30,
+        32,
+        33,
+        34,
+        36,
+        38
+      ],
+      "equal_trace": true,
+      "fresh_population": true,
+      "linux_sync_minimal": {
+        "counts": {
+          "pass": 92,
+          "unrequired_recovery_error": 30
+        },
+        "profile": {
+          "claim": "necessary closure; not sufficient for reachability",
+          "description": "Necessary Linux operation-level closure only: a successful file fsync/fdatasync persists prior writes and truncations of that file; directory-entry durability is required only after a successful fsync/fdatasync of each affected parent directory. A cross-directory rename requires both parents. The profile is not a portable POSIX directory guarantee, does not assert that unsynced operations are lost, and is not sufficient to establish physical reachability.",
+          "digest": "58a43b2210d8830086b5b211cceb33f9d8d17ffa9aabceeaf6afa7ca2df53b39",
+          "directory_sync_closure": true,
+          "file_sync_closure": true,
+          "name": "linux-sync-minimal",
+          "references": [
+            "Linux fsync(2)",
+            "Linux fdatasync(2)",
+            "Linux open(2) directory descriptors"
+          ],
+          "scope": "linux-documented-minimum",
+          "version": "2"
+        },
+        "results_sha256": "88b7ab31761727f01f3a595df92789b6cad237ec3cdca4d460f9a8141267c83d",
+        "verification": {
+          "counts": {
+            "pass": 92,
+            "unrequired_recovery_error": 30
+          },
+          "crash_cuts_omitted": 0,
+          "crash_cuts_selected": 17,
+          "crash_cuts_total": 17,
+          "enumeration_errors": 0,
+          "errors": [],
+          "evaluation_errors": 0,
+          "outcomes_attempted": 92,
+          "outcomes_checked": 92,
+          "outcomes_evaluated": 92,
+          "results_sha256": "88b7ab31761727f01f3a595df92789b6cad237ec3cdca4d460f9a8141267c83d",
+          "run": "/home/runner/work/crosslayer-contract-paper2-public/crosslayer-contract-paper2-public/runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal",
+          "schema": "crosslayer-deterministic-revalidation-v3",
+          "status": "pass",
+          "trace_sha256": "286faa8b02cd4e90d2094f63158b55016ebf835e1907c579752499bde8386538",
+          "verification_scope": "trusted invocation parameters + worker transcript rerun + shared-core deterministic recomputation",
+          "worker_replays": 184
+        },
+        "verification_sha256": "02c9bed2ae075c6840801009b304792b7616a228b7810ba1443484bcf63f50ed"
+      },
+      "trace_sha256": "286faa8b02cd4e90d2094f63158b55016ebf835e1907c579752499bde8386538",
+      "unconstrained": {
+        "counts": {
+          "pass": 4230,
+          "unrequired_recovery_error": 3823
+        },
+        "profile": {
+          "claim": "over-approximation; physical reachability unproven",
+          "description": "No necessary persistence closure is imposed; retained as a simulator over-approximation.",
+          "digest": "15835fcb2fe5ff7a229554b2647d3257d3caf5f888cd1e511ab607a515196f31",
+          "directory_sync_closure": false,
+          "file_sync_closure": false,
+          "name": "unconstrained",
+          "references": [],
+          "scope": "simulator",
+          "version": "1"
+        },
+        "results_sha256": "c16cb3240de2061334b802a73c8a34f7f55d729aff401e71911b01dfcc76bfc3",
+        "verification": {
+          "counts": {
+            "pass": 4230,
+            "unrequired_recovery_error": 3823
+          },
+          "crash_cuts_omitted": 0,
+          "crash_cuts_selected": 17,
+          "crash_cuts_total": 17,
+          "enumeration_errors": 0,
+          "errors": [],
+          "evaluation_errors": 0,
+          "outcomes_attempted": 4230,
+          "outcomes_checked": 4230,
+          "outcomes_evaluated": 4230,
+          "results_sha256": "c16cb3240de2061334b802a73c8a34f7f55d729aff401e71911b01dfcc76bfc3",
+          "run": "/home/runner/work/crosslayer-contract-paper2-public/crosslayer-contract-paper2-public/runs/qwen-new-paired/leveldb-probe-async-unconstrained",
+          "schema": "crosslayer-deterministic-revalidation-v3",
+          "status": "pass",
+          "trace_sha256": "286faa8b02cd4e90d2094f63158b55016ebf835e1907c579752499bde8386538",
+          "verification_scope": "trusted invocation parameters + worker transcript rerun + shared-core deterministic recomputation",
+          "worker_replays": 8460
+        },
+        "verification_sha256": "84181fad6a8203ef3f4a72ed30ee5386c9fd190ea653415655ba3cf5f2086f4f"
+      }
+    },
+    "sync": {
+      "crash_cuts": [
+        5,
+        7,
+        9,
+        12,
+        13,
+        15,
+        22,
+        23,
+        25,
+        27,
+        29,
+        30,
+        32,
+        33,
+        34,
+        35,
+        37,
+        38,
+        40,
+        41
+      ],
+      "equal_trace": true,
+      "fresh_population": true,
+      "linux_sync_minimal": {
+        "counts": {
+          "pass": 66,
+          "true_violation": 6,
+          "unrequired_recovery_error": 19
+        },
+        "profile": {
+          "claim": "necessary closure; not sufficient for reachability",
+          "description": "Necessary Linux operation-level closure only: a successful file fsync/fdatasync persists prior writes and truncations of that file; directory-entry durability is required only after a successful fsync/fdatasync of each affected parent directory. A cross-directory rename requires both parents. The profile is not a portable POSIX directory guarantee, does not assert that unsynced operations are lost, and is not sufficient to establish physical reachability.",
+          "digest": "58a43b2210d8830086b5b211cceb33f9d8d17ffa9aabceeaf6afa7ca2df53b39",
+          "directory_sync_closure": true,
+          "file_sync_closure": true,
+          "name": "linux-sync-minimal",
+          "references": [
+            "Linux fsync(2)",
+            "Linux fdatasync(2)",
+            "Linux open(2) directory descriptors"
+          ],
+          "scope": "linux-documented-minimum",
+          "version": "2"
+        },
+        "results_sha256": "5d65b748898e834503faa0e35168db1f3161806cdf15a94e14c13f97791c6abe",
+        "verification": {
+          "counts": {
+            "pass": 66,
+            "true_violation": 6,
+            "unrequired_recovery_error": 19
+          },
+          "crash_cuts_omitted": 0,
+          "crash_cuts_selected": 20,
+          "crash_cuts_total": 20,
+          "enumeration_errors": 0,
+          "errors": [],
+          "evaluation_errors": 0,
+          "outcomes_attempted": 72,
+          "outcomes_checked": 72,
+          "outcomes_evaluated": 72,
+          "results_sha256": "5d65b748898e834503faa0e35168db1f3161806cdf15a94e14c13f97791c6abe",
+          "run": "/home/runner/work/crosslayer-contract-paper2-public/crosslayer-contract-paper2-public/runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal",
+          "schema": "crosslayer-deterministic-revalidation-v3",
+          "status": "pass",
+          "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+          "verification_scope": "trusted invocation parameters + worker transcript rerun + shared-core deterministic recomputation",
+          "worker_replays": 144
+        },
+        "verification_sha256": "ac0ee528321700dc01b0ee61e5d9c1ef1427567438c27f77632b36d9de51d6f6"
+      },
+      "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+      "unconstrained": {
+        "counts": {
+          "pass": 1862,
+          "true_violation": 5952,
+          "unrequired_recovery_error": 1503
+        },
+        "profile": {
+          "claim": "over-approximation; physical reachability unproven",
+          "description": "No necessary persistence closure is imposed; retained as a simulator over-approximation.",
+          "digest": "15835fcb2fe5ff7a229554b2647d3257d3caf5f888cd1e511ab607a515196f31",
+          "directory_sync_closure": false,
+          "file_sync_closure": false,
+          "name": "unconstrained",
+          "references": [],
+          "scope": "simulator",
+          "version": "1"
+        },
+        "results_sha256": "33b65895078c69c93fa456652a26316502219cee828798912673dc98f36bca33",
+        "verification": {
+          "counts": {
+            "pass": 1862,
+            "true_violation": 5952,
+            "unrequired_recovery_error": 1503
+          },
+          "crash_cuts_omitted": 0,
+          "crash_cuts_selected": 20,
+          "crash_cuts_total": 20,
+          "enumeration_errors": 0,
+          "errors": [],
+          "evaluation_errors": 0,
+          "outcomes_attempted": 7814,
+          "outcomes_checked": 7814,
+          "outcomes_evaluated": 7814,
+          "results_sha256": "33b65895078c69c93fa456652a26316502219cee828798912673dc98f36bca33",
+          "run": "/home/runner/work/crosslayer-contract-paper2-public/crosslayer-contract-paper2-public/runs/qwen-new-paired/leveldb-probe-sync-unconstrained",
+          "schema": "crosslayer-deterministic-revalidation-v3",
+          "status": "pass",
+          "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+          "verification_scope": "trusted invocation parameters + worker transcript rerun + shared-core deterministic recomputation",
+          "worker_replays": 15628
+        },
+        "verification_sha256": "8245e873f2184de8f172da2fb97903c83cac4d003ce8f71aa056473082329351"
+      }
+    }
+  },
+  "paired_summary_sha256": "f0539b8c39e603f33e6fb0037c89eb27ad5e0dc24184fa46fc2d6ee426830557",
+  "profiles": {
+    "linux_sync_minimal": {
+      "claim": "necessary closure; not sufficient for reachability",
+      "description": "Necessary Linux operation-level closure only: a successful file fsync/fdatasync persists prior writes and truncations of that file; directory-entry durability is required only after a successful fsync/fdatasync of each affected parent directory. A cross-directory rename requires both parents. The profile is not a portable POSIX directory guarantee, does not assert that unsynced operations are lost, and is not sufficient to establish physical reachability.",
+      "digest": "58a43b2210d8830086b5b211cceb33f9d8d17ffa9aabceeaf6afa7ca2df53b39",
+      "directory_sync_closure": true,
+      "file_sync_closure": true,
+      "name": "linux-sync-minimal",
+      "references": [
+        "Linux fsync(2)",
+        "Linux fdatasync(2)",
+        "Linux open(2) directory descriptors"
+      ],
+      "scope": "linux-documented-minimum",
+      "version": "2"
+    },
+    "unconstrained": {
+      "claim": "over-approximation; physical reachability unproven",
+      "description": "No necessary persistence closure is imposed; retained as a simulator over-approximation.",
+      "digest": "15835fcb2fe5ff7a229554b2647d3257d3caf5f888cd1e511ab607a515196f31",
+      "directory_sync_closure": false,
+      "file_sync_closure": false,
+      "name": "unconstrained",
+      "references": [],
+      "scope": "simulator",
+      "version": "1"
+    }
+  },
+  "schema": "crosslayer-fresh-profile-ablation-v4"
+}

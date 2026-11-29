@@ -111,6 +111,21 @@ Public mirror commit `2447e3dfd14914aeb99402715a3eefe81a9f3622`, Actions run `46
 
 These archived rows predate the diagnostic whitelist, unconditional second restart, namespace hashes, and fresh paired ablation. They are retained only as historical provenance and are not accepted by the current figure generator. In particular, the old practice of re-evaluating archived vectors under `posix-sync-minimal` has been removed: the current method enumerates each profile afresh from the same trace before evaluation. Historical model outcomes have unproven reachability and are not T1 defect claims or pass rates.
 
+## Fresh paired model evidence (2026-11-29)
+
+Public mirror commit `3093d8ad430c48dc7476bca00fa455dfab8bd146`, Actions run [`46263065188`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46263065188), LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
+
+| Mode / profile | Trace events | Cuts | Outcomes | Policy pass | True violation | Expected open error | Legal recovered state |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| async / unconstrained | 42 | 17 | 4,230 | 4,230 | 0 | 3,823 | 407 |
+| async / Linux closure | 42 | 17 | 92 | 92 | 0 | 30 | 62 |
+| sync / unconstrained | 45 | 20 | 7,814 | 1,862 | 5,952 | 1,503 | 359 |
+| sync / Linux closure | 45 | 20 | 72 | 66 | 6 | 19 | 47 |
+
+All 37 selected cuts were covered with zero omissions, enumeration errors, evaluation errors, or oracle-policy mismatches. The four deterministic-revalidation receipts authenticate 24,416 worker reruns. Artifact `15311098096` contains 70,912,864 bytes and has digest `sha256:707b411d4cb5c1e93ba8a354567235957b1f60b1ab48aeb9f7bb21151be160ad`. [`paper/main.pdf`](paper/main.pdf) is the 11-page manuscript; [`paper/figures/qwen-new-evidence-provenance.json`](paper/figures/qwen-new-evidence-provenance.json) records raw-file and figure hashes.
+
+The six constrained synchronous violations preserve `e15`, lose `e32`, and persist `e33`, leaving `CURRENT` pointed at a deleted MANIFEST. They are model outcomes with unproven physical reachability. The physical repair pilot below removes `CURRENT` explicitly and is a different namespace state; it must not be presented as reproduction of these six images.
+
 ## Physical VM evidence (2026-11-29)
 
 Public mirror commit `d6ade286da57bc461cd8687a2f888300decf98c5`, Actions run [`46238127559`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46238127559), LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="519.66pt" height="196.92pt" viewBox="0 0 519.66 196.92" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 196.92 
+L 519.66 196.92 
+L 519.66 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 11.00043 191.35665 
+L 506.07567 191.35665 
+Q 508.65957 191.35665 508.65957 188.93115 
+L 508.65957 166.61655 
+Q 508.65957 164.19105 506.07567 164.19105 
+L 11.00043 164.19105 
+Q 8.41653 164.19105 8.41653 166.61655 
+L 8.41653 188.93115 
+Q 8.41653 191.35665 11.00043 191.35665 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #f3f6f8; stroke: #cbd5dc; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 12.03399 152.54865 
+L 125.20881 152.54865 
+Q 128.82627 152.54865 128.82627 149.15295 
+L 128.82627 30.78855 
+Q 128.82627 27.39285 125.20881 27.39285 
+L 12.03399 27.39285 
+Q 8.41653 27.39285 8.41653 30.78855 
+L 8.41653 149.15295 
+Q 8.41653 152.54865 12.03399 152.54865 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #ffffff; stroke: #147d7e; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 138.64509 152.54865 
+L 251.81991 152.54865 
+Q 255.43737 152.54865 255.43737 149.15295 
+L 255.43737 30.78855 
+Q 255.43737 27.39285 251.81991 27.39285 
+L 138.64509 27.39285 
+Q 135.02763 27.39285 135.02763 30.78855 
+L 135.02763 149.15295 
+Q 135.02763 152.54865 138.64509 152.54865 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #ffffff; stroke: #17324d; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 265.25619 152.54865 
+L 378.43101 152.54865 
+Q 382.04847 152.54865 382.04847 149.15295 
+L 382.04847 30.78855 
+Q 382.04847 27.39285 378.43101 27.39285 
+L 265.25619 27.39285 
+Q 261.63873 27.39285 261.63873 30.78855 
+L 261.63873 149.15295 
+Q 261.63873 152.54865 265.25619 152.54865 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #ffffff; stroke: #147d7e; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 391.86729 152.54865 
+L 505.04211 152.54865 
+Q 508.65957 152.54865 508.65957 149.15295 
+L 508.65957 30.78855 
+Q 508.65957 27.39285 505.04211 27.39285 
+L 391.86729 27.39285 
+Q 388.24983 27.39285 388.24983 30.78855 
+L 388.24983 149.15295 
+Q 388.24983 152.54865 391.86729 152.54865 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #ffffff; stroke: #c25a28; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17324d" x="17.97696" y="179.903928" transform="rotate(-0 17.97696 179.903928)">DECLARED WORLD MODEL</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #657786" x="151.3062" y="179.869788" transform="rotate(-0 151.3062 179.869788)">flush-commit NBD  |  linux-sync-minimal closure  |  explicit materialization</text>
+   </g>
+   <g id="patch_7">
+    <path d="M 9.96687 48.9798 
+L 127.27593 48.9798 
+L 127.27593 28.84815 
+L 9.96687 28.84815 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #147d7e; stroke: #147d7e; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 136.57797 48.9798 
+L 253.88703 48.9798 
+L 253.88703 28.84815 
+L 136.57797 28.84815 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #17324d; stroke: #17324d; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 263.18907 48.9798 
+L 380.49813 48.9798 
+L 380.49813 28.84815 
+L 263.18907 28.84815 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #147d7e; stroke: #147d7e; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 389.80017 48.9798 
+L 507.10923 48.9798 
+L 507.10923 28.84815 
+L 389.80017 28.84815 
+z
+" clip-path="url(#p64f7eefe56)" style="fill: #c25a28; stroke: #c25a28; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="68.6214" y="41.182544" transform="rotate(-0 68.6214 41.182544)">1  SPECIFY</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="68.6214" y="66.148298" transform="rotate(-0 68.6214 66.148298)">Source-pinned PCL</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="68.6214" y="82.641698" transform="rotate(-0 68.6214 82.641698)">trace-event selectors</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="68.6214" y="99.135098" transform="rotate(-0 68.6214 99.135098)">file + directory rules</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="195.2325" y="41.182544" transform="rotate(-0 195.2325 41.182544)">2  ENUMERATE</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="195.2325" y="66.148298" transform="rotate(-0 195.2325 66.148298)">Durability vectors d</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="195.2325" y="82.641698" transform="rotate(-0 195.2325 82.641698)">bounded prefix images</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="195.2325" y="99.135098" transform="rotate(-0 195.2325 99.135098)">SHA-256 manifests</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="321.8436" y="41.182544" transform="rotate(-0 321.8436 41.182544)">3  CHECK</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="321.8436" y="66.148298" transform="rotate(-0 321.8436 66.148298)">Physical-record replay</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="321.8436" y="82.641698" transform="rotate(-0 321.8436 82.641698)">real LevelDB restart</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="321.8436" y="99.135098" transform="rotate(-0 321.8436 99.135098)">differential recovery check</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 9.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #ffffff" x="448.4547" y="41.182544" transform="rotate(-0 448.4547 41.182544)">4  CLASSIFY</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="448.4547" y="66.148298" transform="rotate(-0 448.4547 66.148298)">pass / mismatch</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="448.4547" y="82.641698" transform="rotate(-0 448.4547 82.641698)">unproven / candidate</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 8.2px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #17324d" x="448.4547" y="99.135098" transform="rotate(-0 448.4547 99.135098)">reachability tier</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p64f7eefe56">
+   <rect x="1.44" y="1.44" width="516.78" height="194.04"/>
+  </clipPath>
+ </defs>
+</svg>
