@@ -1,0 +1,23 @@
+name: powercut-capability-probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Inspect crash-test capabilities
+        run: |
+          id
+          uname -a
+          command -v dmsetup || true
+          command -v losetup || true
+          command -v mkfs.ext4 || true
+          ls -l /dev/mapper/control 2>/dev/null || true
+          sudo dmsetup targets 2>&1 || true
+          sudo losetup -f 2>&1 || true
+          cat /proc/sys/kernel/sysrq 2>/dev/null || true
