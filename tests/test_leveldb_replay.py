@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import base64
+import hashlib
+import json
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 
@@ -9,7 +12,7 @@ import pytest
 
 from crosslayer_contract import leveldb_adapter
 from crosslayer_contract.events import Event, EventType, Trace
-from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL
+from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
 from crosslayer_contract.leveldb_replay import (
     BLOCK_SIZE,
     CRC32C_DELTA,
@@ -72,6 +75,14 @@ def files(wal_data: bytes | None = None) -> dict[str, bytes]:
     if wal_data is not None:
         result["000003.log"] = wal_data
     return result
+
+
+def materialized_image(tmp_path: Path, contents: dict[str, bytes]) -> Path:
+    image = tmp_path / "image"
+    image.mkdir()
+    for name, data in contents.items():
+        (image / name).write_bytes(data)
+    return image
 
 
 def test_crc32c_known_vector() -> None:
@@ -167,21 +178,23 @@ def test_block_trailer_is_skipped() -> None:
 
 
 def test_check_recovery_compares_worker_with_replay(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    image = files(wal(batch(1, [(b"a", b"1")])))
+    expected = files(wal(batch(1, [(b"a", b"1")])))
+    image = materialized_image(tmp_path, expected)
     log = GoldenLog({}, (Mutation(1, b"a", b"1", True, True),))
 
     def fake_run_worker(*args, **kwargs):
         return subprocess.CompletedProcess(args[0], 0, '{"key_hex":"61","value_hex":"31"}\n', "")
 
     monkeypatch.setattr(leveldb_adapter, "run_worker", fake_run_worker)
-    check = leveldb_adapter.check_recovery("worker", tmp_path, log, expected_files=image)
+    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
     assert check.classification == Classification.PASS
     assert check.idempotent
     assert check.replay.state == {b"a": b"1"}
 
 
 def test_check_recovery_rejects_worker_replay_mismatch(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    image = files(wal(batch(1, [(b"a", b"1")])))
+    expected = files(wal(batch(1, [(b"a", b"1")])))
+    image = materialized_image(tmp_path, expected)
     log = GoldenLog({}, (Mutation(1, b"a", b"1", True, True),))
 
     def fake_run_worker(*args, **kwargs):
@@ -189,7 +202,7 @@ def test_check_recovery_rejects_worker_replay_mismatch(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(leveldb_adapter, "run_worker", fake_run_worker)
     with pytest.raises(leveldb_adapter.ReplayMismatch, match="differs"):
-        leveldb_adapter.check_recovery("worker", tmp_path, log, expected_files=image)
+        leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
 
 
 def test_stable_failed_open_is_checked_twice_without_mutation(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
@@ -211,6 +224,45 @@ def test_stable_failed_open_is_checked_twice_without_mutation(monkeypatch: pytes
     assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v1"
     assert check.pre_namespace_sha256 == check.first_namespace_sha256 == check.second_namespace_sha256
     assert check.second_returncode == 1
+
+
+def test_recognized_failed_open_allows_only_runtime_artifact_churn(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    image = tmp_path / "image"
+    image.mkdir()
+    expected = {"MANIFEST-000001": manifest()}
+    (image / "MANIFEST-000001").write_bytes(expected["MANIFEST-000001"])
+    log = GoldenLog({}, (Mutation(1, b"a", b"1", True, False),))
+    calls = 0
+
+    def fail(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        (image / "LOCK").write_bytes(b"")
+        with (image / "LOG").open("ab") as handle:
+            handle.write(str(calls).encode())
+        return subprocess.CompletedProcess(args[0], 1, "", "CURRENT does not exist")
+
+    monkeypatch.setattr(leveldb_adapter, "run_worker", fail)
+    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
+    assert check.classification == Classification.PASS
+    assert check.idempotent
+    assert check.pre_namespace_sha256 != check.first_namespace_sha256 != check.second_namespace_sha256
+    assert check.recovery_stability_policy_version == "leveldb-recovery-stability-v2"
+
+
+def test_failed_open_cannot_mutate_protected_files(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    expected = {"MANIFEST-000001": manifest()}
+    image = materialized_image(tmp_path, expected)
+    log = GoldenLog({}, (Mutation(1, b"a", b"1", True, False),))
+
+    def fail(*args, **kwargs):
+        (image / "MANIFEST-000001").write_bytes(b"changed")
+        return subprocess.CompletedProcess(args[0], 1, "", "CURRENT does not exist")
+
+    monkeypatch.setattr(leveldb_adapter, "run_worker", fail)
+    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
+    assert check.classification == Classification.ORACLE_POLICY_MISMATCH
+    assert not check.idempotent
 
 
 def test_failed_open_that_mutates_on_second_restart_is_not_idempotent(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
@@ -249,28 +301,62 @@ def test_unknown_failed_open_diagnostic_is_not_an_automatic_pass(monkeypatch: py
     assert not check.idempotent
 
 
-def test_first_restart_may_repair_if_second_restart_is_stable(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    image = tmp_path / "image"
-    image.mkdir()
+def test_successful_recovery_may_rotate_metadata_if_logical_state_is_stable(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    expected = files(wal(batch(1, [(b"a", b"1")])))
+    image = materialized_image(tmp_path, expected)
     log = GoldenLog({}, (Mutation(1, b"a", b"1", True, True),))
     calls = 0
 
     def scan(*args, **kwargs):
         nonlocal calls
         calls += 1
-        if calls == 1:
-            (image / "repair-marker").write_bytes(b"repaired")
+        manifest_name = f"MANIFEST-{calls + 3:06d}"
+        (image / manifest_name).write_bytes(manifest())
+        (image / "CURRENT").write_bytes((manifest_name + "\n").encode("utf-8"))
         return subprocess.CompletedProcess(args[0], 0, '{"key_hex":"61","value_hex":"31"}\n', "")
 
     monkeypatch.setattr(leveldb_adapter, "run_worker", scan)
-    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=files(wal(batch(1, [(b"a", b"1")]))))
+    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
     assert check.classification == Classification.PASS
     assert check.idempotent
     assert check.pre_namespace_sha256 != check.first_namespace_sha256
-    assert check.first_namespace_sha256 == check.second_namespace_sha256
+    assert check.first_namespace_sha256 != check.second_namespace_sha256
+
+
+def test_successful_recovery_allows_engine_sst_flush_with_stable_logical_state(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    expected = files(wal(batch(1, [(b"a", b"1")])))
+    image = materialized_image(tmp_path, expected)
+    log = GoldenLog({}, (Mutation(1, b"a", b"1", True, True),))
+
+    def scan(*args, **kwargs):
+        (image / "000005.ldb").write_bytes(b"engine-produced table")
+        return subprocess.CompletedProcess(args[0], 0, '{"key_hex":"61","value_hex":"31"}\n', "")
+
+    monkeypatch.setattr(leveldb_adapter, "run_worker", scan)
+    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
+    assert check.classification == Classification.PASS
+    assert check.idempotent
+    assert (image / "000005.ldb").is_file()
+
+
+def test_successful_recovery_rejects_unexpected_paths(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    expected = files(wal(batch(1, [(b"a", b"1")])))
+    image = materialized_image(tmp_path, expected)
+    log = GoldenLog({}, (Mutation(1, b"a", b"1", True, True),))
+
+    def scan(*args, **kwargs):
+        (image / "repair-marker").write_bytes(b"unexpected")
+        return subprocess.CompletedProcess(args[0], 0, '{"key_hex":"61","value_hex":"31"}\n', "")
+
+    monkeypatch.setattr(leveldb_adapter, "run_worker", scan)
+    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
+    assert check.classification == Classification.ORACLE_POLICY_MISMATCH
+    assert not check.idempotent
 
 
 def test_second_restart_state_change_blocks_pass(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    expected = files(wal(batch(1, [(b"a", b"1")])))
+    image = materialized_image(tmp_path, expected)
     log = GoldenLog({}, (Mutation(1, b"a", b"1", True, True),))
     outputs = iter(('{"key_hex":"61","value_hex":"31"}\n', '{"key_hex":"61","value_hex":"32"}\n'))
 
@@ -278,7 +364,7 @@ def test_second_restart_state_change_blocks_pass(monkeypatch: pytest.MonkeyPatch
         return subprocess.CompletedProcess(args[0], 0, next(outputs), "")
 
     monkeypatch.setattr(leveldb_adapter, "run_worker", scan)
-    check = leveldb_adapter.check_recovery("worker", tmp_path, log, expected_files=files(wal(batch(1, [(b"a", b"1")]))))
+    check = leveldb_adapter.check_recovery("worker", image, log, expected_files=expected)
     assert check.classification == Classification.ORACLE_POLICY_MISMATCH
     assert not check.idempotent
 
@@ -331,9 +417,11 @@ def test_independent_verifier_recomputes_exhaustive_results(monkeypatch: pytest.
         )
     )
 
-    def fake_check(worker, image, log, *, expected_files, preload, timeout):
+    def fake_check(worker, image, log, *, expected_files, preload, timeout, first_snapshot=None):
         replay = replay_leveldb_files(expected_files)
         digest = leveldb_adapter.namespace_digest(image)
+        if first_snapshot is not None:
+            shutil.copytree(image, first_snapshot, dirs_exist_ok=True)
         failed = replay.error is not None
         return leveldb_adapter.RecoveryCheck(
             Classification.PASS,
@@ -373,9 +461,62 @@ def test_independent_verifier_recomputes_exhaustive_results(monkeypatch: pytest.
     assert verification["outcomes_checked"] > 0
 
     results = output / "results.jsonl"
-    first = results.read_text(encoding="utf-8").splitlines()[0]
+    original_results = results.read_text(encoding="utf-8")
+    first = original_results.splitlines()[0]
     with results.open("a", encoding="utf-8") as handle:
         handle.write(first + "\n")
     tampered = qwen_new_verify_results.verify_run(output)
     assert tampered["status"] == "fail"
     assert any("duplicate durability vector" in error for error in tampered["errors"])
+
+    results.write_text(original_results, encoding="utf-8")
+    summary_path = output / "summary.json"
+    original_summary = summary_path.read_text(encoding="utf-8")
+    summary = json.loads(original_summary)
+    summary["crash_cuts"] = summary["crash_cuts"][1:]
+    summary_path.write_text(json.dumps(summary), encoding="utf-8")
+    tampered = qwen_new_verify_results.verify_run(output)
+    assert any("deterministic selection" in error for error in tampered["errors"])
+    summary_path.write_text(original_summary, encoding="utf-8")
+
+    rows = [json.loads(line) for line in original_results.splitlines()]
+    rows[0]["diagnostic_code"] = "missing-current-target"
+    results.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    tampered = qwen_new_verify_results.verify_run(output)
+    assert any("diagnostic code mismatch" in error for error in tampered["errors"])
+
+
+def test_independent_verifier_counts_budget_failure_once(tmp_path) -> None:
+    import importlib.util
+
+    verifier_path = Path(__file__).resolve().parents[1] / "scripts" / "qwen-new-verify_results.py"
+    spec = importlib.util.spec_from_file_location("qwen_new_verify_results_budget", verifier_path)
+    assert spec is not None and spec.loader is not None
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+
+    output = tmp_path / "budget-run"
+    (output / "snapshot").mkdir(parents=True)
+    trace = Trace((Event("w1", 1, EventType.WRITE, path="000003.log", data_b64=base64.b64encode(b"x").decode()),))
+    trace.to_jsonl(output / "trace.jsonl")
+    (output / "populate.stdout.jsonl").write_text("", encoding="utf-8")
+    message = "crash outcome space too large at cut 1: exceeds 1"
+    (output / "results.jsonl").write_text(json.dumps({"cut": 1, "evaluation_error": message}) + "\n", encoding="utf-8")
+    summary = {
+        "profile": UNCONSTRAINED.to_dict(),
+        "synchronous": False,
+        "trace_sha256": hashlib.sha256((output / "trace.jsonl").read_bytes()).hexdigest(),
+        "trace_events": 1,
+        "crash_cuts": [1],
+        "max_cuts": 32,
+        "max_outcomes": 1,
+        "crash_cuts_total": 1,
+        "crash_cuts_selected": 1,
+        "crash_cuts_omitted": 0,
+        "counts": {"enumeration_error": 1},
+    }
+    (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+
+    verification = verifier.verify_run(output)
+    assert verification["status"] == "pass", verification["errors"]
+    assert verification["counts"] == {"enumeration_error": 1}

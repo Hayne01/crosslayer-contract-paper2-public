@@ -40,7 +40,7 @@ def test_synced_writes_persist_and_unsynced_writes_use_prefix(tmp_path) -> None:
     assert manifest.files["data.log"]
 
 
-def test_failed_sync_does_not_persist_pending_write(tmp_path) -> None:
+def test_zero_prefix_keeps_file_established_by_successful_write(tmp_path) -> None:
     snapshot = tmp_path / "snapshot"
     snapshot.mkdir()
     trace = Trace(
@@ -51,7 +51,27 @@ def test_failed_sync_does_not_persist_pending_write(tmp_path) -> None:
     )
     output = tmp_path / "crash"
     materialize_crash_image(snapshot, trace, DurabilityVector(write_prefixes={"w1": 0}), output)
-    assert not (output / "data.log").exists()
+    assert (output / "data.log").read_bytes() == b""
+
+
+def test_zero_prefix_file_can_be_renamed_when_namespace_persists(tmp_path) -> None:
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    trace = Trace(
+        (
+            write("w1", 1, b"CURRENT", path="000001.dbtmp"),
+            Event("r1", 2, EventType.RENAME, path="000001.dbtmp", metadata={"new_path": "CURRENT"}),
+        )
+    )
+    output = tmp_path / "crash"
+    materialize_crash_image(
+        snapshot,
+        trace,
+        DurabilityVector(write_prefixes={"w1": 0}, namespace_outcomes={"r1": True}),
+        output,
+    )
+    assert (output / "CURRENT").read_bytes() == b""
+    assert not (output / "000001.dbtmp").exists()
 
 
 def test_pwrite_and_truncate_outcomes(tmp_path) -> None:

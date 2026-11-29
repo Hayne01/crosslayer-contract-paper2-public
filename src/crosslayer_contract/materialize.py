@@ -66,11 +66,12 @@ def synced_write_ids(trace: Trace) -> set[str]:
 
 
 def _apply_write(files: dict[str, bytearray], event: Event, persisted: int) -> int:
-    if persisted == 0:
-        return 0
     if not event.path:
         raise ValueError(f"write {event.event_id} has no path")
+    # A successful write establishes the file even when none of its data persists.
     target = files.setdefault(event.path, bytearray())
+    if persisted == 0:
+        return 0
     offset = event.offset if event.offset is not None else len(target)
     if offset > len(target):
         target.extend(b"\x00" * (offset - len(target)))

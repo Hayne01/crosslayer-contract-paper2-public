@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import shutil
 from typing import Mapping, Sequence
 
 from crosslayer_contract.enumerate import crash_cuts, enumerate_outcomes
@@ -82,9 +83,23 @@ def evaluate_trace(
                     manifest = materialize_crash_image(snapshot, prefix, outcome.durability, image, honor_syncs=honor_syncs)
                     record["manifest"] = manifest.to_dict()
                     expected_files, _ = render_crash_files(snapshot, prefix, outcome.durability, honor_syncs=honor_syncs)
-                    check = check_recovery(worker, image, log, expected_files=expected_files, preload=preload, timeout=timeout)
+                    recovery_name = f"cut-{cut:06d}-outcome-{outcome.index:06d}"
+                    recovery_image = output / "recovery-images" / recovery_name
+                    first_recovery_image = output / "first-recovery-images" / recovery_name
+                    shutil.copytree(image, recovery_image)
+                    check = check_recovery(
+                        worker,
+                        recovery_image,
+                        log,
+                        expected_files=expected_files,
+                        preload=preload,
+                        timeout=timeout,
+                        first_snapshot=first_recovery_image,
+                    )
                     record.update(
                         {
+                            "recovery_image": recovery_image.relative_to(output).as_posix(),
+                            "first_recovery_image": first_recovery_image.relative_to(output).as_posix(),
                             "classification": check.classification.value,
                             "reasons": list(check.result.reasons),
                             "legal_set_size": check.result.legal_set_size,
@@ -96,6 +111,7 @@ def evaluate_trace(
                             "first_returncode": check.first_returncode,
                             "diagnostic_code": check.diagnostic_code,
                             "diagnostic_policy_version": check.diagnostic_policy_version,
+                            "recovery_stability_policy_version": check.recovery_stability_policy_version,
                             "pre_namespace_sha256": check.pre_namespace_sha256,
                             "first_namespace_sha256": check.first_namespace_sha256,
                             "second_namespace_sha256": check.second_namespace_sha256,

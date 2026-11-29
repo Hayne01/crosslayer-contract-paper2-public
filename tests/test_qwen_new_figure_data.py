@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -50,10 +51,16 @@ def test_current_namespace_events_are_derived_from_trace(tmp_path: Path) -> None
 def _write_paired_fixture(root: Path) -> None:
     pairs = {}
     for mode in ("async", "sync"):
+        population = root / f"leveldb-probe-{mode}"
+        population.mkdir()
+        (population / "trace.jsonl").write_text("{}\n", encoding="utf-8")
+        (population / "populate.stdout.jsonl").write_text("{}\n", encoding="utf-8")
         runs = {}
         for profile in ("unconstrained", "linux-sync-minimal"):
             directory = root / f"leveldb-probe-{mode}-{profile}"
             directory.mkdir()
+            (directory / "trace.jsonl").write_bytes((population / "trace.jsonl").read_bytes())
+            (directory / "populate.stdout.jsonl").write_bytes((population / "populate.stdout.jsonl").read_bytes())
             results = directory / "results.jsonl"
             results.write_text("{}\n", encoding="utf-8")
             digest = hashlib.sha256(results.read_bytes()).hexdigest()
@@ -79,18 +86,26 @@ def _write_paired_fixture(root: Path) -> None:
     )
 
 
-def test_paired_loader_rejects_legacy_and_post_verification_tampering(tmp_path: Path) -> None:
+def test_paired_loader_rejects_legacy_and_post_verification_tampering(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_verify(directory: Path) -> dict[str, object]:
+        return {
+            "status": "pass",
+            "errors": [],
+            "results_sha256": hashlib.sha256((directory / "results.jsonl").read_bytes()).hexdigest(),
+        }
+
+    monkeypatch.setattr(figures, "_load_verifier", lambda: SimpleNamespace(verify_run=fake_verify))
     with pytest.raises(ValueError, match="fresh paired evidence"):
         figures.load_paired_summary(tmp_path)
     _write_paired_fixture(tmp_path)
     assert figures.load_paired_summary(tmp_path)["schema"] == "crosslayer-fresh-paired-probe-v1"
     results = tmp_path / "leveldb-probe-sync-linux-sync-minimal" / "results.jsonl"
     results.write_text("{}\n{}\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="changed after independent verification"):
+    with pytest.raises(ValueError, match="verification receipt does not match fresh recomputation"):
         figures.load_paired_summary(tmp_path)
 
 
-def test_profile_figure_consumes_fresh_v2_without_post_hoc_filtering(tmp_path: Path) -> None:
+def test_profile_figure_consumes_fresh_v3_without_post_hoc_filtering(tmp_path: Path) -> None:
     modes = {}
     for mode in ("async", "sync"):
         modes[mode] = {
@@ -99,7 +114,7 @@ def test_profile_figure_consumes_fresh_v2_without_post_hoc_filtering(tmp_path: P
             "linux_sync_minimal": {"counts": {"pass": 3, "true_violation": 0}, "results_sha256": f"{mode}-l"},
         }
     profile_path = tmp_path / "profile.json"
-    profile_path.write_text(json.dumps({"schema": "crosslayer-fresh-profile-ablation-v2", "modes": modes}), encoding="utf-8")
+    profile_path.write_text(json.dumps({"schema": "crosslayer-fresh-profile-ablation-v3", "modes": modes}), encoding="utf-8")
     bound_paths = {}
     for key, suffix in (("unconstrained", "u"), ("linux-sync-minimal", "l")):
         data = {

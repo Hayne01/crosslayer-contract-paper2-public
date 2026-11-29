@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from typing import Mapping, Sequence
 
@@ -21,6 +22,11 @@ from .oracle import (
     RecoveryOracle,
     diagnostic_code,
 )
+
+
+RECOVERY_STABILITY_POLICY_VERSION = "leveldb-recovery-stability-v2"
+RUNTIME_ARTIFACTS = frozenset({"LOCK", "LOG", "LOG.old"})
+RECOVERY_PATH_PATTERN = re.compile(r"(?:LOG(?:\.old)?|LOCK|CURRENT|MANIFEST-\d+|\d+\.(?:dbtmp|log|ldb|sst))")
 
 
 @dataclass(frozen=True)
@@ -40,6 +46,7 @@ class RecoveryCheck:
     second_recovery_error: str | None
     first_returncode: int
     second_returncode: int
+    recovery_stability_policy_version: str = RECOVERY_STABILITY_POLICY_VERSION
 
 
 class ReplayMismatch(RuntimeError):
@@ -75,30 +82,46 @@ def run_worker(
     )
 
 
-def namespace_digest(root: Path) -> str:
+def namespace_snapshot(root: Path) -> dict[str, tuple[str, str]]:
     root = root.resolve()
-    digest = hashlib.sha256(b"crosslayer-namespace-v1\0")
-    paths = sorted(root.rglob("*"), key=lambda path: path.relative_to(root).as_posix())
-    for path in paths:
-        relative = path.relative_to(root).as_posix().encode("utf-8")
+    snapshot: dict[str, tuple[str, str]] = {}
+    for path in sorted(root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()):
+        relative = path.relative_to(root).as_posix()
         if path.is_symlink():
-            kind = b"link"
-            payload = os.readlink(path).encode("utf-8", errors="surrogateescape")
+            snapshot[relative] = ("link", os.readlink(path))
         elif path.is_dir():
-            kind = b"directory"
-            payload = b""
+            snapshot[relative] = ("directory", "")
         elif path.is_file():
-            kind = b"file"
-            payload = hashlib.sha256(path.read_bytes()).digest()
+            snapshot[relative] = ("file", hashlib.sha256(path.read_bytes()).hexdigest())
         else:
-            kind = b"other"
-            payload = b""
-        digest.update(len(relative).to_bytes(8, "big"))
-        digest.update(relative)
+            snapshot[relative] = ("other", "")
+    return snapshot
+
+
+def _namespace_digest(snapshot: Mapping[str, tuple[str, str]]) -> str:
+    digest = hashlib.sha256(b"crosslayer-namespace-v1\0")
+    for relative, (kind_name, payload_name) in sorted(snapshot.items()):
+        relative_bytes = relative.encode("utf-8")
+        kind = kind_name.encode("ascii")
+        payload = bytes.fromhex(payload_name) if kind_name == "file" else payload_name.encode("utf-8", errors="surrogateescape")
+        digest.update(len(relative_bytes).to_bytes(8, "big"))
+        digest.update(relative_bytes)
         digest.update(kind)
         digest.update(len(payload).to_bytes(8, "big"))
         digest.update(payload)
     return digest.hexdigest()
+
+
+def namespace_digest(root: Path) -> str:
+    return _namespace_digest(namespace_snapshot(root))
+
+
+def protected_namespace_digest(snapshot: Mapping[str, tuple[str, str]]) -> str:
+    return _namespace_digest({name: entry for name, entry in snapshot.items() if name not in RUNTIME_ARTIFACTS})
+
+
+def unexpected_recovery_paths(snapshot: Mapping[str, tuple[str, str]]) -> list[str]:
+    return sorted(name for name in snapshot if name not in RUNTIME_ARTIFACTS and RECOVERY_PATH_PATTERN.fullmatch(name) is None)
 
 
 def parse_golden_records(output: str) -> list[dict[str, object]]:
@@ -188,6 +211,7 @@ SUPPORTED_SUBSET = {
     "sst": False,
     "ingest": False,
     "wal_mapping": "one complete single-operation WriteBatch per syscall write",
+    "post_recovery_sst": "allowed engine output; stability uses two logical scans, not SST model replay",
 }
 
 
@@ -258,14 +282,22 @@ def check_recovery(
     expected_files: Mapping[str, bytes],
     preload: Path | None = None,
     timeout: float = 60.0,
+    first_snapshot: Path | None = None,
 ) -> RecoveryCheck:
     replay = replay_leveldb_files(expected_files)
     result = _classify_replay(log, replay)
-    pre_namespace = namespace_digest(image)
+    pre_snapshot = namespace_snapshot(image)
+    pre_namespace = _namespace_digest(pre_snapshot)
     first = run_worker(worker, ("scan", str(image)), db=image, preload=preload, timeout=timeout)
-    first_namespace = namespace_digest(image)
+    first_state_snapshot = namespace_snapshot(image)
+    first_namespace = _namespace_digest(first_state_snapshot)
+    if first_snapshot is not None:
+        first_snapshot.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(image, first_snapshot, dirs_exist_ok=True)
+    first_actual = parse_scan(first.stdout) if first.returncode == 0 else {}
     second = run_worker(worker, ("scan", str(image)), db=image, preload=preload, timeout=timeout)
-    second_namespace = namespace_digest(image)
+    second_state_snapshot = namespace_snapshot(image)
+    second_namespace = _namespace_digest(second_state_snapshot)
     first_error = first.stderr.strip() or None
     second_error = second.stderr.strip() or None
     first_code = diagnostic_code(first_error)
@@ -277,9 +309,12 @@ def check_recovery(
         replay_code = diagnostic_code(replay.error)
         idempotent = (
             first_code is not None
+            and second.returncode != 0
             and first_code == second_code
             and first_error == second_error
-            and pre_namespace == first_namespace == second_namespace
+            and protected_namespace_digest(pre_snapshot)
+            == protected_namespace_digest(first_state_snapshot)
+            == protected_namespace_digest(second_state_snapshot)
         )
         if first_code != replay_code:
             result = OracleResult(
@@ -287,7 +322,7 @@ def check_recovery(
                 (f"worker and replay diagnostics disagree: worker={first_code!r}, replay={replay_code!r}",),
                 result.legal_set_size,
             )
-        result = _with_idempotence(result, idempotent, "failed recovery is not a recognized stable no-mutation outcome")
+        result = _with_idempotence(result, idempotent, "failed recovery is not stable under the protected-namespace policy")
         return RecoveryCheck(
             result.classification,
             result,
@@ -308,7 +343,7 @@ def check_recovery(
 
     if replay.error is not None:
         raise ReplayMismatch(f"worker succeeded but replay predicted error: {replay.error}")
-    actual = parse_scan(first.stdout)
+    actual = first_actual
     if actual != replay.state:
         raise ReplayMismatch("worker state differs from LevelDB WAL replay")
     if second.returncode != 0:
@@ -331,8 +366,9 @@ def check_recovery(
             second.returncode,
         )
     second_actual = parse_scan(second.stdout)
-    idempotent = actual == second_actual and first_namespace == second_namespace
-    result = _with_idempotence(result, idempotent, "state or namespace changed on the second recovery restart")
+    unexpected = unexpected_recovery_paths(first_state_snapshot) + unexpected_recovery_paths(second_state_snapshot)
+    idempotent = actual == second_actual and not unexpected
+    result = _with_idempotence(result, idempotent, "second recovery restart did not preserve a stable supported recovery state")
     return RecoveryCheck(
         result.classification,
         result,

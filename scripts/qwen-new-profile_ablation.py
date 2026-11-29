@@ -2,10 +2,21 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 
 from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
+
+
+def _load_verifier():
+    path = Path(__file__).with_name("qwen-new-verify_results.py")
+    spec = importlib.util.spec_from_file_location("qwen_new_verify_results", path)
+    if spec is None or spec.loader is None:
+        raise ValueError("cannot load independent verifier")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _sha256(path: Path) -> str:
@@ -17,6 +28,7 @@ def analyze(run_root: Path) -> dict[str, object]:
     if not paired_path.is_file():
         raise ValueError("fresh paired evidence is required; archived post-hoc filtering is not accepted")
     paired = json.loads(paired_path.read_text(encoding="utf-8"))
+    verifier = _load_verifier()
     modes: dict[str, object] = {}
     for mode in ("async", "sync"):
         pair = paired["pairs"].get(mode)
@@ -29,24 +41,36 @@ def analyze(run_root: Path) -> dict[str, object]:
             raise ValueError(f"{mode}: paired profiles do not share an identical trace")
         if unconstrained["crash_cuts"] != constrained["crash_cuts"]:
             raise ValueError(f"{mode}: paired profiles do not share an identical cut set")
+        verified_runs: dict[str, object] = {}
+        for label, archived in (("unconstrained", unconstrained), ("linux_sync_minimal", constrained)):
+            directory = run_root / str(archived["directory"])
+            verification = verifier.verify_run(directory)
+            if verification["status"] != "pass":
+                raise ValueError(f"{directory.name}: independent verification failed: {verification['errors'][:3]}")
+            if archived["counts"] != verification["counts"]:
+                raise ValueError(f"{directory.name}: paired-summary counts differ from verified result rows")
+            if archived["trace_sha256"] != verification["trace_sha256"] or archived["crash_cuts"] != json.loads((directory / "summary.json").read_text(encoding="utf-8"))["crash_cuts"]:
+                raise ValueError(f"{directory.name}: paired-summary trace or cuts differ from verified run")
+            results = directory / str(archived["results"])
+            verification_path = directory / "verification.json"
+            verification_path.write_text(json.dumps(verification, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            verified_runs[label] = {
+                "profile": archived["profile"],
+                "counts": verification["counts"],
+                "results_sha256": _sha256(results),
+                "verification_sha256": _sha256(verification_path),
+                "verification": verification,
+            }
         modes[mode] = {
             "fresh_population": pair["fresh_population"],
             "equal_trace": pair["equal_trace"],
             "trace_sha256": pair["trace_sha256"],
             "crash_cuts": pair["crash_cuts"],
-            "unconstrained": {
-                "profile": unconstrained["profile"],
-                "counts": unconstrained["counts"],
-                "results_sha256": _sha256(run_root / unconstrained["directory"] / unconstrained["results"]),
-            },
-            "linux_sync_minimal": {
-                "profile": constrained["profile"],
-                "counts": constrained["counts"],
-                "results_sha256": _sha256(run_root / constrained["directory"] / constrained["results"]),
-            },
+            **verified_runs,
         }
     return {
-        "schema": "crosslayer-fresh-profile-ablation-v2",
+        "schema": "crosslayer-fresh-profile-ablation-v3",
+        "paired_summary_sha256": _sha256(paired_path),
         "profiles": {"unconstrained": UNCONSTRAINED.to_dict(), "linux_sync_minimal": LINUX_SYNC_MINIMAL.to_dict()},
         "modes": modes,
         "interpretation": (

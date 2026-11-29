@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 
@@ -116,11 +117,24 @@ def load_rows(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def _load_verifier():
+    path = Path(__file__).with_name("qwen-new-verify_results.py")
+    spec = importlib.util.spec_from_file_location("qwen_new_verify_results", path)
+    if spec is None or spec.loader is None:
+        raise ValueError("cannot load independent verifier")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def verified_paired_run(run_root: Path, run: dict[str, object]) -> Path:
     directory = run_root / str(run["directory"])
-    verification = json.loads((directory / "verification.json").read_text(encoding="utf-8"))
+    archived = json.loads((directory / "verification.json").read_text(encoding="utf-8"))
+    verification = _load_verifier().verify_run(directory)
     if verification.get("status") != "pass" or verification.get("errors"):
         raise ValueError(f"{directory.name}: independent verification did not pass")
+    if archived != verification:
+        raise ValueError(f"{directory.name}: verification receipt does not match fresh recomputation")
     results = directory / str(run["results"])
     if hashlib.sha256(results.read_bytes()).hexdigest() != verification.get("results_sha256"):
         raise ValueError(f"{directory.name}: results changed after independent verification")
@@ -145,8 +159,13 @@ def load_paired_summary(run_root: Path) -> dict[str, object]:
             raise ValueError(f"{mode}: paired trace hashes differ")
         if runs["unconstrained"]["crash_cuts"] != runs["linux-sync-minimal"]["crash_cuts"]:
             raise ValueError(f"{mode}: paired crash-cut sets differ")
+        population = run_root / f"leveldb-probe-{mode}"
         for run in runs.values():
-            verified_paired_run(run_root, run)
+            directory = verified_paired_run(run_root, run)
+            if (directory / "trace.jsonl").read_bytes() != (population / "trace.jsonl").read_bytes():
+                raise ValueError(f"{directory.name}: trace differs from the original fresh population")
+            if (directory / "populate.stdout.jsonl").read_bytes() != (population / "populate.stdout.jsonl").read_bytes():
+                raise ValueError(f"{directory.name}: golden records differ from the original fresh population")
     return paired
 
 
@@ -313,6 +332,8 @@ def outcomes_figure(run_root: Path, output: Path) -> None:
     save_figure(fig, output, "qwen-new-outcomes")
 
     source_files = [run_root / "paired-summary.json"]
+    for mode in directories:
+        source_files.extend((run_root / f"leveldb-probe-{mode}" / "trace.jsonl", run_root / f"leveldb-probe-{mode}" / "populate.stdout.jsonl"))
     for directory in directories.values():
         source_files.extend((directory / "results.jsonl", directory / "trace.jsonl", directory / "verification.json"))
     provenance = {
@@ -472,7 +493,7 @@ def profile_figure(output: Path, profile_path: Path, unconstrained_path: Path, c
     profile_data = json.loads(profile_path.read_text(encoding="utf-8"))
     unconstrained = json.loads(unconstrained_path.read_text(encoding="utf-8"))
     constrained = json.loads(constrained_path.read_text(encoding="utf-8"))
-    if profile_data.get("schema") != "crosslayer-fresh-profile-ablation-v2":
+    if profile_data.get("schema") != "crosslayer-fresh-profile-ablation-v3":
         raise ValueError("invalid fresh profile ablation schema")
     sync_pair = profile_data["modes"]["sync"]
     for label, data in (("unconstrained", unconstrained), ("linux-sync-minimal", constrained)):
