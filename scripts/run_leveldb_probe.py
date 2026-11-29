@@ -8,7 +8,7 @@ from pathlib import Path
 from crosslayer_contract.enumerate import crash_cuts, enumerate_outcomes
 from crosslayer_contract.events import Trace
 from crosslayer_contract.leveldb_adapter import check_recovery, golden_log_at, outcome_to_dict, parse_golden_records, run_worker
-from crosslayer_contract.materialize import materialize_crash_image
+from crosslayer_contract.materialize import materialize_crash_image, render_crash_files
 
 
 def select_cuts(cuts: list[int], maximum: int) -> list[int]:
@@ -67,7 +67,8 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
                 try:
                     manifest = materialize_crash_image(snapshot, prefix, outcome.durability, image)
                     record["manifest"] = manifest.to_dict()
-                    check = check_recovery(worker, image, log, preload=preload, timeout=args.timeout)
+                    expected_files, _ = render_crash_files(snapshot, prefix, outcome.durability)
+                    check = check_recovery(worker, image, log, expected_files=expected_files, preload=preload, timeout=args.timeout)
                     record.update(
                         {
                             "classification": check.classification.value,
@@ -77,6 +78,7 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
                             "second_actual": None if check.second_actual is None else {key.hex(): value.hex() for key, value in check.second_actual.items()},
                             "recovery_error": check.recovery_error,
                             "idempotent": check.idempotent,
+                            "engine_replay": check.replay.to_dict(),
                         }
                     )
                     counts[check.classification.value] += 1

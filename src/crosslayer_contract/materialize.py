@@ -112,19 +112,23 @@ def _render(snapshot_files: Mapping[str, bytearray], trace: Trace, durability: D
     return files, persisted_bytes
 
 
-def materialize_crash_image(snapshot_dir: str | Path, trace: Trace, durability: DurabilityVector, output_dir: str | Path) -> CrashManifest:
+def render_crash_files(snapshot_dir: str | Path, trace: Trace, durability: DurabilityVector) -> tuple[dict[str, bytes], int]:
     durability.validate(trace)
     snapshot = Path(snapshot_dir)
-    output = Path(output_dir)
     if not snapshot.is_dir():
         raise ValueError(f"snapshot directory does not exist: {snapshot}")
+    files, persisted_bytes = _render(_load_snapshot(snapshot), trace, durability)
+    return {name: bytes(data) for name, data in files.items()}, persisted_bytes
+
+
+def materialize_crash_image(snapshot_dir: str | Path, trace: Trace, durability: DurabilityVector, output_dir: str | Path) -> CrashManifest:
+    output = Path(output_dir)
     if output.exists():
         if not output.is_dir() or any(output.iterdir()):
             raise FileExistsError(f"output directory must be absent or empty: {output}")
     else:
         output.mkdir(parents=True)
-    snapshot_files = _load_snapshot(snapshot)
-    files, persisted_bytes = _render(snapshot_files, trace, durability)
+    files, persisted_bytes = render_crash_files(snapshot_dir, trace, durability)
     hashes: dict[str, str] = {}
     for relative, data in sorted(files.items()):
         destination = _safe_path(output, relative)

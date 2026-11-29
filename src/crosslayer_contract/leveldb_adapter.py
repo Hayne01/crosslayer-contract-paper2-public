@@ -9,6 +9,7 @@ from typing import Mapping, Sequence
 
 from .enumerate import CrashOutcome
 from .events import EventType, Trace
+from .leveldb_replay import ReplayResult, replay_leveldb_files
 from .oracle import Classification, GoldenLog, Mutation, OracleResult, RecoveryOracle
 
 
@@ -20,6 +21,11 @@ class RecoveryCheck:
     second_actual: Mapping[str, bytes] | None
     recovery_error: str | None
     idempotent: bool | None
+    replay: ReplayResult
+
+
+class ReplayMismatch(RuntimeError):
+    pass
 
 
 def worker_environment(db: Path, trace: Path | None = None, preload: Path | None = None) -> dict[str, str]:
@@ -118,29 +124,45 @@ def golden_log_at(
     return GoldenLog({}, mutations)
 
 
+def _classify_replay(log: GoldenLog, replay: ReplayResult) -> OracleResult:
+    oracle = RecoveryOracle()
+    if replay.error is not None:
+        if any(mutation.durable_required for mutation in log.mutations):
+            return OracleResult(
+                Classification.TRUE_VIOLATION,
+                (f"engine replay predicts recovery error after durable requirement: {replay.error}",),
+                0,
+            )
+        return OracleResult(Classification.PASS, (), 0)
+    return oracle.classify(replay.state, log, observed_seqnos=replay.seqnos)
+
+
 def check_recovery(
     worker: str | Path,
     image: Path,
     log: GoldenLog,
     *,
+    expected_files: Mapping[str, bytes],
     preload: Path | None = None,
     timeout: float = 60.0,
 ) -> RecoveryCheck:
+    replay = replay_leveldb_files(expected_files)
+    result = _classify_replay(log, replay)
     first = run_worker(worker, ("scan", str(image)), db=image, preload=preload, timeout=timeout)
-    oracle = RecoveryOracle()
     if first.returncode != 0:
-        if not any(mutation.acknowledged for mutation in log.mutations):
-            result = oracle.classify({}, log)
-            return RecoveryCheck(result.classification, result, {}, None, first.stderr.strip(), None)
-        result = oracle.classify({}, log)
-        return RecoveryCheck(result.classification, result, {}, None, first.stderr.strip(), None)
+        if replay.error is None:
+            raise ReplayMismatch(f"worker failed but replay succeeded: {first.stderr.strip()}")
+        return RecoveryCheck(result.classification, result, {}, None, first.stderr.strip(), None, replay)
+    if replay.error is not None:
+        raise ReplayMismatch(f"worker succeeded but replay predicted error: {replay.error}")
     actual = parse_scan(first.stdout)
-    result = oracle.classify(actual, log)
+    if actual != replay.state:
+        raise ReplayMismatch("worker state differs from LevelDB WAL replay")
     second = run_worker(worker, ("scan", str(image)), db=image, preload=preload, timeout=timeout)
     if second.returncode != 0:
-        return RecoveryCheck(result.classification, result, actual, None, second.stderr.strip(), False)
+        return RecoveryCheck(result.classification, result, actual, None, second.stderr.strip(), False, replay)
     second_actual = parse_scan(second.stdout)
-    return RecoveryCheck(result.classification, result, actual, second_actual, None, actual == second_actual)
+    return RecoveryCheck(result.classification, result, actual, second_actual, None, actual == second_actual, replay)
 
 
 def outcome_to_dict(outcome: CrashOutcome) -> dict[str, object]:
