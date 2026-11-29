@@ -277,6 +277,28 @@ def namespace_via_mount(mountpoint: Path) -> dict[str, Any]:
     return state
 
 
+def recover_journal_copy(source: Path, destination: Path, scratch: Path) -> dict[str, Any]:
+    shutil.copy2(source, destination)
+    result: dict[str, Any] = {
+        "image_sha256_before_recovery": file_sha256(destination),
+        "tool": "e2fsck -fy",
+    }
+    recovered = run(["e2fsck", "-fy", str(destination)], check=False)
+    result.update(
+        {
+            "returncode": recovered.returncode,
+            "stdout": recovered.stdout,
+            "stderr": recovered.stderr,
+            "image_sha256_after_recovery": file_sha256(destination),
+        }
+    )
+    scratch.write_text(recovered.stdout + recovered.stderr, encoding="utf-8")
+    if recovered.returncode not in (0, 1):
+        raise RuntimeError(f"journal recovery failed: {result}")
+    result["namespace"] = namespace_via_debugfs(destination, scratch.with_suffix(".debugfs.txt"))
+    return result
+
+
 def recover_snapshot(source: Path, destination: Path, scratch: Path) -> dict[str, Any]:
     shutil.copy2(source, destination)
     mountpoint = destination.with_suffix(".mount")
@@ -333,7 +355,7 @@ def main() -> int:
         parser.error("--max-target-prefixes must be positive")
     if args.settle_seconds <= 0:
         parser.error("--settle-seconds must be positive")
-    for command in ("losetup", "dmsetup", "mkfs.ext4", "mount", "umount", "debugfs"):
+    for command in ("losetup", "dmsetup", "mkfs.ext4", "e2fsck", "mount", "umount", "debugfs"):
         if shutil.which(command) is None:
             parser.error(f"required command not found: {command}")
     if not args.worker.is_file():
@@ -444,35 +466,54 @@ def main() -> int:
     baseline_path = snapshots / "baseline.img"
     baseline_path.write_bytes(baseline)
     baseline_state = namespace_via_debugfs(baseline_path, logs / "baseline-debugfs.txt")
-    if baseline_state["classification"] != "baseline":
-        raise RuntimeError(f"baseline mark does not contain the expected namespace: {baseline_state}")
+    baseline_recovery = recover_journal_copy(
+        baseline_path,
+        snapshots / "baseline-recovered.img",
+        logs / "baseline-recovery.txt",
+    )
+    baseline_state["recovery"] = baseline_recovery
+    if baseline_recovery["namespace"]["classification"] != "baseline":
+        raise RuntimeError(f"baseline mark does not contain the expected namespace after recovery: {baseline_state}")
 
     running = bytearray(baseline)
     states: list[dict[str, Any]] = []
     seen: set[str] = set()
     prefix_records: list[dict[str, object]] = []
-    previous_classification = baseline_state["classification"]
+    previous_classification = baseline_recovery["namespace"]["classification"]
     candidate = snapshots / "current-prefix.img"
+    recovered_candidate = snapshots / "current-prefix-recovered.img"
     for entry in target_entries:
         apply_entry(running, entry, sector_size)
         if entry.flags & LOG_MARK_FLAG or not (entry.nr_sectors or entry.payload):
             continue
         candidate.write_bytes(running)
         state = namespace_via_debugfs(candidate, logs / f"prefix-{entry.index}-debugfs.txt")
-        classification = str(state["classification"])
+        recovery = recover_journal_copy(
+            candidate,
+            recovered_candidate,
+            logs / f"prefix-{entry.index}-recovery.txt",
+        )
+        classification = recovery["namespace"]["classification"]
         prefix_records.append(
             {
                 "entry_index": entry.index,
                 "sector": entry.sector,
                 "flags": entry.flags,
+                "raw_classification": state["classification"],
                 "classification": classification,
                 "image_sha256": state["image_sha256"],
+                "recovered_image_sha256": recovery["image_sha256_after_recovery"],
             }
         )
         if classification != previous_classification:
             state["first_entry_index"] = entry.index
+            state["raw_classification"] = state["classification"]
+            state["classification"] = classification
             state["snapshot"] = f"state-{len(states) + 1}-{classification}.img"
+            state["recovered_snapshot"] = f"state-{len(states) + 1}-{classification}-recovered.img"
+            state["recovery"] = recovery
             shutil.copy2(candidate, snapshots / state["snapshot"])
+            shutil.copy2(recovered_candidate, snapshots / state["recovered_snapshot"])
             states.append(state)
             seen.add(classification)
             previous_classification = classification
@@ -491,7 +532,7 @@ def main() -> int:
         )
 
     summary = {
-        "schema": "crosslayer-namespace-prefix-reachability-v1",
+        "schema": "crosslayer-namespace-prefix-reachability-v2",
         "status": "target_reached" if "unlink_only_target" in seen else "target_not_reached_in_bounded_prefixes",
         "target": {
             "current_exists": True,
@@ -508,6 +549,7 @@ def main() -> int:
             "sector_size": sector_size,
             "image_size_bytes": image.stat().st_size,
             "filesystem": "ext4",
+            "namespace_recovery": "e2fsck -fy on a copy, followed by read-only debugfs -c",
         },
         "dm_log_writes": {
             "magic": hex(LOG_MAGIC),
@@ -529,10 +571,11 @@ def main() -> int:
         "prefix_records": prefix_records,
         "evidence_scope": (
             "Exhaustive in-order sector-write prefixes between a durable first-rename baseline "
-            "and a bounded stable point after the unlink-issued mark on ext4. Entry-count "
-            "stability is an observation bound, not a transaction barrier. This is not an "
-            "exhaustive device-reordering proof, a physical power-loss measurement, or a "
-            "LevelDB recovery result."
+            "and a bounded stable point after the unlink-issued mark on ext4. Each raw prefix "
+            "is copied and processed with e2fsck -fy before read-only namespace inspection; "
+            "raw and recovered images are preserved separately. Entry-count stability is an "
+            "observation bound, not a transaction barrier. This is not an exhaustive "
+            "device-reordering proof, a physical power-loss measurement, or a LevelDB recovery result."
         ),
     }
     (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")

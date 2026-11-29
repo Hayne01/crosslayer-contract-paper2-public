@@ -60,20 +60,33 @@ def make_artifact(root: Path) -> None:
     baseline = bytearray(len(data))
     producer.apply_entry(baseline, entries[0], sector_size)
     (root / "snapshots" / "baseline.img").write_bytes(baseline)
+    (root / "snapshots" / "baseline-recovered.img").write_bytes(baseline)
     prefix = bytearray(baseline)
     producer.apply_entry(prefix, entries[2], sector_size)
     summary = {
-        "schema": "crosslayer-namespace-prefix-reachability-v1",
+        "schema": "crosslayer-namespace-prefix-reachability-v2",
         "status": "target_not_reached_in_bounded_prefixes",
         "target_reached": False,
         "environment": {"sector_size": sector_size},
-        "baseline": {"image_sha256": hashlib.sha256(baseline).hexdigest()},
+        "baseline": {
+            "image_sha256": hashlib.sha256(baseline).hexdigest(),
+            "recovery": {
+                "image_sha256_before_recovery": hashlib.sha256(baseline).hexdigest(),
+                "image_sha256_after_recovery": hashlib.sha256(baseline).hexdigest(),
+                "namespace": {"classification": "baseline"},
+            },
+        },
         "dm_log_writes": {
             "marks": {"baseline": 1, "unlink-settled": 3},
             "entries_json": [entry.as_json() for entry in entries],
         },
         "prefix_records": [
-            {"entry_index": 2, "classification": "other", "image_sha256": hashlib.sha256(prefix).hexdigest()}
+            {
+                "entry_index": 2,
+                "classification": "other",
+                "image_sha256": hashlib.sha256(prefix).hexdigest(),
+                "recovered_image_sha256": hashlib.sha256(prefix).hexdigest(),
+            }
         ],
         "observed_states": [],
     }
@@ -86,8 +99,9 @@ def make_artifact(root: Path) -> None:
     (root / "SHA256SUMS").write_text(manifest, encoding="utf-8")
 
 
-def test_verifier_accepts_independently_replayed_artifact(tmp_path: Path) -> None:
+def test_verifier_accepts_independently_replayed_artifact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     make_artifact(tmp_path)
+    monkeypatch.setattr(verifier, "recovered_namespace", lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline" if image[:512] == bytes(512) else "other"))
 
     assert verifier.verify(tmp_path) == {
         "status": "target_not_reached_in_bounded_prefixes",
@@ -96,8 +110,9 @@ def test_verifier_accepts_independently_replayed_artifact(tmp_path: Path) -> Non
     }
 
 
-def test_verifier_rejects_modified_prefix_record(tmp_path: Path) -> None:
+def test_verifier_rejects_modified_prefix_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     make_artifact(tmp_path)
+    monkeypatch.setattr(verifier, "recovered_namespace", lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline" if image[:512] == bytes(512) else "other"))
     summary = json.loads((tmp_path / "summary.json").read_text())
     summary["prefix_records"][0]["image_sha256"] = "0" * 64
     (tmp_path / "summary.json").write_text(json.dumps(summary))
@@ -110,6 +125,20 @@ def test_verifier_rejects_modified_prefix_record(tmp_path: Path) -> None:
     (tmp_path / "SHA256SUMS").write_text(manifest)
 
     with pytest.raises(ValueError, match="prefix 2 replay mismatch"):
+        verifier.verify(tmp_path)
+
+
+def test_verifier_rejects_modified_recovered_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_artifact(tmp_path)
+    monkeypatch.setattr(
+        verifier,
+        "recovered_namespace",
+        lambda image, scratch: (hashlib.sha256(image).hexdigest(), "baseline")
+        if image[:512] == bytes(512)
+        else ("0" * 64, "other"),
+    )
+
+    with pytest.raises(ValueError, match="prefix 2 recovery mismatch"):
         verifier.verify(tmp_path)
 
 
