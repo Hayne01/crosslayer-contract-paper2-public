@@ -51,7 +51,11 @@ def build_initramfs(output: Path, worker: Path, busybox: Path, kernel_release: s
     for directory in ("bin", "sbin", "dev", "proc", "sys", "tmp", "mnt", "lib", "lib64"):
         (root / directory).mkdir(parents=True, exist_ok=True)
     shutil.copy2(busybox, root / "bin" / "busybox")
-    subprocess.run([str(root / "bin" / "busybox"), "--install", "-s", str(root / "bin")], check=True)
+    applets = subprocess.check_output([str(busybox), "--list"], text=True).splitlines()
+    for applet in applets:
+        link = root / "bin" / applet
+        if not link.exists():
+            link.symlink_to("busybox")
     shutil.copy2(worker, root / "leveldb_worker")
     modules = Path("/lib/modules") / kernel_release
     if not modules.is_dir():
