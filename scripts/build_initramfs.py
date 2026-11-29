@@ -44,6 +44,7 @@ case "$fs" in
 esac
 if ! grep -qw "$fs" /proc/filesystems; then
   echo "FILESYSTEM_UNAVAILABLE $fs"
+  dmesg | tail -n 30
   exit 1
 fi
 mkdir -p /mnt
@@ -106,9 +107,16 @@ def copy_kernel_modules(root: Path, kernel_release: str, modprobe: Path) -> list
     destination = root / "lib" / "modules" / kernel_release
     destination.mkdir(parents=True, exist_ok=True)
     for source in sources:
-        target = destination / source.relative_to(modules)
+        relative = source.relative_to(modules)
+        if source.name.endswith(".zst"):
+            relative = relative.with_suffix("")
+        target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        if source.suffix == ".zst":
+            with target.open("wb") as handle:
+                subprocess.run(["zstd", "-d", "-q", "-c", str(source)], stdout=handle, check=True)
+        else:
+            shutil.copy2(source, target)
     for metadata in ("modules.builtin", "modules.builtin.modinfo", "modules.order"):
         source = modules / metadata
         if source.is_file():

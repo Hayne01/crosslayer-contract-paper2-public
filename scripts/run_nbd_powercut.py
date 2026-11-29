@@ -243,7 +243,7 @@ def main() -> int:
         "-initrd",
         str(initramfs),
         "-append",
-        f"console=ttyS0 panic=-1 quiet crosslayer.mode={args.mode} crosslayer.fs={args.filesystem} crosslayer.opts={args.mount_opts}",
+        f"console=ttyS0 panic=-1 crosslayer.mode={args.mode} crosslayer.fs={args.filesystem} crosslayer.opts={args.mount_opts}",
         "-drive",
         f"file=nbd://127.0.0.1:{server.port},format=raw,if=virtio,cache=none",
     ]
