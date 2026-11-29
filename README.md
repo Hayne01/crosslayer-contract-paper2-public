@@ -132,6 +132,28 @@ The six constrained synchronous violations preserve `e15`, lose `e32`, and persi
 
 At budget 16, random selection averages 1.34 of six violations (exact expectation 1.33), the anchor-aware selector finds 6/6 with precision 0.375, and the generic selector finds 1/6. The structural anchor has ten outcomes, four of which are legal; selecting the anchor is therefore not equivalent to finding a defect. Permuting every result label leaves both deterministic selection hashes and synthetic-label recall unchanged. This is a retrospective selection-only comparison, not a runtime, detector-recall, ALICE, or B3 result; synthetic positives are label mutations, not injected faults.
 
+## Historical seeded-fault control (2026-11-29)
+
+[`scripts/qwen-new-pebble_seeded.py`](scripts/qwen-new-pebble_seeded.py) reproduces Pebble issue #1243 / PR #1264 on the fix parent `b85224b9fa3053881a4e12120cb0aa1ed44fda91` and fix commit `58c7aae89a3c4617bce06e567d34eade0a54cd20`. The probe creates one synchronously acknowledged key/value, reuses the same golden database image for every run, and injects `EIO` after writing only through the OPTIONS `comparer=` field. It records SHA-256 namespace manifests before injection, after injection, and after reopen.
+
+Three trials produced the same separation: the pre-fix version published a partial final OPTIONS file and the next open failed with a comparer-name mismatch; the fixed version left the same partial bytes only in `temporary.*.dbtmp`, then reopened successfully and returned `value`. An uninjected pre-fix control succeeded in all three trials. The generated [`qwen-new-pebble-seeded.json`](paper/figures/qwen-new-pebble-seeded.json) records every run and validation predicate. The durable [evidence release](https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-29) also includes `qwen-new-pebble-seeded-evidence.zip` (75,749 bytes, `sha256:df476f90f9518b023a2e125462f6d7444c860890432607f97f175105334f0065`), containing all raw logs, per-trial result files, golden and post-injection database images, the probe, and a SHA-256 manifest.
+
+This is a deterministic VFS write-error control on a real filesystem, not physical power-loss evidence. It does not show CrossLayerCrash detecting the defect because Pebble binding and oracle support remain future work.
+
+```sh
+git clone https://github.com/cockroachdb/pebble.git qwen-new-pebble-pre
+git -C qwen-new-pebble-pre checkout b85224b9fa3053881a4e12120cb0aa1ed44fda91
+git clone https://github.com/cockroachdb/pebble.git qwen-new-pebble-post
+git -C qwen-new-pebble-post checkout 58c7aae89a3c4617bce06e567d34eade0a54cd20
+python scripts/qwen-new-pebble_seeded.py \
+  --pre-source qwen-new-pebble-pre \
+  --post-source qwen-new-pebble-post \
+  --go "$(command -v go)" \
+  --work-root qwen-new-pebble-work \
+  --output paper/figures/qwen-new-pebble-seeded.json \
+  --trials 3
+```
+
 ## Physical VM evidence (2026-11-29)
 
 Public mirror commit `d6ade286da57bc461cd8687a2f888300decf98c5`, Actions run [`46238127559`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46238127559), LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:

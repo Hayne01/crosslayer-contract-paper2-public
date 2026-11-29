@@ -7,6 +7,9 @@ Intercepting libc operations does not model partial block persistence, volatile 
 \paragraph{Host teardown is not a device barrier.}
 The harness kills QEMU with \code{SIGKILL} and does not issue a final NBD flush during teardown. An NBD request already accepted before disconnect may still complete on the host; any resulting commit is included in the recorded counters. This behavior is part of the declared volatile-device model and must not be interpreted as evidence about firmware reordering on physical storage.
 
+\paragraph{The seeded-fault control is not a reachability experiment.}
+The Pebble \#1243 control injects a deterministic write error at the VFS interface and compares pre-fix, post-fix, and uninjected runs on copies of one golden database image. It shows that the probe can separate a known fixed recovery defect from its control, but it does not model power loss, establish that a real device realizes the injected prefix, or measure CrossLayerCrash recall because the current binder and oracle do not support Pebble.
+
 \paragraph{Serialization changes concurrency.}
 The recorder serializes intercepted persistence operations to obtain a deterministic completion order. This removes some background-thread interleavings and may hide defects. Compaction and flush concurrency must be studied separately before generalizing to industrial workloads.
 

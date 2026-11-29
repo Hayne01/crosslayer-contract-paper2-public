@@ -56,6 +56,28 @@ We therefore derive \code{A06-defense}, \code{must\_sync(dir(CURRENT), return(Se
 \label{fig:outcomes}
 \end{figure}
 
+\subsection{Historical Seeded-Fault Control}
+\label{sec:seeded-control}
+As a calibration of the experimental method, we reproduce Pebble issue~\#1243 \cite{pebble1243}. The affected parent commit \texttt{b85224b9fa3053881a4e12120cb0aa1ed44fda91} writes serialized options directly to the final \code{OPTIONS-*} path (\code{open.go:378-395}). Fix commit \texttt{58c7aae89a3c4617bce06e567d34eade0a54cd20} instead writes and syncs a temporary file, closes it, and atomically renames it before syncing the directory (\code{open.go:392-424}). We create one database containing a synchronously acknowledged key/value, copy the same golden image for every run, and inject \code{EIO} after writing only through the \code{comparer=} field.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lllll}
+\toprule
+Version & Injection & First open & Reopen & Value \\
+\midrule
+Pre-fix  & Torn write & \code{EIO} & Comparer mismatch & Unavailable \\
+Post-fix & Torn write & \code{EIO} & Success & \code{value} \\
+Pre-fix  & None & Success & Success & \code{value} \\
+\bottomrule
+\end{tabular}
+\caption{Same-image pre-fix/post-fix control for Pebble \#1243. Each row reproduced 3/3 trials with golden manifest SHA-256 \texttt{1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e}. The torn write is a deterministic VFS error injection, not physical power loss.}
+\label{tab:seeded-control}
+\end{table}
+
+All three trials produced the same behavioral separation. In the pre-fix version, the partial final OPTIONS file caused the next open to fail with \code{comparer name from file "" != comparer name from options "leveldb.BytewiseComparator"}; the failed reopen left the namespace unchanged. In the fixed version, the same partial bytes appeared only in \code{temporary.*.dbtmp}; the next open removed the temporary file, published a complete OPTIONS file, and returned the acknowledged value. The uninjected pre-fix control succeeded in every trial. This is a real historical seeded-fault control, but it is neither a physical crash-reachability result nor evidence that CrossLayerCrash detected the defect; Pebble binding and detector-recall evaluation remain future work.
+
 \subsection{Physical VM Pilot}
 \label{sec:physical-pilot}
 Commit \texttt{d6ade286da57bc461cd8687a2f888300decf98c5} and Actions run \texttt{46238127559} executed five trials in each of seven scenarios. A static LevelDB worker runs inside a QEMU TCG guest with ext4, XFS, or F2FS on a volatile NBD disk. NBD writes remain in host memory until the guest issues flush or FUA; only then does the host write the full image and call \code{fsync}. The host kills QEMU after the worker prints \code{CRASH\_READY}, without a final teardown flush. Recovery runs as root. After the first scan, the harness unmounts and remounts the image before the second scan. The recorded environment is guest kernel \texttt{7.0.0-1020-azure}, host kernel \texttt{7.0.0-1018-aws}, QEMU \texttt{8.2.2}, \texttt{mke2fs 1.47.0}, \texttt{mkfs.xfs 6.6.0}, and \texttt{mkfs.f2fs 1.16.0}; image sizes are 64, 512, and 256 MiB, respectively.
@@ -76,4 +98,4 @@ The three repair scenarios issued 21--23 flushes per trial and 30 writes for ext
 The source reduction is specific. \code{SetCurrentFile} fsyncs a temporary file and renames it to \code{CURRENT}, but does not fsync the parent directory after the rename (\code{db/filename.cc:123-138}); repair invokes the same helper (\code{db/repair.cc:397-400}). The corresponding defensive rule is \code{must\_sync(dir(CURRENT), return(SetCurrentFile))}. This result does not show data loss on the ordinary synchronous-put path: all 20 controls survive. It also does not model torn sectors, device firmware, or arbitrary device reordering, and it is not a confirmed upstream defect. \code{RepairDB} is documented as best-effort; the candidate assumption is narrower: a successful repair return should leave a crash-recoverable namespace.
 
 \subsection{Result Status}
-The artifact contributes 12,208 differentially checked model outcomes across two traces and two independently enumerated profiles, plus 35 physically executed trials. The 5,952 unconstrained synchronous mismatches span several recovery mechanisms; necessary closure leaves six stale-\code{CURRENT} images that require the second rename to be lost. Separately, 15 repair injections reproduce a missing-\code{CURRENT} open-error candidate on three file systems, while 20 synchronous-put controls recover after a true restart. The repair candidate shares the missing directory-sync mechanism but is not the same namespace state as the six surviving model images. The five repetitions are deterministic scenario reproductions, not independent samples from a defect-rate distribution; we therefore report frequencies without confidence intervals or superiority claims. Multi-engine, SST/compaction, seeded-fault, runtime/overhead, and independent-reproduction studies remain necessary before broader empirical claims. The equal-budget study establishes only a same-pool selection comparison; it does not compare CrossLayerCrash with ALICE or B3.
+The artifact contributes 12,208 differentially checked model outcomes across two traces and two independently enumerated profiles, plus 35 physically executed trials. The 5,952 unconstrained synchronous mismatches span several recovery mechanisms; necessary closure leaves six stale-\code{CURRENT} images that require the second rename to be lost. Separately, 15 repair injections reproduce a missing-\code{CURRENT} open-error candidate on three file systems, while 20 synchronous-put controls recover after a true restart. The repair candidate shares the missing directory-sync mechanism but is not the same namespace state as the six surviving model images. The five repetitions are deterministic scenario reproductions, not independent samples from a defect-rate distribution; we therefore report frequencies without confidence intervals or superiority claims. A separate three-trial Pebble \#1243 control reproduces a known pre-fix/post-fix recovery difference on the same golden image and includes an uninjected negative control. Multi-engine, SST/compaction, broad seeded-fault recall, runtime/overhead, and independent-reproduction studies remain necessary before broader empirical claims. The equal-budget study establishes only a same-pool selection comparison; it does not compare CrossLayerCrash with ALICE or B3.
