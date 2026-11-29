@@ -106,8 +106,8 @@ def classify_recovery(
     restart_returncode: int | None,
     current_missing_error: bool,
     restart_current_missing_error: bool,
-    recovered_expected_key: bool,
-    restart_recovered_expected_key: bool,
+    recovered_expected_record: bool,
+    restart_recovered_expected_record: bool,
     repair_markers: bool,
 ) -> tuple[str, bool, bool]:
     common = crash_ready and durable_ack and acknowledged_expected and flush_count > 0
@@ -127,8 +127,8 @@ def classify_recovery(
         and current_exists is True
         and scan_returncode == 0
         and restart_returncode == 0
-        and recovered_expected_key
-        and restart_recovered_expected_key
+        and recovered_expected_record
+        and restart_recovered_expected_record
     )
     reachability = "T1_candidate" if violation else "control" if control else "evaluation_error"
     return reachability, violation, control
@@ -372,8 +372,8 @@ def main() -> int:
         restart_returncode=restart_returncode,
         current_missing_error=current_missing_error,
         restart_current_missing_error=restart_current_missing_error,
-        recovered_expected_key=recovered_expected_record,
-        restart_recovered_expected_key=restart_recovered_expected_record,
+        recovered_expected_record=recovered_expected_record,
+        restart_recovered_expected_record=restart_recovered_expected_record,
         repair_markers=repair_markers,
     )
     summary = {

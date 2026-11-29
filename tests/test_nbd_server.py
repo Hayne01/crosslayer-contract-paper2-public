@@ -211,8 +211,8 @@ def _control_evidence() -> dict[str, object]:
         "restart_returncode": 0,
         "current_missing_error": False,
         "restart_current_missing_error": False,
-        "recovered_expected_key": True,
-        "restart_recovered_expected_key": True,
+        "recovered_expected_record": True,
+        "restart_recovered_expected_record": True,
         "repair_markers": False,
     }
 
@@ -229,8 +229,8 @@ def _repair_evidence() -> dict[str, object]:
         "restart_returncode": 1,
         "current_missing_error": True,
         "restart_current_missing_error": True,
-        "recovered_expected_key": False,
-        "restart_recovered_expected_key": False,
+        "recovered_expected_record": False,
+        "restart_recovered_expected_record": False,
         "repair_markers": True,
     }
 
@@ -250,8 +250,8 @@ def test_recovery_classification_accepts_valid_control() -> None:
         {"current_exists": None},
         {"scan_returncode": 1},
         {"restart_returncode": 1},
-        {"recovered_expected_key": False},
-        {"restart_recovered_expected_key": False},
+        {"recovered_expected_record": False},
+        {"restart_recovered_expected_record": False},
     ],
 )
 def test_recovery_classification_rejects_invalid_control(change: dict[str, object]) -> None:

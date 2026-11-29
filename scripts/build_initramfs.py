@@ -9,17 +9,19 @@ import shutil
 import subprocess
 
 INIT_SCRIPT = r'''#!/bin/sh
+set -e
 export PATH=/bin:/sbin
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
-modprobe virtio_pci 2>/dev/null || true
-modprobe virtio_blk 2>/dev/null || true
+modprobe virtio_pci || true
+modprobe virtio_blk || true
 i=0
 while [ ! -b /dev/vda ] && [ "$i" -lt 50 ]; do
   sleep 0.1
   i=$((i + 1))
 done
+[ -b /dev/vda ]
 mode=populate-pause
 fs=ext4
 opts=
@@ -32,14 +34,18 @@ for token in $(cat /proc/cmdline); do
 done
 case "$fs" in
   ext4)
-    modprobe ext4 2>/dev/null || true
-    modprobe jbd2 2>/dev/null || true
-    modprobe mbcache 2>/dev/null || true
+    modprobe ext4 || true
+    modprobe jbd2 || true
+    modprobe mbcache || true
     ;;
-  xfs) modprobe xfs 2>/dev/null || true ;;
-  f2fs) modprobe f2fs 2>/dev/null || true ;;
-  *) echo "UNSUPPORTED_FILESYSTEM $fs"; poweroff -f ;;
+  xfs) modprobe xfs || true ;;
+  f2fs) modprobe f2fs || true ;;
+  *) echo "UNSUPPORTED_FILESYSTEM $fs"; exit 1 ;;
 esac
+if ! grep -qw "$fs" /proc/filesystems; then
+  echo "FILESYSTEM_UNAVAILABLE $fs"
+  exit 1
+fi
 mkdir -p /mnt
 if [ -n "$opts" ]; then
   mount -t "$fs" -o "$opts" /dev/vda /mnt

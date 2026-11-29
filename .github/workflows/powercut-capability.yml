@@ -23,7 +23,7 @@ jobs:
             command -v mkfs.xfs || true
             command -v mkfs.f2fs || true
             sudo apt-get update
-            sudo apt-get install -y f2fs-tools xfsprogs
+            sudo apt-get install -y f2fs-tools xfsprogs "linux-modules-extra-$(uname -r)"
             mkfs.xfs -V 2>&1 || true
             mkfs.f2fs -V 2>&1 || true
             ls /lib/modules/"$(uname -r)"/kernel/fs/xfs 2>/dev/null || true

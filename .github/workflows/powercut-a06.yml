@@ -26,7 +26,15 @@ jobs:
       - name: Install VM and initramfs tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 busybox-static cpio xfsprogs f2fs-tools
+          sudo apt-get install -y qemu-system-x86 busybox-static cpio xfsprogs f2fs-tools "linux-modules-extra-$(uname -r)"
+      - name: Verify guest filesystem modules
+        run: |
+          set -eo pipefail
+          for fs in ext4 xfs f2fs; do
+            sudo modprobe "$fs"
+            grep -qw "$fs" /proc/filesystems
+            ls "/lib/modules/$(uname -r)/kernel/fs/$fs"
+          done
       - name: Install Python package
         run: python -m pip install -e '.[test]'
       - name: Run tests
