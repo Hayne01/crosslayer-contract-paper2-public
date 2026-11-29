@@ -24,10 +24,20 @@ def analyze(source_root: Path, specs_path: Path, trace_path: Path, results_path:
     examples: dict[str, dict[str, dict[str, object]]] = {spec.audit_id: {} for spec in specs}
     evaluated = 0
     profile_skipped = 0
+    evaluation_errors = 0
+    enumeration_errors = 0
+    outcomes_total = 0
     for line_number, line in enumerate(results_path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         row = json.loads(line)
+        outcomes_total += 1
+        if "evaluation_error" in row:
+            if "index" in row:
+                evaluation_errors += 1
+            else:
+                enumeration_errors += 1
+            continue
         if "classification" not in row:
             raise ValueError(f"{results_path}:{line_number}: missing classification")
         prefix = Trace(trace.events[: int(row["cut"])])
@@ -47,14 +57,17 @@ def analyze(source_root: Path, specs_path: Path, trace_path: Path, results_path:
             if status != "pass" and status not in examples[spec.audit_id]:
                 examples[spec.audit_id][status] = {"cut": row["cut"], "classification": row["classification"], **result}
     return {
-        "schema": "crosslayer-bound-audit-v1",
+        "schema": "crosslayer-bound-audit-v2",
         "source_root": str(source_root),
         "bindings_sha256": _sha256(specs_path),
         "trace_sha256": _sha256(trace_path),
         "results_sha256": _sha256(results_path),
         "profile": LINUX_SYNC_MINIMAL.to_dict() if use_profile else None,
+        "outcomes_total": outcomes_total,
         "outcomes_evaluated": evaluated,
         "profile_skipped": profile_skipped,
+        "evaluation_errors": evaluation_errors,
+        "enumeration_errors": enumeration_errors,
         "audits": {
             audit_id: {"counts": dict(sorted(counter.items())), "examples": [examples[audit_id][key] for key in sorted(examples[audit_id])]}
             for audit_id, counter in sorted(counts.items())

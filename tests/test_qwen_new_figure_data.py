@@ -111,17 +111,21 @@ def test_profile_figure_consumes_fresh_v3_without_post_hoc_filtering(tmp_path: P
         modes[mode] = {
             "trace_sha256": f"{mode}-trace",
             "unconstrained": {"counts": {"pass": 4, "true_violation": 1}, "results_sha256": f"{mode}-u"},
-            "linux_sync_minimal": {"counts": {"pass": 3, "true_violation": 0}, "results_sha256": f"{mode}-l"},
+            "linux_sync_minimal": {"counts": {"pass": 3, "true_violation": 2}, "results_sha256": f"{mode}-l"},
         }
     profile_path = tmp_path / "profile.json"
     profile_path.write_text(json.dumps({"schema": "crosslayer-fresh-profile-ablation-v3", "modes": modes}), encoding="utf-8")
     bound_paths = {}
     for key, suffix in (("unconstrained", "u"), ("linux-sync-minimal", "l")):
         data = {
+            "schema": "crosslayer-bound-audit-v2",
             "trace_sha256": "sync-trace",
             "results_sha256": f"sync-{suffix}",
             "profile_skipped": 0,
+            "outcomes_total": 5,
             "outcomes_evaluated": 5,
+            "evaluation_errors": 0,
+            "enumeration_errors": 0,
             "audits": {
                 audit: {"counts": {"pass": 3, "violation": 1, "unmapped": 1}}
                 for audit in ("A03", "A05", "A06", "A06-defense")

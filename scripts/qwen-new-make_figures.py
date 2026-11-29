@@ -498,10 +498,20 @@ def profile_figure(output: Path, profile_path: Path, unconstrained_path: Path, c
     sync_pair = profile_data["modes"]["sync"]
     for label, data in (("unconstrained", unconstrained), ("linux-sync-minimal", constrained)):
         expected = sync_pair[label if label == "unconstrained" else "linux_sync_minimal"]
+        if data.get("schema") != "crosslayer-bound-audit-v2":
+            raise ValueError(f"{label}: invalid bound-audit schema")
         if data.get("trace_sha256") != sync_pair["trace_sha256"] or data.get("results_sha256") != expected["results_sha256"]:
             raise ValueError(f"{label}: bound-audit evidence does not match the fresh paired run")
         if data.get("profile_skipped") != 0:
             raise ValueError(f"{label}: post-hoc profile filtering is not accepted")
+        if data.get("evaluation_errors") != 0:
+            raise ValueError(f"{label}: bound audit contains evaluation errors")
+        classified = sum(expected["counts"].get(key, 0) for key in ("pass", "true_violation", "oracle_policy_mismatch"))
+        if data.get("outcomes_evaluated") != classified:
+            raise ValueError(f"{label}: bound-audit denominator differs from verified classifications")
+        accounted = data["outcomes_evaluated"] + data.get("profile_skipped", 0) + data.get("evaluation_errors", 0) + data.get("enumeration_errors", 0)
+        if data.get("outcomes_total") != accounted:
+            raise ValueError(f"{label}: bound-audit rows are not fully accounted for")
 
     fig = plt.figure(figsize=(7.25, 3.95))
     ax = fig.add_axes((0.15, 0.59, 0.82, 0.28))
@@ -574,7 +584,7 @@ def profile_figure(output: Path, profile_path: Path, unconstrained_path: Path, c
             edge = RED if highlighted else "#D8E0E5"
             table.add_patch(Rectangle((columns[index], y), columns[index + 1] - columns[index], 0.16, facecolor=face, edgecolor=edge, linewidth=0.8))
             table.text((columns[index] + columns[index + 1]) / 2, y + 0.08, value, ha="center", va="center", color=RED if highlighted else NAVY, fontsize=7.8 if index == 0 else 8.5, weight="bold" if index == 0 else "normal")
-    table.text(0.0, -0.06, f"U: {unconstrained['outcomes_evaluated']} fresh outcomes.  L: {constrained['outcomes_evaluated']} fresh outcomes.  Unmapped includes missing anchors or barriers.", color=GRAY, fontsize=7.5)
+    table.text(0.0, -0.06, f"U: {unconstrained['outcomes_evaluated']} evaluated, {unconstrained['enumeration_errors']} budget omissions.  L: {constrained['outcomes_evaluated']} evaluated.  Unmapped includes missing anchors or barriers.", color=GRAY, fontsize=7.2)
 
     save_figure(fig, output, "qwen-new-profile")
 

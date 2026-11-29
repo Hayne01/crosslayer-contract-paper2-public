@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 import hashlib
+import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -136,3 +138,41 @@ def test_derived_rule_accepts_post_rename_directory_sync_before_next_boundary() 
     )
     result = summarize_instances(bind_audit(_audit("A06-defense"), _spec("A06-defense"), trace, DurabilityVector(), ROOT))
     assert result["status"] == "pass"
+
+
+def test_bound_audit_counts_unevaluated_rows_explicitly(tmp_path: Path) -> None:
+    script = ROOT / "scripts/qwen-new-bind_audits.py"
+    spec = importlib.util.spec_from_file_location("qwen_new_bind_audits", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    trace = _trace()
+    trace_path = tmp_path / "trace.jsonl"
+    trace.to_jsonl(trace_path)
+    rows = [
+        {"cut": 9, "evaluation_error": "crash outcome space too large"},
+        {"cut": 8, "index": 0, "evaluation_error": "ValueError: failed"},
+        {
+            "cut": 10,
+            "classification": "pass",
+            "write_prefixes": {"e2": 3},
+            "namespace_outcomes": {"e7": True, "e10": True},
+            "metadata_outcomes": {},
+        },
+    ]
+    results_path = tmp_path / "results.jsonl"
+    results_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+    result = module.analyze(
+        ROOT,
+        ROOT / "config/qwen-new-bindings.json",
+        trace_path,
+        results_path,
+        False,
+    )
+    assert result["outcomes_total"] == 3
+    assert result["outcomes_evaluated"] == 1
+    assert result["enumeration_errors"] == 1
+    assert result["evaluation_errors"] == 1
+    assert result["profile_skipped"] == 0
