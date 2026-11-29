@@ -46,7 +46,7 @@ jobs:
           done
           test -n "$guest_release"
           missing_modules=0
-          for fs in ext4 xfs f2fs; do
+          for fs in xfs f2fs; do
             if [ ! -d "/lib/modules/$guest_release/kernel/fs/$fs" ]; then
               missing_modules=1
             fi
@@ -71,8 +71,14 @@ jobs:
               echo "HOST_FILESYSTEM_UNAVAILABLE $fs"
               exit 1
             fi
-            test -d "/lib/modules/$guest_release/kernel/fs/$fs"
-            ls "/lib/modules/$guest_release/kernel/fs/$fs"
+            if [ -d "/lib/modules/$guest_release/kernel/fs/$fs" ]; then
+              ls "/lib/modules/$guest_release/kernel/fs/$fs"
+            elif [ "$fs" = ext4 ] && grep -q '^CONFIG_EXT4_FS=y' "/boot/config-$guest_release"; then
+              echo "GUEST_FILESYSTEM_BUILTIN $fs"
+            else
+              echo "GUEST_FILESYSTEM_UNAVAILABLE $fs"
+              exit 1
+            fi
           done
       - name: Install Python package
         run: python -m pip install -e '.[test]'
