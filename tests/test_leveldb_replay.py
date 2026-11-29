@@ -425,7 +425,8 @@ def test_replay_rejects_non_bytewise_comparator() -> None:
         replay_leveldb_files(image)
 
 
-def test_independent_verifier_recomputes_exhaustive_results(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+@pytest.fixture
+def verifier_run(monkeypatch: pytest.MonkeyPatch, tmp_path):
     import importlib.util
 
     from scripts import run_leveldb_probe
@@ -433,8 +434,8 @@ def test_independent_verifier_recomputes_exhaustive_results(monkeypatch: pytest.
     verifier_path = Path(__file__).resolve().parents[1] / "scripts" / "qwen-new-verify_results.py"
     spec = importlib.util.spec_from_file_location("qwen_new_verify_results", verifier_path)
     assert spec is not None and spec.loader is not None
-    qwen_new_verify_results = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(qwen_new_verify_results)
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
 
     def encoded(data: bytes) -> str:
         return base64.b64encode(data).decode("ascii")
@@ -460,48 +461,81 @@ def test_independent_verifier_recomputes_exhaustive_results(monkeypatch: pytest.
             shutil.copytree(image, first_snapshot, dirs_exist_ok=True)
         failed = replay.error is not None
         return leveldb_adapter.RecoveryCheck(
-            Classification.PASS,
-            OracleResult(Classification.PASS, (), 0 if failed else 1),
-            {},
-            None if failed else {},
-            replay.error,
-            True,
-            replay,
-            digest,
-            digest,
-            digest,
-            leveldb_adapter.diagnostic_code(replay.error),
-            leveldb_adapter.DIAGNOSTIC_POLICY_VERSION,
-            replay.error,
-            1 if failed else 0,
-            1 if failed else 0,
+            classification=Classification.PASS,
+            result=OracleResult(Classification.PASS, (), 0 if failed else 1),
+            actual={},
+            second_actual={},
+            recovery_error=replay.error,
+            idempotent=True,
+            replay=replay,
+            pre_namespace_sha256=digest,
+            first_namespace_sha256=digest,
+            second_namespace_sha256=digest,
+            diagnostic_code=leveldb_adapter.diagnostic_code(replay.error),
+            diagnostic_policy_version=leveldb_adapter.DIAGNOSTIC_POLICY_VERSION,
+            second_recovery_error=replay.error,
+            first_returncode=1 if failed else 0,
+            second_returncode=1 if failed else 0,
+            first_stdout="",
+            first_stderr=replay.error or "",
+            second_stdout="",
+            second_stderr=replay.error or "",
         )
 
+    def fake_run_worker(_worker, arguments, *, db, preload, timeout):
+        archived = {path.name: path.read_bytes() for path in db.iterdir() if path.is_file()}
+        error = replay_leveldb_files(archived).error
+        return subprocess.CompletedProcess(arguments, 1 if error else 0, "", error or "")
+
     monkeypatch.setattr(run_leveldb_probe, "check_recovery", fake_check)
+    monkeypatch.setattr(verifier, "run_worker", fake_run_worker)
+    worker = tmp_path / "worker"
+    preload = tmp_path / "preload"
+    worker.write_bytes(b"dummy worker")
+    preload.write_bytes(b"dummy preload")
     output = tmp_path / "run"
     run_leveldb_probe.evaluate_trace(
-        output,
-        output / "snapshot",
-        trace,
-        [],
-        worker=tmp_path / "worker",
-        preload=tmp_path / "preload",
-        synchronous=False,
-        profile=LINUX_SYNC_MINIMAL,
-        max_cuts=32,
-        max_outcomes=64,
-        timeout=1,
+        output, output / "snapshot", trace, [], worker=worker, preload=preload,
+        synchronous=False, profile=LINUX_SYNC_MINIMAL, max_cuts=32, max_outcomes=64, timeout=1,
     )
-    verification = qwen_new_verify_results.verify_run(output)
+
+    def verify(**overrides):
+        parameters = dict(
+            expected_profile=LINUX_SYNC_MINIMAL, max_cuts=32, max_outcomes=64,
+            worker=worker, preload=preload,
+        )
+        parameters.update(overrides)
+        return verifier.verify_run(output, **parameters)
+
+    verify.verifier = verifier
+    return output, worker, preload, verify
+
+
+def _read_rows(run: Path) -> list[dict]:
+    return [json.loads(line) for line in (run / "results.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def _write_rows(run: Path, rows: list[dict]) -> None:
+    (run / "results.jsonl").write_text(
+        "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8",
+    )
+
+
+def test_deterministic_verifier_recomputes_exhaustive_results(verifier_run) -> None:
+    output, _worker, _preload, verify = verifier_run
+    verification = verify()
     assert verification["status"] == "pass", verification["errors"]
     assert verification["outcomes_checked"] > 0
+    assert verification["worker_replays"] == 2 * verification["outcomes_checked"]
+    assert verification["schema"] == "crosslayer-deterministic-revalidation-v3"
+    assert "shared-core deterministic recomputation" in verification["verification_scope"]
 
     results = output / "results.jsonl"
     original_results = results.read_text(encoding="utf-8")
     first = original_results.splitlines()[0]
     with results.open("a", encoding="utf-8") as handle:
         handle.write(first + "\n")
-    tampered = qwen_new_verify_results.verify_run(output)
+    tampered = verify()
     assert tampered["status"] == "fail"
     assert any("duplicate durability vector" in error for error in tampered["errors"])
 
@@ -511,18 +545,18 @@ def test_independent_verifier_recomputes_exhaustive_results(monkeypatch: pytest.
     summary = json.loads(original_summary)
     summary["crash_cuts"] = summary["crash_cuts"][1:]
     summary_path.write_text(json.dumps(summary), encoding="utf-8")
-    tampered = qwen_new_verify_results.verify_run(output)
+    tampered = verify()
     assert any("deterministic selection" in error for error in tampered["errors"])
     summary_path.write_text(original_summary, encoding="utf-8")
 
-    rows = [json.loads(line) for line in original_results.splitlines()]
+    rows = _read_rows(output)
     rows[0]["diagnostic_code"] = "missing-current-target"
-    results.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    tampered = qwen_new_verify_results.verify_run(output)
+    _write_rows(output, rows)
+    tampered = verify()
     assert any("diagnostic code mismatch" in error for error in tampered["errors"])
 
 
-def test_independent_verifier_counts_budget_failure_once(tmp_path) -> None:
+def test_deterministic_verifier_counts_budget_failure_once(tmp_path) -> None:
     import importlib.util
 
     verifier_path = Path(__file__).resolve().parents[1] / "scripts" / "qwen-new-verify_results.py"
@@ -540,7 +574,11 @@ def test_independent_verifier_counts_budget_failure_once(tmp_path) -> None:
     (output / "results.jsonl").write_text(json.dumps({"cut": 1, "evaluation_error": message}) + "\n", encoding="utf-8")
     summary = {
         "profile": UNCONSTRAINED.to_dict(),
+        "supported_subset": leveldb_adapter.SUPPORTED_SUBSET,
         "synchronous": False,
+        "worker_sha256": hashlib.sha256(b"worker").hexdigest(),
+        "preload_sha256": None,
+        "worker_timeout": 1,
         "trace_sha256": hashlib.sha256((output / "trace.jsonl").read_bytes()).hexdigest(),
         "trace_events": 1,
         "crash_cuts": [1],
@@ -550,9 +588,240 @@ def test_independent_verifier_counts_budget_failure_once(tmp_path) -> None:
         "crash_cuts_selected": 1,
         "crash_cuts_omitted": 0,
         "counts": {"enumeration_error": 1},
+        "results": "results.jsonl",
     }
     (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    worker = tmp_path / "worker"
+    worker.write_bytes(b"worker")
 
-    verification = verifier.verify_run(output)
-    assert verification["status"] == "pass", verification["errors"]
+    verification = verifier.verify_run(
+        output, expected_profile=UNCONSTRAINED, max_cuts=32, max_outcomes=1,
+        worker=worker, preload=None,
+    )
+    assert verification["status"] == "fail"
     assert verification["counts"] == {"enumeration_error": 1}
+    assert verification["outcomes_attempted"] == 1
+    assert verification["outcomes_evaluated"] == verification["outcomes_checked"] == 0
+    assert verification["enumeration_errors"] == 1
+    assert any("prevent a passing verification" in error for error in verification["errors"])
+
+    # A larger archived budget must not suppress recomputation with the trusted budget.
+    summary["max_outcomes"] = 99
+    (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    verification = verifier.verify_run(
+        output, expected_profile=UNCONSTRAINED, max_cuts=32, max_outcomes=1,
+        worker=worker, preload=None,
+    )
+    assert verification["enumeration_errors"] == 1
+    assert any("max_outcomes does not match trusted" in error for error in verification["errors"])
+
+
+def test_verifier_recomputes_with_trusted_cut_budget(verifier_run) -> None:
+    output, _worker, _preload, verify = verifier_run
+    baseline = verify()
+    result = verify(max_cuts=2)
+    assert result["status"] == "fail"
+    assert result["crash_cuts_selected"] == 2
+    assert result["outcomes_checked"] < baseline["outcomes_checked"]
+    assert any("trusted max_cuts" in error for error in result["errors"])
+    assert any("unexpected crash cut" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("field", ("first_stdout", "first_stderr", "second_stdout", "second_stderr"))
+def test_verifier_rejects_worker_transcript_tampering(verifier_run, field: str) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    rows[0][field] += "tampered"
+    _write_rows(output, rows)
+    result = verify()
+    assert result["status"] == "fail"
+    assert any(f"{field} differs from archived transcript" in error for error in result["errors"])
+
+
+def test_verifier_normalizes_only_rerun_image_paths(verifier_run, monkeypatch) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    failed = [row for row in rows if row["first_returncode"] != 0]
+    assert failed
+    for row in failed:
+        image = output / "images" / f"cut-{row['cut']:06d}-outcome-{row['index']:06d}"
+        error = f"Invalid argument: {image}: does not exist (create_if_missing is false)"
+        row["recovery_error"] = row["second_recovery_error"] = error
+        row["first_stderr"] = row["second_stderr"] = error
+    _write_rows(output, rows)
+
+    def path_worker(_worker, arguments, *, db, preload, timeout):
+        archived = {path.name: path.read_bytes() for path in db.iterdir() if path.is_file()}
+        error = replay_leveldb_files(archived).error
+        if error:
+            error = f"Invalid argument: {db}: does not exist (create_if_missing is false)"
+        return subprocess.CompletedProcess(arguments, 1 if error else 0, "", error or "")
+
+    monkeypatch.setattr(verify.verifier, "run_worker", path_worker)
+    result = verify()
+    assert result["status"] == "pass", result["errors"]
+
+
+def test_verifier_rejects_recovery_namespace_tampering(verifier_run) -> None:
+    output, _worker, _preload, verify = verifier_run
+    row = _read_rows(output)[0]
+    snapshot = output / row["first_recovery_image"]
+    (snapshot / "injected").write_bytes(b"tampered")
+    row["first_namespace_sha256"] = leveldb_adapter.namespace_digest(snapshot)
+    rows = _read_rows(output)
+    rows[0] = row
+    _write_rows(output, rows)
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("first rerun namespace differs from archived snapshot" in error for error in result["errors"])
+
+
+def test_verifier_rejects_returncode_transcript_tampering(verifier_run) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    rows[0]["second_returncode"] = 7
+    _write_rows(output, rows)
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("return code differs from transcript" in error for error in result["errors"])
+
+
+def test_verifier_requires_complete_golden_cardinality(verifier_run) -> None:
+    output, _worker, _preload, verify = verifier_run
+    with (output / "populate.stdout.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"seqno": 1, "key": "extra", "value_hex": "78"}) + "\n")
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("supported-probe gate" in error and "one WAL write per golden record" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("field", ("profile", "supported_subset"))
+def test_verifier_rejects_profile_and_subset_drift(verifier_run, field: str) -> None:
+    output, _worker, _preload, verify = verifier_run
+    path = output / "summary.json"
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    summary[field] = UNCONSTRAINED.to_dict() if field == "profile" else {**leveldb_adapter.SUPPORTED_SUBSET, "sst": True}
+    path.write_text(json.dumps(summary), encoding="utf-8")
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("profile" in error or "supported subset" in error for error in result["errors"])
+
+
+def test_verifier_rejects_wrong_trusted_profile(verifier_run) -> None:
+    _output, _worker, _preload, verify = verifier_run
+    result = verify(expected_profile=UNCONSTRAINED)
+    assert result["status"] == "fail"
+    assert any("trusted expected profile" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("field", ("first_recovery_image", "recovery_image"))
+def test_verifier_rejects_snapshot_path_escape(verifier_run, field: str) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    rows[0][field] = "../../outside"
+    _write_rows(output, rows)
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("unsafe component" in error for error in result["errors"])
+
+
+def test_verifier_rejects_absolute_snapshot_path(verifier_run, tmp_path) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    rows[0]["recovery_image"] = str(tmp_path / "outside")
+    _write_rows(output, rows)
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("must be relative" in error for error in result["errors"])
+
+
+def test_verifier_rejects_pristine_symlink(verifier_run, tmp_path) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    image = output / "images" / Path(rows[0]["recovery_image"]).name
+    outside = tmp_path / "outside"
+    shutil.copytree(image, outside)
+    shutil.rmtree(image)
+    try:
+        image.symlink_to(outside, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlink creation unavailable: {exc}")
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("symlink" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    (("cut", 1.0), ("index", 0.0), ("first_returncode", 0.0), ("second_returncode", False),
+     ("legal_set_size", 1.0), ("write_prefixes", {"w1": 0.0}), ("namespace_outcomes", {"r1": 1}),
+     ("idempotent", 1)),
+)
+def test_verifier_rejects_non_strict_result_types(verifier_run, field: str, value) -> None:
+    output, _worker, _preload, verify = verifier_run
+    baseline = verify()
+    rows = _read_rows(output)
+    rows[0][field] = value
+    _write_rows(output, rows)
+    result = verify()
+    assert result["status"] == "fail"
+    assert result["outcomes_checked"] == baseline["outcomes_checked"] - 1
+    assert result["evaluation_errors"] == 1
+    assert any("integer" in error or "Boolean" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("artifact", ("LOCK", "LOG", "LOG.old"))
+def test_verifier_rejects_runtime_artifact_directory(verifier_run, artifact: str) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    image = output / "images" / Path(rows[0]["recovery_image"]).name
+    (image / artifact).mkdir()
+    result = verify()
+    assert result["status"] == "fail"
+    assert any(f"runtime artifact {artifact} must be a regular root file" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("artifact", ("LOCK", "LOG", "LOG.old"))
+def test_verifier_rejects_runtime_artifact_symlink(verifier_run, tmp_path, artifact: str) -> None:
+    output, _worker, _preload, verify = verifier_run
+    rows = _read_rows(output)
+    image = output / "images" / Path(rows[0]["recovery_image"]).name
+    target = tmp_path / "target"
+    target.write_bytes(b"")
+    try:
+        (image / artifact).symlink_to(target)
+    except OSError as exc:
+        pytest.skip(f"symlink creation unavailable: {exc}")
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("runtime artifact" in error or "symlink" in error for error in result["errors"])
+
+
+def test_verifier_rejects_empty_directory_in_snapshot(verifier_run) -> None:
+    output, _worker, _preload, verify = verifier_run
+    (output / "snapshot" / "empty").mkdir()
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("directories" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("payload", ('{"cut": 1, "cut": 2}', '{"cut": NaN}', '{"cut": Infinity}', '{"cut": 1e999}'))
+def test_verifier_rejects_ambiguous_or_nonfinite_results_json(verifier_run, payload: str) -> None:
+    output, _worker, _preload, verify = verifier_run
+    (output / "results.jsonl").write_text(payload + "\n", encoding="utf-8")
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("results.jsonl" in error for error in result["errors"])
+
+
+def test_verifier_authenticates_worker_and_preload(verifier_run) -> None:
+    output, worker, preload, verify = verifier_run
+    worker.write_bytes(b"changed worker")
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("worker_sha256" in error for error in result["errors"])
+    worker.write_bytes(b"dummy worker")
+    preload.write_bytes(b"changed preload")
+    result = verify()
+    assert result["status"] == "fail"
+    assert any("preload_sha256" in error for error in result["errors"])

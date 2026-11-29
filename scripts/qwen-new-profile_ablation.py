@@ -15,7 +15,7 @@ def _load_verifier():
     path = Path(__file__).with_name("qwen-new-verify_results.py")
     spec = importlib.util.spec_from_file_location("qwen_new_verify_results", path)
     if spec is None or spec.loader is None:
-        raise ValueError("cannot load independent verifier")
+        raise ValueError("cannot load deterministic revalidator")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -25,7 +25,7 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def analyze(run_root: Path) -> dict[str, object]:
+def analyze(run_root: Path, *, worker: Path, preload: Path, max_cuts: int = 32, max_outcomes: int = 2048) -> dict[str, object]:
     paired_path = run_root / "paired-summary.json"
     if not paired_path.is_file():
         raise ValueError("fresh paired evidence is required; archived post-hoc filtering is not accepted")
@@ -55,9 +55,19 @@ def analyze(run_root: Path) -> dict[str, object]:
         verified_runs: dict[str, object] = {}
         for label, archived in (("unconstrained", unconstrained), ("linux_sync_minimal", constrained)):
             directory = run_root / str(archived["directory"])
-            verification = verifier.verify_run(directory)
+            expected_profile = UNCONSTRAINED if label == "unconstrained" else LINUX_SYNC_MINIMAL
+            verification = verifier.verify_run(
+                directory,
+                expected_profile=expected_profile,
+                max_cuts=max_cuts,
+                max_outcomes=max_outcomes,
+                worker=worker,
+                preload=preload,
+            )
             if verification["status"] != "pass":
-                raise ValueError(f"{directory.name}: independent verification failed: {verification['errors'][:3]}")
+                raise ValueError(f"{directory.name}: deterministic revalidation failed: {verification['errors'][:3]}")
+            if verification["enumeration_errors"] or verification["evaluation_errors"]:
+                raise ValueError(f"{directory.name}: revalidation contains enumeration or evaluation errors")
             if archived["counts"] != verification["counts"]:
                 raise ValueError(f"{directory.name}: paired-summary counts differ from verified result rows")
             if archived["trace_sha256"] != verification["trace_sha256"] or archived["crash_cuts"] != json.loads((directory / "summary.json").read_text(encoding="utf-8"))["crash_cuts"]:
@@ -84,7 +94,7 @@ def analyze(run_root: Path) -> dict[str, object]:
             **verified_runs,
         }
     return {
-        "schema": "crosslayer-fresh-profile-ablation-v3",
+        "schema": "crosslayer-fresh-profile-ablation-v4",
         "paired_summary_sha256": _sha256(paired_path),
         "profiles": {"unconstrained": UNCONSTRAINED.to_dict(), "linux_sync_minimal": LINUX_SYNC_MINIMAL.to_dict()},
         "modes": modes,
@@ -99,10 +109,14 @@ def analyze(run_root: Path) -> dict[str, object]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-root", type=Path, required=True)
+    parser.add_argument("--worker", type=Path, required=True)
+    parser.add_argument("--preload", type=Path, required=True)
+    parser.add_argument("--max-cuts", type=int, default=32)
+    parser.add_argument("--max-outcomes", type=int, default=2048)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        result = analyze(args.run_root)
+        result = analyze(args.run_root, worker=args.worker, preload=args.preload, max_cuts=args.max_cuts, max_outcomes=args.max_outcomes)
     except ValueError as exc:
         parser.exit(1, f"error: {exc}\n")
     args.output.parent.mkdir(parents=True, exist_ok=True)

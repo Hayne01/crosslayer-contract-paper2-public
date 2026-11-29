@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Patch, Rectangle
 
 from crosslayer_contract.events import Trace
+from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
 from crosslayer_contract.leveldb_adapter import parse_golden_records
 
 NAVY = "#17324D"
@@ -124,27 +125,53 @@ def _load_verifier():
     path = Path(__file__).with_name("qwen-new-verify_results.py")
     spec = importlib.util.spec_from_file_location("qwen_new_verify_results", path)
     if spec is None or spec.loader is None:
-        raise ValueError("cannot load independent verifier")
+        raise ValueError("cannot load deterministic revalidator")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def verified_paired_run(run_root: Path, run: dict[str, object]) -> Path:
+def verified_paired_run(
+    run_root: Path,
+    run: dict[str, object],
+    *,
+    worker: Path,
+    preload: Path,
+    max_cuts: int,
+    max_outcomes: int,
+) -> Path:
     directory = run_root / str(run["directory"])
     archived = json.loads((directory / "verification.json").read_text(encoding="utf-8"))
-    verification = _load_verifier().verify_run(directory)
+    profile_name = str(run["profile"]["name"])
+    expected_profile = UNCONSTRAINED if profile_name == "unconstrained" else LINUX_SYNC_MINIMAL
+    verification = _load_verifier().verify_run(
+        directory,
+        expected_profile=expected_profile,
+        max_cuts=max_cuts,
+        max_outcomes=max_outcomes,
+        worker=worker,
+        preload=preload,
+    )
     if verification.get("status") != "pass" or verification.get("errors"):
-        raise ValueError(f"{directory.name}: independent verification did not pass")
+        raise ValueError(f"{directory.name}: deterministic revalidation did not pass")
+    if verification.get("enumeration_errors") or verification.get("evaluation_errors"):
+        raise ValueError(f"{directory.name}: revalidation contains enumeration or evaluation errors")
     if archived != verification:
         raise ValueError(f"{directory.name}: verification receipt does not match fresh recomputation")
     results = directory / str(run["results"])
     if hashlib.sha256(results.read_bytes()).hexdigest() != verification.get("results_sha256"):
-        raise ValueError(f"{directory.name}: results changed after independent verification")
+        raise ValueError(f"{directory.name}: results changed after deterministic revalidation")
     return directory
 
 
-def load_paired_summary(run_root: Path) -> dict[str, object]:
+def load_paired_summary(
+    run_root: Path,
+    *,
+    worker: Path,
+    preload: Path,
+    max_cuts: int,
+    max_outcomes: int,
+) -> dict[str, object]:
     paired_path = run_root / "paired-summary.json"
     if not paired_path.is_file():
         raise ValueError("fresh paired evidence is required; legacy archived filtering is not accepted")
@@ -172,7 +199,14 @@ def load_paired_summary(run_root: Path) -> dict[str, object]:
         expected_trace = Trace.from_jsonl(population_trace)
         expected_records = parse_golden_records(population_records.read_text(encoding="utf-8"))
         for run in runs.values():
-            directory = verified_paired_run(run_root, run)
+            directory = verified_paired_run(
+                run_root,
+                run,
+                worker=worker,
+                preload=preload,
+                max_cuts=max_cuts,
+                max_outcomes=max_outcomes,
+            )
             if hashlib.sha256((directory / "trace.jsonl").read_bytes()).hexdigest() != run["trace_sha256"]:
                 raise ValueError(f"{directory.name}: evaluated trace hash mismatch")
             if run["trace_sha256"] != pair["trace_sha256"]:
@@ -237,12 +271,27 @@ def current_namespace_events(trace_path: Path) -> tuple[str, str, str]:
     return renames[0], renames[1], unlinks[0]
 
 
-def outcomes_figure(run_root: Path, output: Path) -> None:
-    paired = load_paired_summary(run_root)
+def outcomes_figure(
+    run_root: Path,
+    output: Path,
+    *,
+    worker: Path,
+    preload: Path,
+    max_cuts: int,
+    max_outcomes: int,
+) -> None:
+    paired = load_paired_summary(run_root, worker=worker, preload=preload, max_cuts=max_cuts, max_outcomes=max_outcomes)
     rows_by_mode: dict[str, list[dict[str, object]]] = {}
     directories: dict[str, Path] = {}
     for mode in ("async", "sync"):
-        directory = verified_paired_run(run_root, paired["pairs"][mode]["runs"]["linux-sync-minimal"])
+        directory = verified_paired_run(
+            run_root,
+            paired["pairs"][mode]["runs"]["linux-sync-minimal"],
+            worker=worker,
+            preload=preload,
+            max_cuts=max_cuts,
+            max_outcomes=max_outcomes,
+        )
         directories[mode] = directory
         rows_by_mode[mode] = load_rows(directory / "results.jsonl")
     counts = {mode: outcome_counts(rows) for mode, rows in rows_by_mode.items()}
@@ -508,7 +557,7 @@ def profile_figure(output: Path, profile_path: Path, unconstrained_path: Path, c
     profile_data = json.loads(profile_path.read_text(encoding="utf-8"))
     unconstrained = json.loads(unconstrained_path.read_text(encoding="utf-8"))
     constrained = json.loads(constrained_path.read_text(encoding="utf-8"))
-    if profile_data.get("schema") != "crosslayer-fresh-profile-ablation-v3":
+    if profile_data.get("schema") != "crosslayer-fresh-profile-ablation-v4":
         raise ValueError("invalid fresh profile ablation schema")
     sync_pair = profile_data["modes"]["sync"]
     for label, data in (("unconstrained", unconstrained), ("linux-sync-minimal", constrained)):
@@ -677,6 +726,10 @@ def physical_figure(data: dict[str, object], output: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-root", type=Path, required=True)
+    parser.add_argument("--worker", type=Path, required=True)
+    parser.add_argument("--preload", type=Path, required=True)
+    parser.add_argument("--max-cuts", type=int, default=32)
+    parser.add_argument("--max-outcomes", type=int, default=2048)
     parser.add_argument("--powercut-root", type=Path)
     parser.add_argument("--profile-data", type=Path)
     parser.add_argument("--bound-unconstrained", type=Path)
@@ -686,7 +739,14 @@ def main() -> int:
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     architecture_figure(args.output)
-    outcomes_figure(args.run_root.resolve(), args.output.resolve())
+    outcomes_figure(
+        args.run_root.resolve(),
+        args.output.resolve(),
+        worker=args.worker.resolve(),
+        preload=args.preload.resolve(),
+        max_cuts=args.max_cuts,
+        max_outcomes=args.max_outcomes,
+    )
     if args.profile_data is not None:
         if args.bound_unconstrained is None or args.bound_profile is None:
             parser.error("--profile-data requires --bound-unconstrained and --bound-profile")

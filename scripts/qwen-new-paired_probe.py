@@ -46,7 +46,7 @@ def run_paired(args: argparse.Namespace) -> dict[str, object]:
             raise RuntimeError(f"{mode} populate failed with exit code {populated.returncode}: {populated.stderr.strip()}")
         records = parse_golden_records(populated.stdout)
         trace = Trace.from_jsonl(trace_path)
-        validate_supported_probe(trace, golden_log_at(records, trace, len(trace.events), synchronous=synchronous))
+        validate_supported_probe(trace, golden_log_at(records, trace, len(trace.events), synchronous=synchronous, require_complete=True))
         runs: dict[str, object] = {}
         for profile in (UNCONSTRAINED, LINUX_SYNC_MINIMAL):
             run_output = output / f"leveldb-probe-{mode}-{profile.name}"
@@ -115,7 +115,7 @@ def main() -> int:
     failed = False
     for pair in result["pairs"].values():
         for run in pair["runs"].values():
-            failed = failed or bool(run["counts"].get("evaluation_error", 0))
+            failed = failed or bool(run["counts"].get("evaluation_error", 0)) or bool(run["counts"].get("enumeration_error", 0))
     return 1 if failed else 0
 
 

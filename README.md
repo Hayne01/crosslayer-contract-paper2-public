@@ -17,13 +17,13 @@ This artifact implements an executable first step toward cross-layer crash-consi
 - A key-level durable-contract checker, versioned recovery-diagnostic whitelist, namespace hashes, and an unconditional second-restart idempotence check.
 - A LevelDB WAL/MANIFEST/CURRENT replay oracle for empty snapshots without SST files.
 - A LevelDB C-API worker and Linux `LD_PRELOAD` syscall recorder.
-- Fresh same-trace constrained/unconstrained probes plus an independent exhaustive-JSON verifier that re-enumerates, re-renders, replays, and recomputes classifications without invoking the worker.
+- Fresh same-trace constrained/unconstrained probes plus a separate-process deterministic revalidator that re-enumerates, re-renders, replays, recomputes classifications, and reruns the worker to authenticate archived transcripts. The revalidator shares core model components with the producer; it is not an independently implemented oracle.
 - End-to-end LevelDB probe that records, truncates, materializes, reopens, and scans crash images.
 - A QEMU/ext4/XFS/F2FS power-cut pilot with a volatile NBD device that commits guest writes only on flush or FUA.
 
 ## Current evidence boundary
 
-The Python core has deterministic unit tests. GitHub Actions runs fresh asynchronous and synchronous paired probes: each mode is populated once, then the unconstrained and Linux-closure profiles are independently enumerated and evaluated from the same recorded trace and cut set. A successful workflow means the harness ran without evaluation or enumeration errors and the independent verifier passed; it does not mean LevelDB is correct or defective. For the supported empty-snapshot, no-SST subset, the oracle parses CURRENT and MANIFEST, replays physical WAL records with CRC32C and WriteBatch decoding, and requires the worker's recovered state or recognized open error to match replay. A worker/replay disagreement is an evaluation error, not a defect. SST replay and full engine semantics remain unsupported.
+The Python core has deterministic unit tests. GitHub Actions runs fresh asynchronous and synchronous paired probes: each mode is populated once, then the unconstrained and Linux-closure profiles are independently enumerated and evaluated from the same recorded trace and cut set. A successful workflow means the harness ran without evaluation or enumeration errors and the deterministic revalidator passed, including worker-transcript reruns; it does not mean LevelDB is correct or defective. For the supported empty-snapshot, no-SST subset, the oracle parses CURRENT and restricted no-table MANIFEST metadata, replays physical WAL records with CRC32C and WriteBatch decoding, and requires the worker's recovered state or recognized open error to match replay. A worker/replay disagreement is an evaluation error, not a defect. SST replay and full engine semantics remain unsupported.
 
 An ACK records successful return from `put`. It creates a durable requirement only in synchronous mode; an acknowledged asynchronous write remains optional after a crash.
 
@@ -50,13 +50,26 @@ python scripts/qwen-new-paired_probe.py \
   --count 3 \
   --mode both \
   --max-cuts 32 \
-  --max-outcomes 64
-for run in runs/qwen-new-paired/leveldb-probe-*-*; do
-  python scripts/qwen-new-verify_results.py --run "$run"
-done
+  --max-outcomes 2048
+python scripts/qwen-new-verify_results.py \
+  --run runs/qwen-new-paired/leveldb-probe-async-unconstrained \
+  --profile unconstrained --max-cuts 32 --max-outcomes 2048 \
+  --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+python scripts/qwen-new-verify_results.py \
+  --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal \
+  --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 \
+  --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+python scripts/qwen-new-verify_results.py \
+  --run runs/qwen-new-paired/leveldb-probe-sync-unconstrained \
+  --profile unconstrained --max-cuts 32 --max-outcomes 2048 \
+  --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+python scripts/qwen-new-verify_results.py \
+  --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
+  --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 \
+  --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
 ```
 
-The paired output directory must be absent or empty. The probe never silently truncates an oversized outcome space: each rejected cut is recorded as `enumeration_error`. Selected-cut sampling records both selected and omitted cut counts. The independent verifier checks every selected cut against fresh enumeration and fails on missing, duplicate, reordered, tampered, or misclassified outcomes.
+The paired output directory must be absent or empty. The probe never silently truncates an oversized outcome space: each rejected cut is recorded as `enumeration_error`, and either probe CLI exits nonzero if any enumeration or evaluation error occurs. Selected-cut sampling records both selected and omitted cut counts. The deterministic revalidator requires trusted profile/budget arguments, fails closed on enumeration errors, checks every selected cut against fresh enumeration, reruns the worker to authenticate raw transcripts, and fails on missing, duplicate, reordered, tampered, misclassified, or unsafe artifacts. It shares enumerator, renderer, replay, and oracle components with the producer, so it is not an independently implemented reference checker.
 
 ## VM power-cut pilot
 
@@ -124,6 +137,10 @@ The repair scenario first creates a database with a synchronous put, fsyncs the 
 python -m pip install matplotlib
 python scripts/qwen-new-profile_ablation.py \
   --run-root runs/qwen-new-paired \
+  --worker build/leveldb_worker \
+  --preload build/libcrosslayer_syscall.so \
+  --max-cuts 32 \
+  --max-outcomes 2048 \
   --output paper/figures/qwen-new-profile-data.json
 python scripts/qwen-new-bind_audits.py \
   --source-root . \
@@ -141,6 +158,10 @@ python scripts/qwen-new-bind_audits.py \
   --output paper/figures/qwen-new-bound-audits-profile.json
 python scripts/qwen-new-make_figures.py \
   --run-root runs/qwen-new-paired \
+  --worker build/leveldb_worker \
+  --preload build/libcrosslayer_syscall.so \
+  --max-cuts 32 \
+  --max-outcomes 2048 \
   --powercut-root runs/qwen-new-ci-46238127559 \
   --profile-data paper/figures/qwen-new-profile-data.json \
   --bound-unconstrained paper/figures/qwen-new-bound-audits-unconstrained.json \
@@ -148,14 +169,14 @@ python scripts/qwen-new-make_figures.py \
   --trials 5
 ```
 
-The figure script accepts only fresh paired runs whose four independent verification reports pass and whose result hashes are unchanged. It recomputes outcome counts and namespace-event labels, validates the source-bound evidence hashes, validates raw physical evidence when supplied, and writes vector PDF/SVG figures plus SHA-256 provenance JSON under `paper/figures/`. The Linux-closure bound audit uses its already freshly enumerated result set with `--profile none`; it does not filter archived vectors again.
+The figure script accepts only fresh paired runs whose four deterministic revalidation reports pass and whose result hashes are unchanged. It recomputes outcome counts and namespace-event labels, validates the source-bound evidence hashes, validates raw physical evidence when supplied, and writes vector PDF/SVG figures plus SHA-256 provenance JSON under `paper/figures/`. The Linux-closure bound audit uses its already freshly enumerated result set with `--profile none`; it does not filter archived vectors again.
 
 ## Interpretation
 
-- `pass`: worker recovery matches LevelDB replay and satisfies the implemented durable-contract and seqno checks; failed opens are legal only when the versioned whitelist recognizes the same stable diagnostic on both restarts and all three namespace hashes match.
+- `pass`: worker recovery matches LevelDB replay and satisfies the implemented durable-contract and seqno checks; failed opens are legal only when the versioned whitelist recognizes the same stable diagnostic on both restarts and the protected namespace is byte-identical across pristine/first/second images. Raw full-namespace hashes are retained, but `LOCK`, `LOG`, and `LOG.old` may be created or appended as regular files.
 - `true_violation`: replay predicts a state or recovery error that violates a durable requirement; this is not automatically a physically reproduced engine defect.
 - `oracle_policy_mismatch`: a recovery diagnostic is unrecognized, worker/replay diagnostics disagree, or the second restart changes state/namespace without a stable outcome.
 - `evaluation_error`: the harness could not materialize or evaluate the outcome, or worker behavior disagreed with physical replay.
 - `enumeration_error`: the bounded outcome space exceeded its declared limit.
 
-Every probe outcome is labeled `evidence_origin=materialized_crash_image` and `reachability=unproven`. The verifier reconstructs the pre-recovery namespace digest from manifest hashes and independently recomputes replay, idempotence, classification, per-cut enumeration, and summary counts. T1 requires a physically reproduced violation. T2 requires a constructible path under stated conditions. T3 requires violating the assumed file-system contract. The materialized probe outcomes are not T1 evidence; only the separately validated repair pilot supplies T1 candidate evidence under its declared device model.
+Every probe outcome is labeled `evidence_origin=materialized_crash_image` and `reachability=unproven`. The revalidator reconstructs the pre-recovery namespace digest from the actual pristine snapshot and deterministically recomputes replay, recovery-stability-v2, classification, per-cut enumeration, and summary counts, then reruns the worker to authenticate archived transcripts. It shares core model components with the producer. T1 requires a physically reproduced violation. T2 requires a constructible path under stated conditions. T3 requires violating the assumed file-system contract. The materialized probe outcomes are not T1 evidence; only the separately validated repair pilot supplies T1 candidate evidence under its declared device model.

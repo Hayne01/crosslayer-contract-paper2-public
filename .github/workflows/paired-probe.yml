@@ -58,16 +58,20 @@ jobs:
             --mode both \
             --max-cuts 32 \
             --max-outcomes 2048
-      - name: Independently verify exhaustive JSON
+      - name: Revalidate exhaustive JSON and worker transcripts
         run: |
-          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-unconstrained
-          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal
-          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-unconstrained
-          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-unconstrained --profile unconstrained --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-unconstrained --profile unconstrained --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+          python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
       - name: Analyze fresh paired and source-bound evidence
         run: |
           python scripts/qwen-new-profile_ablation.py \
             --run-root runs/qwen-new-paired \
+            --worker build/leveldb_worker \
+            --preload build/libcrosslayer_syscall.so \
+            --max-cuts 32 \
+            --max-outcomes 2048 \
             --output paper/figures/qwen-new-profile-data.json
           python scripts/qwen-new-bind_audits.py \
             --source-root . \
@@ -87,6 +91,10 @@ jobs:
         run: |
           python scripts/qwen-new-make_figures.py \
             --run-root runs/qwen-new-paired \
+            --worker build/leveldb_worker \
+            --preload build/libcrosslayer_syscall.so \
+            --max-cuts 32 \
+            --max-outcomes 2048 \
             --profile-data paper/figures/qwen-new-profile-data.json \
             --bound-unconstrained paper/figures/qwen-new-bound-audits-unconstrained.json \
             --bound-profile paper/figures/qwen-new-bound-audits-profile.json

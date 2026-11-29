@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
+
 
 pytest.importorskip("matplotlib")
 
@@ -76,6 +78,7 @@ def _write_paired_fixture(root: Path) -> None:
             runs[profile] = {
                 "directory": directory.name,
                 "results": "results.jsonl",
+                "profile": (UNCONSTRAINED if profile == "unconstrained" else LINUX_SYNC_MINIMAL).to_dict(),
                 "trace_sha256": trace_sha256,
                 "crash_cuts": [1, 2],
             }
@@ -94,7 +97,7 @@ def _write_paired_fixture(root: Path) -> None:
 
 
 def test_paired_loader_rejects_legacy_and_post_verification_tampering(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_verify(directory: Path) -> dict[str, object]:
+    def fake_verify(directory: Path, **kwargs) -> dict[str, object]:
         return {
             "status": "pass",
             "errors": [],
@@ -102,17 +105,18 @@ def test_paired_loader_rejects_legacy_and_post_verification_tampering(tmp_path: 
         }
 
     monkeypatch.setattr(figures, "_load_verifier", lambda: SimpleNamespace(verify_run=fake_verify))
+    parameters = {"worker": tmp_path / "worker", "preload": tmp_path / "preload", "max_cuts": 32, "max_outcomes": 2048}
     with pytest.raises(ValueError, match="fresh paired evidence"):
-        figures.load_paired_summary(tmp_path)
+        figures.load_paired_summary(tmp_path, **parameters)
     _write_paired_fixture(tmp_path)
-    assert figures.load_paired_summary(tmp_path)["schema"] == "crosslayer-fresh-paired-probe-v2"
+    assert figures.load_paired_summary(tmp_path, **parameters)["schema"] == "crosslayer-fresh-paired-probe-v2"
     results = tmp_path / "leveldb-probe-sync-linux-sync-minimal" / "results.jsonl"
     results.write_text("{}\n{}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="verification receipt does not match fresh recomputation"):
-        figures.load_paired_summary(tmp_path)
+        figures.load_paired_summary(tmp_path, **parameters)
 
 
-def test_profile_figure_consumes_fresh_v3_without_post_hoc_filtering(tmp_path: Path) -> None:
+def test_profile_figure_consumes_fresh_v4_without_post_hoc_filtering(tmp_path: Path) -> None:
     modes = {}
     for mode in ("async", "sync"):
         modes[mode] = {
@@ -121,7 +125,7 @@ def test_profile_figure_consumes_fresh_v3_without_post_hoc_filtering(tmp_path: P
             "linux_sync_minimal": {"counts": {"pass": 3, "true_violation": 2}, "results_sha256": f"{mode}-l"},
         }
     profile_path = tmp_path / "profile.json"
-    profile_path.write_text(json.dumps({"schema": "crosslayer-fresh-profile-ablation-v3", "modes": modes}), encoding="utf-8")
+    profile_path.write_text(json.dumps({"schema": "crosslayer-fresh-profile-ablation-v4", "modes": modes}), encoding="utf-8")
     bound_paths = {}
     for key, suffix in (("unconstrained", "u"), ("linux-sync-minimal", "l")):
         data = {

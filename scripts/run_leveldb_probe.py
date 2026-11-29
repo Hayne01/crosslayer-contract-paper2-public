@@ -23,6 +23,10 @@ from crosslayer_contract.leveldb_adapter import (
 from crosslayer_contract.materialize import materialize_crash_image, render_crash_files
 
 
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def select_cuts(cuts: list[int], maximum: int) -> list[int]:
     if maximum < 1:
         raise ValueError("max-cuts must be positive")
@@ -59,7 +63,7 @@ def evaluate_trace(
         "".join(json.dumps(record, sort_keys=True) + "\n" for record in records), encoding="utf-8"
     )
     (output / "populate.stderr.txt").write_text(populate_stderr, encoding="utf-8")
-    full_log = golden_log_at(records, trace, len(trace.events), synchronous=synchronous)
+    full_log = golden_log_at(records, trace, len(trace.events), synchronous=synchronous, require_complete=True)
     validate_supported_probe(trace, full_log)
     all_cuts = crash_cuts(trace)
     cuts = select_cuts(all_cuts, max_cuts)
@@ -109,6 +113,10 @@ def evaluate_trace(
                             "second_recovery_error": check.second_recovery_error,
                             "second_returncode": check.second_returncode,
                             "first_returncode": check.first_returncode,
+                            "first_stdout": check.first_stdout,
+                            "first_stderr": check.first_stderr,
+                            "second_stdout": check.second_stdout,
+                            "second_stderr": check.second_stderr,
                             "diagnostic_code": check.diagnostic_code,
                             "diagnostic_policy_version": check.diagnostic_policy_version,
                             "recovery_stability_policy_version": check.recovery_stability_policy_version,
@@ -135,6 +143,9 @@ def evaluate_trace(
         "synchronous": synchronous,
         "trace_sha256": hashlib.sha256(trace_path.read_bytes()).hexdigest(),
         "trace_events": len(trace.events),
+        "worker_sha256": _sha256(worker),
+        "preload_sha256": None if preload is None else _sha256(preload),
+        "worker_timeout": timeout,
         "crash_cuts": cuts,
         "max_cuts": max_cuts,
         "max_outcomes": max_outcomes,
@@ -207,7 +218,7 @@ def main() -> int:
     except (ValueError, RuntimeError) as exc:
         parser.exit(1, f"error: {exc}\n")
     print(json.dumps(summary, indent=2, sort_keys=True))
-    return 1 if summary["counts"].get("evaluation_error", 0) else 0
+    return 1 if summary["counts"].get("evaluation_error", 0) or summary["counts"].get("enumeration_error", 0) else 0
 
 
 if __name__ == "__main__":

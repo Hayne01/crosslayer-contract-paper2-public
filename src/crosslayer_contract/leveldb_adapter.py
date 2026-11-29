@@ -46,6 +46,10 @@ class RecoveryCheck:
     second_recovery_error: str | None
     first_returncode: int
     second_returncode: int
+    first_stdout: str
+    first_stderr: str
+    second_stdout: str
+    second_stderr: str
     recovery_stability_policy_version: str = RECOVERY_STABILITY_POLICY_VERSION
 
 
@@ -120,6 +124,10 @@ def protected_namespace_digest(snapshot: Mapping[str, tuple[str, str]]) -> str:
     return _namespace_digest({name: entry for name, entry in snapshot.items() if name not in RUNTIME_ARTIFACTS})
 
 
+def namespace_objects_supported(snapshot: Mapping[str, tuple[str, str]]) -> bool:
+    return all(kind == "file" and "/" not in name for name, (kind, _) in snapshot.items())
+
+
 def unexpected_recovery_paths(snapshot: Mapping[str, tuple[str, str]]) -> list[str]:
     return sorted(name for name in snapshot if name not in RUNTIME_ARTIFACTS and RECOVERY_PATH_PATTERN.fullmatch(name) is None)
 
@@ -159,6 +167,7 @@ def golden_log_at(
     cut: int,
     *,
     synchronous: bool | None = True,
+    require_complete: bool = False,
 ) -> GoldenLog:
     prefix = Trace(trace.events[:cut])
     acknowledged = {
@@ -173,11 +182,18 @@ def golden_log_at(
         and event.type in {EventType.WRITE, EventType.PWRITE}
         and (event.path or "").endswith(".log")
     ]
+    if require_complete and len(wal_writes) != len(records):
+        raise ValueError("supported subset requires one WAL write per golden record")
     if len(wal_writes) > len(records):
         raise ValueError("trace contains more WAL writes than golden records")
+    record_seqnos = [int(record["seqno"]) for record in records]
+    if record_seqnos != list(range(1, len(records) + 1)):
+        raise ValueError("supported subset requires contiguous golden record sequence numbers")
     included = records[: len(wal_writes)]
-    if any(int(record["seqno"]) != index for index, record in enumerate(included, 1)):
-        raise ValueError("supported subset requires one contiguous WAL record per put")
+    if acknowledged - set(range(1, len(wal_writes) + 1)):
+        raise ValueError("successful acknowledgement has no preceding WAL write")
+    if require_complete and acknowledged != set(record_seqnos):
+        raise ValueError("supported subset requires one successful acknowledgement per golden record")
 
     def requires_sync(record: Mapping[str, object]) -> bool:
         if "sync" in record:
@@ -315,6 +331,9 @@ def check_recovery(
             and protected_namespace_digest(pre_snapshot)
             == protected_namespace_digest(first_state_snapshot)
             == protected_namespace_digest(second_state_snapshot)
+            and namespace_objects_supported(pre_snapshot)
+            and namespace_objects_supported(first_state_snapshot)
+            and namespace_objects_supported(second_state_snapshot)
         )
         if first_code != replay_code:
             result = OracleResult(
@@ -339,6 +358,10 @@ def check_recovery(
             second_error,
             first.returncode,
             second.returncode,
+            first.stdout,
+            first.stderr,
+            second.stdout,
+            second.stderr,
         )
 
     if replay.error is not None:
@@ -364,10 +387,19 @@ def check_recovery(
             second_error,
             first.returncode,
             second.returncode,
+            first.stdout,
+            first.stderr,
+            second.stdout,
+            second.stderr,
         )
     second_actual = parse_scan(second.stdout)
     unexpected = unexpected_recovery_paths(first_state_snapshot) + unexpected_recovery_paths(second_state_snapshot)
-    idempotent = actual == second_actual and not unexpected
+    idempotent = (
+        actual == second_actual
+        and not unexpected
+        and namespace_objects_supported(first_state_snapshot)
+        and namespace_objects_supported(second_state_snapshot)
+    )
     result = _with_idempotence(result, idempotent, "second recovery restart did not preserve a stable supported recovery state")
     return RecoveryCheck(
         result.classification,
@@ -385,6 +417,10 @@ def check_recovery(
         None,
         first.returncode,
         second.returncode,
+        first.stdout,
+        first.stderr,
+        second.stdout,
+        second.stderr,
     )
 
 

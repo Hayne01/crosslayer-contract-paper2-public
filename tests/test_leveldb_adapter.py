@@ -73,5 +73,5 @@ def test_golden_log_uses_each_records_sync_field() -> None:
 
 def test_golden_log_rejects_noncontiguous_record_mapping() -> None:
     records = parse_golden_records('{"seqno":2,"key":"a","value_hex":"31","acknowledged":true}\n')
-    with pytest.raises(ValueError, match="one contiguous WAL record"):
+    with pytest.raises(ValueError, match="contiguous golden record sequence numbers"):
         golden_log_at(records, Trace((wal_write(1),)), 1)
