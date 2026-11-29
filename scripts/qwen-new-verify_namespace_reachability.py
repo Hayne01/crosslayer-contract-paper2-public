@@ -55,7 +55,7 @@ def decode_log(data: bytes) -> tuple[int, list[dict[str, Any]]]:
         if offset + 32 > len(data):
             raise ValueError("truncated header")
         sector, sectors, flags, data_len = struct.unpack_from("<QQQQ", data, offset)
-        length = sectors * sector_size if sectors else data_len
+        length = 0 if flags & DISCARD else sectors * sector_size if sectors else data_len
         payload_start = offset + 32
         payload_end = payload_start + length
         following = ((payload_end + sector_size - 1) // sector_size) * sector_size
@@ -81,7 +81,10 @@ def decode_log(data: bytes) -> tuple[int, list[dict[str, Any]]]:
 def replay(image: bytearray, entry: dict[str, Any], sector_size: int) -> None:
     if entry["flags"] & MARK:
         return
-    payload = entry["payload"]
+    if entry["flags"] & DISCARD:
+        payload = bytes(entry["nr_sectors"] * sector_size)
+    else:
+        payload = entry["payload"]
     if not payload:
         return
     start = entry["sector"] * sector_size
@@ -139,6 +142,8 @@ def verify(root: Path) -> dict[str, object]:
     expected_target = any(record["classification"] == "unlink_only_target" for record in records)
     if expected_target != summary["target_reached"]:
         raise ValueError("target status mismatch")
+    if expected_target and not any(state["classification"] == "unlink_only_target" for state in summary["observed_states"]):
+        raise ValueError("target has no preserved observed state")
     expected_status = "target_reached" if expected_target else "target_not_reached_in_bounded_prefixes"
     if summary["status"] != expected_status:
         raise ValueError("status mismatch")

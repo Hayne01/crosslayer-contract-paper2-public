@@ -98,7 +98,10 @@ def parse_log(data: bytes) -> tuple[int, list[LogEntry]]:
         sector, nr_sectors, flags, data_len = struct.unpack_from("<QQQQ", data, offset)
         if nr_sectors and (flags & LOG_MARK_FLAG):
             raise ValueError(f"mark entry {index} has a sector payload")
-        payload_size = nr_sectors * sector_size if nr_sectors else data_len
+        if flags & LOG_DISCARD_FLAG:
+            payload_size = 0
+        else:
+            payload_size = nr_sectors * sector_size if nr_sectors else data_len
         payload_start = offset + 32
         payload_end = payload_start + payload_size
         next_offset = (payload_end + sector_size - 1) // sector_size * sector_size
@@ -124,19 +127,21 @@ def apply_entry(image: bytearray, entry: LogEntry, sector_size: int) -> None:
         raise ValueError(f"invalid sector size: {sector_size}")
     if entry.flags & LOG_MARK_FLAG:
         return
-    size = entry.nr_sectors * sector_size if entry.nr_sectors else len(entry.payload)
-    if size != len(entry.payload):
-        raise ValueError(f"entry {entry.index} payload length does not match sector count")
+    if entry.flags & LOG_DISCARD_FLAG:
+        size = entry.nr_sectors * sector_size
+        payload = b"\x00" * size
+    else:
+        payload = entry.payload
+        size = len(payload)
+        if entry.nr_sectors and size != entry.nr_sectors * sector_size:
+            raise ValueError(f"entry {entry.index} payload length does not match sector count")
     if not size:
         return
     start = entry.sector * sector_size
     end = start + size
     if end > len(image):
         raise ValueError(f"entry {entry.index} writes outside image")
-    if entry.flags & LOG_DISCARD_FLAG:
-        image[start:end] = b"\x00" * size
-    else:
-        image[start:end] = entry.payload
+    image[start:end] = payload
 
 
 def namespace_via_debugfs(image: Path, scratch: Path) -> dict[str, Any]:

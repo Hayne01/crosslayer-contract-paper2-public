@@ -24,7 +24,8 @@ def make_log(records: list[tuple[int, int, bytes]]) -> bytes:
     for sector, flags, payload in records:
         nr_sectors = len(payload) // sector_size if payload else 0
         data.extend(struct.pack("<QQQQ", sector, nr_sectors, flags, len(payload) if flags & reachability.LOG_MARK_FLAG else 0))
-        data.extend(payload)
+        if not flags & reachability.LOG_DISCARD_FLAG:
+            data.extend(payload)
         data.extend(b"\x00" * (-len(data) % sector_size))
     struct.pack_into("<QQQI", data, 0, reachability.LOG_MAGIC, 1, len(records), sector_size)
     return bytes(data)
@@ -73,8 +74,16 @@ def test_parse_log_rejects_mark_with_sector_payload() -> None:
 def test_apply_entry_replays_and_discards() -> None:
     image = bytearray(b"a" * 2048)
     entries = reachability.parse_log(
-        make_log([(1, 0, b"b" * 512), (2, reachability.LOG_DISCARD_FLAG, b"c" * 512)])
+        make_log(
+            [
+                (1, 0, b"b" * 512),
+                (2, reachability.LOG_DISCARD_FLAG, b"c" * 512),
+                (0, reachability.LOG_MARK_FLAG, b"after-discard"),
+            ]
+        )
     )[1]
+    assert entries[1].payload == b""
+    assert entries[2].as_json()["mark"] == "after-discard"
 
     for entry in entries:
         reachability.apply_entry(image, entry, 512)
