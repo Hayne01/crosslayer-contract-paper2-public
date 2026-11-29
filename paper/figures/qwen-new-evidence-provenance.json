@@ -12,7 +12,8 @@
     "qwen-new-physical.svg": "c8f3a1fa52fd8206f7b5be3b099a4f39476632c574ab74e19160a57030c03e12",
     "qwen-new-profile-data.json": "f81c88cc0ad89fcd1f358ec99f6ae1c03f9e4957dac99fe5f4ffe380f81a9290",
     "qwen-new-profile.pdf": "03f92b54222f95b2ddb0c50a3ab44134e99893c9a2d5599920ea18ffbe4da2de",
-    "qwen-new-profile.svg": "11d3fb60ffad67afe80b589250c95aa20279deb0fe0095cb14061c3a27f35877"
+    "qwen-new-profile.svg": "11d3fb60ffad67afe80b589250c95aa20279deb0fe0095cb14061c3a27f35877",
+    "qwen-new-selection-baseline.json": "b336705b07d274ee1609ada47cac629399e6222f3213c467135819afdf351eb7"
   },
   "local_validation": [
     "All four result-file SHA-256 values equal archived deterministic-revalidation receipts.",
@@ -20,15 +21,37 @@
     "Population and evaluated traces are semantically equal after recorded path normalization.",
     "Both source-bound audit JSON files were exactly reproduced from pinned sources, traces, and results.",
     "Profile and outcomes figure-data JSON files were checked against raw result hashes and receipts.",
-    "Fresh SVG labels contain 92/72 outcomes and six constrained stale-CURRENT images; stale 162/122/18 labels are absent."
+    "Fresh SVG labels contain 92/72 outcomes and six constrained stale-CURRENT images; stale 162/122/18 labels are absent.",
+    "The equal-budget baseline exactly re-enumerates all 72 constrained synchronous outcomes and reproduces byte-identical JSON on repeated runs.",
+    "Permuting every result label leaves both deterministic selection hashes and all anchor-external synthetic-label recall values unchanged."
   ],
   "manuscript": {
-    "bytes": 421342,
+    "bytes": 424449,
     "latex_warnings": 0,
-    "pages": 11,
+    "pages": 12,
     "path": "paper/main.pdf",
-    "sha256": "8c0b7f922d9291adb6f82fc749360f547925d05a36177739694d9c8856ab38f0",
-    "visual_review": "all 11 pages rendered and inspected"
+    "sha256": "c05e2a4446cbd3b6a9a9eac3400c4e8841624c57a064dfe0c924fd0bebdbceee",
+    "visual_review": "all 12 pages rendered and inspected; revised pages 6-12 rechecked after adding the selection study"
+  },
+  "selection_baseline_study": {
+    "schema": "crosslayer-selection-baseline-v1",
+    "json_sha256": "b336705b07d274ee1609ada47cac629399e6222f3213c467135819afdf351eb7",
+    "pool_size": 72,
+    "true_violations": 6,
+    "structural_anchor_size": 10,
+    "legal_anchor_outcomes": 4,
+    "random_trials_per_budget": 2000,
+    "budgets": [8, 16, 24, 36],
+    "budget_16": {
+      "random_mean_hits": 1.34,
+      "random_exact_expected_hits": 1.3333333333333333,
+      "anchor_aware_hits": 6,
+      "anchor_aware_precision": 0.375,
+      "generic_hits": 1,
+      "anchor_aware_synthetic_positive_mean_recall": 0.09733333333333333,
+      "synthetic_positive_random_reference_recall": 0.25806451612903225
+    },
+    "evidence_scope": "Retrospective selection-only comparison; synthetic positives are label mutations, not injected faults; no runtime, ALICE, or B3 comparison."
   },
   "paired_model_study": {
     "artifact_bytes": 70912864,

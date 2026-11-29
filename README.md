@@ -126,6 +126,12 @@ All 37 selected cuts were covered with zero omissions, enumeration errors, evalu
 
 The six constrained synchronous violations preserve `e15`, lose `e32`, and persist `e33`, leaving `CURRENT` pointed at a deleted MANIFEST. They are model outcomes with unproven physical reachability. The physical repair pilot below removes `CURRENT` explicitly and is a different namespace state; it must not be presented as reproduction of these six images.
 
+## Equal-budget selection study (2026-11-29)
+
+[`scripts/qwen-new-selection_baseline.py`](scripts/qwen-new-selection_baseline.py) re-enumerates the verified 72-outcome Linux-closure synchronous pool and rejects any archived index or durability-vector mismatch. It compares uniform random selection, an anchor-aware persistence-hazard ranking, and a generic ranking that does not use `CURRENT`/`MANIFEST` names. Selector inputs exclude classifications, diagnostics, replay results, manifests, and audit identifiers. The generated [`qwen-new-selection-baseline.json`](paper/figures/qwen-new-selection-baseline.json) records selector inputs, selection hashes, 2,000 seeded random trials per budget, and anchor-external synthetic-label tests.
+
+At budget 16, random selection averages 1.34 of six violations (exact expectation 1.33), the anchor-aware selector finds 6/6 with precision 0.375, and the generic selector finds 1/6. The structural anchor has ten outcomes, four of which are legal; selecting the anchor is therefore not equivalent to finding a defect. Permuting every result label leaves both deterministic selection hashes and synthetic-label recall unchanged. This is a retrospective selection-only comparison, not a runtime, detector-recall, ALICE, or B3 result; synthetic positives are label mutations, not injected faults.
+
 ## Physical VM evidence (2026-11-29)
 
 Public mirror commit `d6ade286da57bc461cd8687a2f888300decf98c5`, Actions run [`46238127559`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46238127559), LevelDB pin `29465588d3dfdc80fba5e198037582b8fdb5dd60`:
@@ -182,6 +188,9 @@ python scripts/qwen-new-make_figures.py \
   --bound-unconstrained paper/figures/qwen-new-bound-audits-unconstrained.json \
   --bound-profile paper/figures/qwen-new-bound-audits-profile.json \
   --trials 5
+python scripts/qwen-new-selection_baseline.py \
+  --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
+  --output paper/figures/qwen-new-selection-baseline.json
 ```
 
 The figure script accepts only fresh paired runs whose four deterministic revalidation reports pass and whose result hashes are unchanged. It recomputes outcome counts and namespace-event labels, validates the source-bound evidence hashes, validates raw physical evidence when supplied, and writes vector PDF/SVG figures plus SHA-256 provenance JSON under `paper/figures/`. The Linux-closure bound audit uses its already freshly enumerated result set with `--profile none`; it does not filter archived vectors again.

@@ -64,6 +64,15 @@ jobs:
           python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
           python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-unconstrained --profile unconstrained --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
           python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+      - name: Run reproducible equal-budget selection baseline
+        run: |
+          python scripts/qwen-new-selection_baseline.py \
+            --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
+            --output paper/figures/qwen-new-selection-baseline.json
+          python scripts/qwen-new-selection_baseline.py \
+            --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
+            --output build/qwen-new-selection-baseline-repeat.json
+          cmp paper/figures/qwen-new-selection-baseline.json build/qwen-new-selection-baseline-repeat.json
       - name: Analyze fresh paired and source-bound evidence
         run: |
           python scripts/qwen-new-profile_ablation.py \

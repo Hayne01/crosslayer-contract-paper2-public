@@ -1,0 +1,2632 @@
+{
+  "anchor": {
+    "keys": [
+      [
+        33,
+        1
+      ],
+      [
+        34,
+        2
+      ],
+      [
+        34,
+        3
+      ],
+      [
+        35,
+        1
+      ],
+      [
+        37,
+        2
+      ],
+      [
+        37,
+        3
+      ],
+      [
+        38,
+        1
+      ],
+      [
+        40,
+        2
+      ],
+      [
+        40,
+        3
+      ],
+      [
+        41,
+        1
+      ]
+    ],
+    "rename1": "e15",
+    "rename2": "e32",
+    "size": 10,
+    "unlink": "e33"
+  },
+  "budgets": {
+    "16": {
+      "budget": 16,
+      "generic": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 2,
+        "anchor_non_violations": 1,
+        "hits": 1,
+        "non_violation_rate": 0.9375,
+        "precision": 0.0625,
+        "recall": 0.16666666666666666,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 2
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 38,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 41,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 22,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          }
+        ],
+        "selection_sha256": "fbbe851385abb27df9ae5e7183262ca90cf29f3d91cb87fc02e504e9b93009bd",
+        "synthetic_positive_mean_recall": 0.22925,
+        "synthetic_positive_random_reference_recall": 0.25806451612903225,
+        "synthetic_positive_stdev_recall": 0.16163227727021467
+      },
+      "random": {
+        "exact_expected_hits": 1.3333333333333333,
+        "exact_expected_recall": 0.2222222222222222,
+        "mean_hits": 1.34,
+        "mean_non_violation_rate": 0.91625,
+        "seed_sequence_sha256": "afbad3e750afb4ec7769af47f3b7a481267f0db536ccf769f86db6a13c70357e",
+        "stdev_hits": 0.9926731586982697,
+        "synthetic_positive_mean_recall": 0.22025,
+        "synthetic_positive_random_reference_recall": 0.25806451612903225,
+        "synthetic_positive_stdev_recall": 0.16684471739381568
+      },
+      "white_box": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 10,
+        "anchor_non_violations": 4,
+        "hits": 6,
+        "non_violation_rate": 0.625,
+        "precision": 0.375,
+        "recall": 1.0,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 38,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 41,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          }
+        ],
+        "selection_sha256": "9c4fbe0b7a7fcf23acb728f4ce9837c09557e96c172b77fb458985f2578d7eac",
+        "synthetic_positive_mean_recall": 0.09733333333333333,
+        "synthetic_positive_random_reference_recall": 0.25806451612903225,
+        "synthetic_positive_stdev_recall": 0.11486030162283611
+      }
+    },
+    "24": {
+      "budget": 24,
+      "generic": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 6,
+        "anchor_non_violations": 4,
+        "hits": 2,
+        "non_violation_rate": 0.9166666666666666,
+        "precision": 0.08333333333333333,
+        "recall": 0.3333333333333333,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 2
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 38,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 41,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 22,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "pass",
+            "cut": 15,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 22,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 3
+          },
+          {
+            "classification": "pass",
+            "cut": 32,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 3
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          }
+        ],
+        "selection_sha256": "69466413943b40fdb1bdce0ddbc7477dafe495d90994ce04ce8689ce55f4adf5",
+        "synthetic_positive_mean_recall": 0.29225,
+        "synthetic_positive_random_reference_recall": 0.3870967741935484,
+        "synthetic_positive_stdev_recall": 0.17278259862870707
+      },
+      "random": {
+        "exact_expected_hits": 2.0,
+        "exact_expected_recall": 0.3333333333333333,
+        "mean_hits": 2.006,
+        "mean_non_violation_rate": 0.9164166666666667,
+        "seed_sequence_sha256": "bc26bd4a02c347abb521ab52e0693affe10519c1725a148cfa00b9f1c2d69632",
+        "stdev_hits": 1.1198053402265948,
+        "synthetic_positive_mean_recall": 0.3355833333333333,
+        "synthetic_positive_random_reference_recall": 0.3870967741935484,
+        "synthetic_positive_stdev_recall": 0.18865884480252237
+      },
+      "white_box": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 10,
+        "anchor_non_violations": 4,
+        "hits": 6,
+        "non_violation_rate": 0.75,
+        "precision": 0.25,
+        "recall": 1.0,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 38,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 41,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 38,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 41,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 32,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 44
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 6,
+            "risk_score": 13
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 6,
+            "risk_score": 13
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 6,
+            "risk_score": 13
+          }
+        ],
+        "selection_sha256": "c2d55c9dfe81a7098d0d7618578451d415f10968ede3c057e653b8d099180bcc",
+        "synthetic_positive_mean_recall": 0.22866666666666666,
+        "synthetic_positive_random_reference_recall": 0.3870967741935484,
+        "synthetic_positive_stdev_recall": 0.160780734058669
+      }
+    },
+    "36": {
+      "budget": 36,
+      "generic": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 10,
+        "anchor_non_violations": 4,
+        "hits": 6,
+        "non_violation_rate": 0.8333333333333334,
+        "precision": 0.16666666666666666,
+        "recall": 1.0,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 2
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 38,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 41,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 22,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 5,
+            "index": 2
+          },
+          {
+            "classification": "pass",
+            "cut": 15,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 22,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 3
+          },
+          {
+            "classification": "pass",
+            "cut": 32,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 3
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 3
+          },
+          {
+            "classification": "true_violation",
+            "cut": 38,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 3
+          },
+          {
+            "classification": "true_violation",
+            "cut": 41,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 4,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 3,
+            "index": 4
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 3,
+            "index": 4
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 3,
+            "index": 4
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 2
+            },
+            "generic_score": 2,
+            "index": 4
+          },
+          {
+            "classification": "pass",
+            "cut": 25,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 2
+            },
+            "generic_score": 2,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 2,
+            "index": 2
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 2,
+            "index": 5
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 2,
+            "index": 2
+          }
+        ],
+        "selection_sha256": "fa0f7bf2d89dcc2ea3981135a383ad13d71d376fed2b535e347acdcee71f9c35",
+        "synthetic_positive_mean_recall": 0.42333333333333334,
+        "synthetic_positive_random_reference_recall": 0.5806451612903226,
+        "synthetic_positive_stdev_recall": 0.19467922333931786
+      },
+      "random": {
+        "exact_expected_hits": 3.0,
+        "exact_expected_recall": 0.5,
+        "mean_hits": 3.0135,
+        "mean_non_violation_rate": 0.9162916666666666,
+        "seed_sequence_sha256": "9feafa088c8ac47d1f342c8c732faa38e6249e4a496b154a4a1a947682b47ff7",
+        "stdev_hits": 1.1782689633525956,
+        "synthetic_positive_mean_recall": 0.4994166666666666,
+        "synthetic_positive_random_reference_recall": 0.5806451612903226,
+        "synthetic_positive_stdev_recall": 0.19954724795563247
+      },
+      "white_box": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 10,
+        "anchor_non_violations": 4,
+        "hits": 6,
+        "non_violation_rate": 0.8333333333333334,
+        "precision": 0.16666666666666666,
+        "recall": 1.0,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 38,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 41,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 47
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 38,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 41,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 46
+          },
+          {
+            "classification": "pass",
+            "cut": 32,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 44
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 6,
+            "risk_score": 13
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 6,
+            "risk_score": 13
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 6,
+            "risk_score": 13
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 12
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 7,
+            "risk_score": 12
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 12
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 7,
+            "risk_score": 12
+          },
+          {
+            "classification": "pass",
+            "cut": 38,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 12
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 7,
+            "risk_score": 12
+          },
+          {
+            "classification": "pass",
+            "cut": 41,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 0,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 12
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 2
+            },
+            "index": 0,
+            "risk_score": 6
+          },
+          {
+            "classification": "pass",
+            "cut": 22,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 0,
+            "risk_score": 5
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 1,
+            "risk_score": 5
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 5
+          },
+          {
+            "classification": "pass",
+            "cut": 15,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "index": 0,
+            "risk_score": 4
+          }
+        ],
+        "selection_sha256": "d5cb827acfc679019bdfde85724941f2a44ff764988cce9839bd290dea9978fc",
+        "synthetic_positive_mean_recall": 0.4254166666666666,
+        "synthetic_positive_random_reference_recall": 0.5806451612903226,
+        "synthetic_positive_stdev_recall": 0.19157561242960383
+      }
+    },
+    "8": {
+      "budget": 8,
+      "generic": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 0,
+        "anchor_non_violations": 0,
+        "hits": 0,
+        "non_violation_rate": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 40,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 1
+            },
+            "generic_score": 7,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 23,
+            "diagnostic_code": "missing-current",
+            "features": {
+              "current_replacement_loss": 0,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 2
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 0
+          },
+          {
+            "classification": "pass",
+            "cut": 37,
+            "diagnostic_code": null,
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 1,
+              "manifest_unlink_persisted": 0,
+              "partial_unsynced_writes": 0
+            },
+            "generic_score": 6,
+            "index": 1
+          }
+        ],
+        "selection_sha256": "38d5cd7852626c47f870d5688535507effef3af72b7295c53cb8d55b855c385d",
+        "synthetic_positive_mean_recall": 0.1325833333333333,
+        "synthetic_positive_random_reference_recall": 0.12903225806451613,
+        "synthetic_positive_stdev_recall": 0.12938741888864877
+      },
+      "random": {
+        "exact_expected_hits": 0.6666666666666666,
+        "exact_expected_recall": 0.1111111111111111,
+        "mean_hits": 0.6635,
+        "mean_non_violation_rate": 0.9170625,
+        "seed_sequence_sha256": "3a18bc77caae240cbbfbf37ec0077941974c5c215cc2ab627b96a3c3313d01a5",
+        "stdev_hits": 0.7531717931521333,
+        "synthetic_positive_mean_recall": 0.11125,
+        "synthetic_positive_random_reference_recall": 0.12903225806451613,
+        "synthetic_positive_stdev_recall": 0.12415757796714087
+      },
+      "white_box": {
+        "anchor_external_hits": 0,
+        "anchor_hits": 8,
+        "anchor_non_violations": 4,
+        "hits": 4,
+        "non_violation_rate": 0.5,
+        "precision": 0.5,
+        "recall": 0.6666666666666666,
+        "selected": [
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "true_violation",
+            "cut": 40,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 1
+            },
+            "index": 2,
+            "risk_score": 57
+          },
+          {
+            "classification": "pass",
+            "cut": 33,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 34,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "pass",
+            "cut": 35,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 37,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 3,
+            "risk_score": 56
+          },
+          {
+            "classification": "true_violation",
+            "cut": 38,
+            "diagnostic_code": "missing-current-target",
+            "features": {
+              "current_replacement_loss": 1,
+              "lost_renames": 1,
+              "lost_unlinks": 0,
+              "manifest_unlink_persisted": 1,
+              "partial_unsynced_writes": 0
+            },
+            "index": 1,
+            "risk_score": 56
+          }
+        ],
+        "selection_sha256": "21c36af675386203c37bfcd17b455af544f27d9c15d546972244c786593ecb81",
+        "synthetic_positive_mean_recall": 0.0,
+        "synthetic_positive_random_reference_recall": 0.12903225806451613,
+        "synthetic_positive_stdev_recall": 0.0
+      }
+    }
+  },
+  "limitations": [
+    "Selection-only retrospective baseline over an already exhaustively evaluated pool; it does not measure recorder or recovery runtime savings.",
+    "Random selection is uniform over candidate outcomes, not over physical crash timings.",
+    "Synthetic positives are label mutations outside the anchor, not injected engine/file-system faults; they test label leakage and selector specialization only.",
+    "The white-box heuristic uses CURRENT/MANIFEST persistence semantics; the generic selector omits those names. Neither is ALICE or B3.",
+    "A non-violation selection is not a detector false alarm: no defect detector is run, and legal expected open errors can share the same diagnostic as violations."
+  ],
+  "monte_carlo": {
+    "anchor_external_pool_size": 62,
+    "seed": 20261129,
+    "synthetic_positives_per_trial": 6,
+    "trials": 2000
+  },
+  "pool_size": 72,
+  "positive_anchor_overlap": 6,
+  "results_sha256": "5d65b748898e834503faa0e35168db1f3161806cdf15a94e14c13f97791c6abe",
+  "run": "leveldb-probe-sync-linux-sync-minimal",
+  "schema": "crosslayer-selection-baseline-v1",
+  "selector": {
+    "forbidden_label_fields": [
+      "classification",
+      "diagnostic_code",
+      "recovery_error",
+      "engine_replay",
+      "manifest",
+      "audit_id"
+    ],
+    "generic": {
+      "formula": "4*lost_renames + 2*lost_unlinks + partial_unsynced_writes",
+      "name": "namespace-volatility",
+      "tie_break": "cut,index ascending"
+    },
+    "input_fields": [
+      "cut",
+      "index",
+      "write_prefixes",
+      "namespace_outcomes",
+      "metadata_outcomes",
+      "risk_score",
+      "generic_score",
+      "features"
+    ],
+    "selector_input_sha256": "e66833399a0cc138ceb9c46823f9e0f119a88a510bc1342b2b73e4a3452835f7",
+    "white_box": {
+      "formula": "40*current_replacement_loss + 12*manifest_unlink_persisted + 4*lost_renames + 2*lost_unlinks + partial_unsynced_writes",
+      "name": "current-manifest-hazard",
+      "tie_break": "cut,index ascending"
+    }
+  },
+  "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+  "true_violations": 6,
+  "verification_sha256": "ac0ee528321700dc01b0ee61e5d9c1ef1427567438c27f77632b36d9de51d6f6"
+}
