@@ -14,7 +14,7 @@ This artifact implements an executable first step toward cross-layer crash-consi
 - A necessary `linux-sync-minimal` file/directory synchronization profile and an `unconstrained` simulator ablation. The Linux profile is not a portable POSIX guarantee and is not sufficient to prove physical reachability.
 - Crash-image materialization with SHA-256 manifests and path-containment checks.
 - A fail-closed supported-subset gate that rejects SST/ingest paths, unsupported comparators, and ambiguous WAL-to-golden-record mappings before enumeration.
-- A key-level durable-contract checker, versioned recovery-diagnostic whitelist, namespace hashes, and an unconditional second-restart idempotence check.
+- A key-level durable-contract checker, versioned recovery-diagnostic whitelist, namespace hashes, and an unconditional second-restart recovery-stability check.
 - A LevelDB WAL/MANIFEST/CURRENT replay oracle for empty snapshots without SST files.
 - A LevelDB C-API worker and Linux `LD_PRELOAD` syscall recorder.
 - Fresh same-trace constrained/unconstrained probes plus a separate-process deterministic revalidator that re-enumerates, re-renders, replays, recomputes classifications, and reruns the worker to authenticate archived transcripts. The revalidator shares core model components with the producer; it is not an independently implemented oracle.

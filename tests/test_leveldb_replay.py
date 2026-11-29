@@ -644,7 +644,7 @@ def test_verifier_normalizes_only_rerun_image_paths(verifier_run, monkeypatch) -
     failed = [row for row in rows if row["first_returncode"] != 0]
     assert failed
     for row in failed:
-        image = output / "images" / f"cut-{row['cut']:06d}-outcome-{row['index']:06d}"
+        image = output / row["recovery_image"]
         error = f"Invalid argument: {image}: does not exist (create_if_missing is false)"
         row["recovery_error"] = row["second_recovery_error"] = error
         row["first_stderr"] = row["second_stderr"] = error

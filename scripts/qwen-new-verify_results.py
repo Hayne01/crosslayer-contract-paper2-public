@@ -263,7 +263,8 @@ def _normalized_transcript(text: str, *paths: Path) -> str:
 
 
 def _replay_transcripts(
-    row, image, name, locator, worker, preload, timeout, errors, first_snapshot, second_snapshot,
+    row, image, original_image, name, locator, worker, preload, timeout, errors,
+    first_snapshot, second_snapshot,
 ) -> int:
     if worker is None:
         errors.append(f"{locator}: worker is required for transcript rerun")
@@ -294,8 +295,8 @@ def _replay_transcripts(
             if completed.returncode != archived:
                 errors.append(f"{locator}: {phase} worker return code differs from transcript")
             for stream in ("stdout", "stderr"):
-                rerun = _normalized_transcript(getattr(completed, stream), image, replay_image)
-                archived = _normalized_transcript(transcripts[f"{phase}_{stream}"], image, replay_image)
+                rerun = _normalized_transcript(getattr(completed, stream), image, original_image, replay_image)
+                archived = _normalized_transcript(transcripts[f"{phase}_{stream}"], image, original_image, replay_image)
                 if rerun != archived:
                     errors.append(f"{locator}: {phase}_{stream} differs from archived transcript: rerun={rerun!r}, archived={archived!r}")
             expected_snapshot = first_snapshot if phase == "first" else second_snapshot
@@ -534,7 +535,7 @@ def verify_run(
                     errors.append(f"{locator}: pre-recovery namespace digest mismatch")
                 if namespace_objects_supported(pre_snapshot):
                     worker_replays += _replay_transcripts(
-                        row, image, name, locator, worker, preload, worker_timeout, errors,
+                        row, image, second_image, name, locator, worker, preload, worker_timeout, errors,
                         first_snapshot, second_snapshot,
                     )
             if first_image is None or second_image is None:
