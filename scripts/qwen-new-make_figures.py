@@ -13,6 +13,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Patch, Rectangle
 
+from crosslayer_contract.events import Trace
+from crosslayer_contract.leveldb_adapter import parse_golden_records
+
 NAVY = "#17324D"
 TEAL = "#147D7E"
 ORANGE = "#C25A28"
@@ -146,7 +149,7 @@ def load_paired_summary(run_root: Path) -> dict[str, object]:
     if not paired_path.is_file():
         raise ValueError("fresh paired evidence is required; legacy archived filtering is not accepted")
     paired = json.loads(paired_path.read_text(encoding="utf-8"))
-    if paired.get("schema") != "crosslayer-fresh-paired-probe-v1":
+    if paired.get("schema") != "crosslayer-fresh-paired-probe-v2":
         raise ValueError("invalid fresh paired probe schema")
     for mode in ("async", "sync"):
         pair = paired["pairs"].get(mode)
@@ -160,11 +163,23 @@ def load_paired_summary(run_root: Path) -> dict[str, object]:
         if runs["unconstrained"]["crash_cuts"] != runs["linux-sync-minimal"]["crash_cuts"]:
             raise ValueError(f"{mode}: paired crash-cut sets differ")
         population = run_root / f"leveldb-probe-{mode}"
+        population_trace = population / "trace.jsonl"
+        population_records = population / "populate.stdout.jsonl"
+        if hashlib.sha256(population_trace.read_bytes()).hexdigest() != pair["population_trace_sha256"]:
+            raise ValueError(f"{mode}: original population trace hash mismatch")
+        if hashlib.sha256(population_records.read_bytes()).hexdigest() != pair["population_records_sha256"]:
+            raise ValueError(f"{mode}: original golden-record hash mismatch")
+        expected_trace = Trace.from_jsonl(population_trace)
+        expected_records = parse_golden_records(population_records.read_text(encoding="utf-8"))
         for run in runs.values():
             directory = verified_paired_run(run_root, run)
-            if (directory / "trace.jsonl").read_bytes() != (population / "trace.jsonl").read_bytes():
-                raise ValueError(f"{directory.name}: trace differs from the original fresh population")
-            if (directory / "populate.stdout.jsonl").read_bytes() != (population / "populate.stdout.jsonl").read_bytes():
+            if hashlib.sha256((directory / "trace.jsonl").read_bytes()).hexdigest() != run["trace_sha256"]:
+                raise ValueError(f"{directory.name}: evaluated trace hash mismatch")
+            if run["trace_sha256"] != pair["trace_sha256"]:
+                raise ValueError(f"{mode}: paired-summary trace hash mismatch")
+            if Trace.from_jsonl(directory / "trace.jsonl") != expected_trace:
+                raise ValueError(f"{directory.name}: evaluated trace differs from the original fresh population")
+            if parse_golden_records((directory / "populate.stdout.jsonl").read_text(encoding="utf-8")) != expected_records:
                 raise ValueError(f"{directory.name}: golden records differ from the original fresh population")
     return paired
 

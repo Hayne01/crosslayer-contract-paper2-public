@@ -66,5 +66,11 @@ def test_diagnostic_whitelist_normalizes_only_known_leveldb_errors() -> None:
     assert diagnostic_code("CURRENT does not exist") == "missing-current"
     assert diagnostic_code("Invalid argument: /db: does not exist (create_if_missing is false)") == "missing-current"
     assert diagnostic_code("Corruption: CURRENT points to a non-existent file: NotFound: /db/MANIFEST-000001") == "missing-current-target"
+    assert diagnostic_code("Corruption: CURRENT file does not end with newline") == "corrupt-current-missing-newline"
+    assert diagnostic_code("CURRENT file does not end with newline") == "corrupt-current-missing-newline"
+    assert diagnostic_code("Corruption: no meta-nextfile entry in descriptor") == "corrupt-manifest-nextfile"
+    assert diagnostic_code("MANIFEST is missing required metadata") == "corrupt-manifest-nextfile"
+    assert diagnostic_code("Corruption: CURRENT file does not end with newline: extra context") is None
+    assert diagnostic_code("Corruption: no meta-nextfile entry in descriptor: extra context") is None
     assert diagnostic_code("IO error: /db/MANIFEST-000001: does not exist (create_if_missing is false)") is None
     assert diagnostic_code("segmentation fault") is None

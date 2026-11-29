@@ -76,11 +76,13 @@ def run_paired(args: argparse.Namespace) -> dict[str, object]:
             "fresh_population": True,
             "equal_trace": equal_trace,
             "trace_sha256": unconstrained["trace_sha256"],
+            "population_trace_sha256": _sha256(trace_path),
+            "population_records_sha256": _sha256(population / "populate.stdout.jsonl"),
             "crash_cuts": unconstrained["crash_cuts"],
             "runs": runs,
         }
     result = {
-        "schema": "crosslayer-fresh-paired-probe-v1",
+        "schema": "crosslayer-fresh-paired-probe-v2",
         "worker_sha256": _sha256(worker),
         "preload_sha256": _sha256(preload),
         "pairs": pairs,
@@ -102,7 +104,7 @@ def main() -> int:
     parser.add_argument("--write-buffer", type=int, default=65536)
     parser.add_argument("--mode", choices=("async", "sync", "both"), default="both")
     parser.add_argument("--max-cuts", type=int, default=32)
-    parser.add_argument("--max-outcomes", type=int, default=64)
+    parser.add_argument("--max-outcomes", type=int, default=2048)
     parser.add_argument("--timeout", type=float, default=60.0)
     args = parser.parse_args()
     try:

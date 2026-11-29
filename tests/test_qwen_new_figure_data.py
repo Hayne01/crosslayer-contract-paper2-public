@@ -50,17 +50,22 @@ def test_current_namespace_events_are_derived_from_trace(tmp_path: Path) -> None
 
 def _write_paired_fixture(root: Path) -> None:
     pairs = {}
+    event = {"event_id": "e1", "seq": 1, "type": "open", "path": "CURRENT", "return_code": 0, "metadata": {}}
+    record = {"seqno": 1, "key": "a", "value_hex": "31"}
+    canonical_trace = json.dumps(event, sort_keys=True) + "\n"
+    canonical_records = json.dumps(record, sort_keys=True) + "\n"
+    trace_sha256 = hashlib.sha256(canonical_trace.encode()).hexdigest()
     for mode in ("async", "sync"):
         population = root / f"leveldb-probe-{mode}"
         population.mkdir()
-        (population / "trace.jsonl").write_text("{}\n", encoding="utf-8")
-        (population / "populate.stdout.jsonl").write_text("{}\n", encoding="utf-8")
+        (population / "trace.jsonl").write_text(json.dumps(event, separators=(",", ":")) + "\n", encoding="utf-8")
+        (population / "populate.stdout.jsonl").write_text(json.dumps(record, separators=(",", ":")) + "\n", encoding="utf-8")
         runs = {}
         for profile in ("unconstrained", "linux-sync-minimal"):
             directory = root / f"leveldb-probe-{mode}-{profile}"
             directory.mkdir()
-            (directory / "trace.jsonl").write_bytes((population / "trace.jsonl").read_bytes())
-            (directory / "populate.stdout.jsonl").write_bytes((population / "populate.stdout.jsonl").read_bytes())
+            (directory / "trace.jsonl").write_bytes(canonical_trace.encode("utf-8"))
+            (directory / "populate.stdout.jsonl").write_bytes(canonical_records.encode("utf-8"))
             results = directory / "results.jsonl"
             results.write_text("{}\n", encoding="utf-8")
             digest = hashlib.sha256(results.read_bytes()).hexdigest()
@@ -71,17 +76,19 @@ def _write_paired_fixture(root: Path) -> None:
             runs[profile] = {
                 "directory": directory.name,
                 "results": "results.jsonl",
-                "trace_sha256": f"{mode}-trace",
+                "trace_sha256": trace_sha256,
                 "crash_cuts": [1, 2],
             }
         pairs[mode] = {
             "equal_trace": True,
-            "trace_sha256": f"{mode}-trace",
+            "trace_sha256": trace_sha256,
+            "population_trace_sha256": hashlib.sha256((population / "trace.jsonl").read_bytes()).hexdigest(),
+            "population_records_sha256": hashlib.sha256((population / "populate.stdout.jsonl").read_bytes()).hexdigest(),
             "crash_cuts": [1, 2],
             "runs": runs,
         }
     (root / "paired-summary.json").write_text(
-        json.dumps({"schema": "crosslayer-fresh-paired-probe-v1", "pairs": pairs}),
+        json.dumps({"schema": "crosslayer-fresh-paired-probe-v2", "pairs": pairs}),
         encoding="utf-8",
     )
 
@@ -98,7 +105,7 @@ def test_paired_loader_rejects_legacy_and_post_verification_tampering(tmp_path: 
     with pytest.raises(ValueError, match="fresh paired evidence"):
         figures.load_paired_summary(tmp_path)
     _write_paired_fixture(tmp_path)
-    assert figures.load_paired_summary(tmp_path)["schema"] == "crosslayer-fresh-paired-probe-v1"
+    assert figures.load_paired_summary(tmp_path)["schema"] == "crosslayer-fresh-paired-probe-v2"
     results = tmp_path / "leveldb-probe-sync-linux-sync-minimal" / "results.jsonl"
     results.write_text("{}\n{}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="verification receipt does not match fresh recomputation"):

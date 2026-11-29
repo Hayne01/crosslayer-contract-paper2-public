@@ -15,7 +15,7 @@ class Classification(str, Enum):
     DOCUMENTED_BEHAVIOR = "documented_behavior"
 
 
-DIAGNOSTIC_POLICY_VERSION = "leveldb-recovery-diagnostic-v1"
+DIAGNOSTIC_POLICY_VERSION = "leveldb-recovery-diagnostic-v2"
 
 
 def diagnostic_code(message: str | None) -> str | None:
@@ -30,6 +30,16 @@ def diagnostic_code(message: str | None) -> str | None:
         "Corruption: CURRENT points to a non-existent file:"
     ):
         return "missing-current-target"
+    if text in {
+        "CURRENT file does not end with newline",
+        "Corruption: CURRENT file does not end with newline",
+    }:
+        return "corrupt-current-missing-newline"
+    if text in {
+        "Corruption: no meta-nextfile entry in descriptor",
+        "MANIFEST is missing required metadata",
+    }:
+        return "corrupt-manifest-nextfile"
     return None
 
 

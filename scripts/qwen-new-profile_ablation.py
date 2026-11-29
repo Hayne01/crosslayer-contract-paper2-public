@@ -6,7 +6,9 @@ import importlib.util
 import json
 from pathlib import Path
 
+from crosslayer_contract.events import Trace
 from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
+from crosslayer_contract.leveldb_adapter import parse_golden_records
 
 
 def _load_verifier():
@@ -28,6 +30,8 @@ def analyze(run_root: Path) -> dict[str, object]:
     if not paired_path.is_file():
         raise ValueError("fresh paired evidence is required; archived post-hoc filtering is not accepted")
     paired = json.loads(paired_path.read_text(encoding="utf-8"))
+    if paired.get("schema") != "crosslayer-fresh-paired-probe-v2":
+        raise ValueError("invalid fresh paired probe schema")
     verifier = _load_verifier()
     modes: dict[str, object] = {}
     for mode in ("async", "sync"):
@@ -41,6 +45,13 @@ def analyze(run_root: Path) -> dict[str, object]:
             raise ValueError(f"{mode}: paired profiles do not share an identical trace")
         if unconstrained["crash_cuts"] != constrained["crash_cuts"]:
             raise ValueError(f"{mode}: paired profiles do not share an identical cut set")
+        population = run_root / f"leveldb-probe-{mode}"
+        population_trace = population / "trace.jsonl"
+        population_records = population / "populate.stdout.jsonl"
+        if _sha256(population_trace) != pair["population_trace_sha256"] or _sha256(population_records) != pair["population_records_sha256"]:
+            raise ValueError(f"{mode}: original population hash mismatch")
+        expected_trace = Trace.from_jsonl(population_trace)
+        expected_records = parse_golden_records(population_records.read_text(encoding="utf-8"))
         verified_runs: dict[str, object] = {}
         for label, archived in (("unconstrained", unconstrained), ("linux_sync_minimal", constrained)):
             directory = run_root / str(archived["directory"])
@@ -51,6 +62,10 @@ def analyze(run_root: Path) -> dict[str, object]:
                 raise ValueError(f"{directory.name}: paired-summary counts differ from verified result rows")
             if archived["trace_sha256"] != verification["trace_sha256"] or archived["crash_cuts"] != json.loads((directory / "summary.json").read_text(encoding="utf-8"))["crash_cuts"]:
                 raise ValueError(f"{directory.name}: paired-summary trace or cuts differ from verified run")
+            if Trace.from_jsonl(directory / "trace.jsonl") != expected_trace:
+                raise ValueError(f"{directory.name}: evaluated trace differs from the original population")
+            if parse_golden_records((directory / "populate.stdout.jsonl").read_text(encoding="utf-8")) != expected_records:
+                raise ValueError(f"{directory.name}: golden records differ from the original population")
             results = directory / str(archived["results"])
             verification_path = directory / "verification.json"
             verification_path.write_text(json.dumps(verification, indent=2, sort_keys=True) + "\n", encoding="utf-8")

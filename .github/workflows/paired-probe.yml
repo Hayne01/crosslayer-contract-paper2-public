@@ -57,7 +57,7 @@ jobs:
             --count 3 \
             --mode both \
             --max-cuts 32 \
-            --max-outcomes 64
+            --max-outcomes 2048
       - name: Independently verify exhaustive JSON
         run: |
           python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-unconstrained

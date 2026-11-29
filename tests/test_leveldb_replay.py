@@ -221,7 +221,7 @@ def test_stable_failed_open_is_checked_twice_without_mutation(monkeypatch: pytes
     assert check.classification == Classification.PASS
     assert check.idempotent
     assert check.diagnostic_code == "missing-current"
-    assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v1"
+    assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v2"
     assert check.pre_namespace_sha256 == check.first_namespace_sha256 == check.second_namespace_sha256
     assert check.second_returncode == 1
 
@@ -248,6 +248,42 @@ def test_recognized_failed_open_allows_only_runtime_artifact_churn(monkeypatch: 
     assert check.idempotent
     assert check.pre_namespace_sha256 != check.first_namespace_sha256 != check.second_namespace_sha256
     assert check.recovery_stability_policy_version == "leveldb-recovery-stability-v2"
+
+
+@pytest.mark.parametrize(
+    ("expected", "worker_error", "code"),
+    (
+        (
+            {"CURRENT": b"", "MANIFEST-000001": manifest()},
+            "Corruption: CURRENT file does not end with newline",
+            "corrupt-current-missing-newline",
+        ),
+        (
+            {"CURRENT": b"MANIFEST-000001\n", "MANIFEST-000001": b""},
+            "Corruption: no meta-nextfile entry in descriptor",
+            "corrupt-manifest-nextfile",
+        ),
+    ),
+)
+def test_stable_structural_corruption_matches_worker_and_replay_diagnostics(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
+    expected: dict[str, bytes],
+    worker_error: str,
+    code: str,
+) -> None:
+    image = materialized_image(tmp_path, expected)
+
+    def fail(*args, **kwargs):
+        return subprocess.CompletedProcess(args[0], 1, "", worker_error)
+
+    monkeypatch.setattr(leveldb_adapter, "run_worker", fail)
+    check = leveldb_adapter.check_recovery("worker", image, GoldenLog({}, ()), expected_files=expected)
+    assert check.classification == Classification.PASS
+    assert check.idempotent
+    assert check.diagnostic_code == code
+    assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v2"
+    assert check.pre_namespace_sha256 == check.first_namespace_sha256 == check.second_namespace_sha256
 
 
 def test_failed_open_cannot_mutate_protected_files(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
