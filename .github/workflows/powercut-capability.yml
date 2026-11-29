@@ -32,7 +32,15 @@ jobs:
               fi
             done
             test -n "$guest_release"
-            sudo apt-get install -y "linux-modules-extra-$guest_release"
+            missing_modules=0
+            for fs in ext4 xfs f2fs; do
+              if [ ! -d "/lib/modules/$guest_release/kernel/fs/$fs" ]; then
+                missing_modules=1
+              fi
+            done
+            if [ "$missing_modules" -eq 1 ] && apt-cache show "linux-modules-extra-$guest_release" >/dev/null 2>&1; then
+              sudo apt-get install -y "linux-modules-extra-$guest_release"
+            fi
             guest_kernel=/boot/vmlinuz-$guest_release
             mkfs.xfs -V 2>&1 || true
             mkfs.f2fs -V 2>&1 || true
