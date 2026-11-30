@@ -148,12 +148,14 @@ void repair_then_pause(const std::string& path) {
   for (;;) std::this_thread::sleep_for(std::chrono::seconds(60));
 }
 
-void populate_sst_with_wal_tail(const std::string& path) {
+void populate_sst_with_wal_tail(const std::string& path, bool snappy, bool bloom) {
   constexpr int kInitialKeyCount = 128;
   leveldb_options_t* options = leveldb_options_create();
   leveldb_options_set_create_if_missing(options, 1);
   leveldb_options_set_paranoid_checks(options, 1);
-  leveldb_options_set_compression(options, leveldb_no_compression);
+  leveldb_options_set_compression(options, snappy ? leveldb_snappy_compression : leveldb_no_compression);
+  leveldb_filterpolicy_t* filter_policy = bloom ? leveldb_filterpolicy_create_bloom(10) : nullptr;
+  if (filter_policy != nullptr) leveldb_options_set_filter_policy(options, filter_policy);
   char* error = nullptr;
   leveldb_t* db = leveldb_open(options, path.c_str(), &error);
   require_no_error(error);
@@ -220,6 +222,7 @@ void populate_sst_with_wal_tail(const std::string& path) {
   leveldb_writeoptions_destroy(write_options);
   leveldb_close(db);
   leveldb_options_destroy(options);
+  if (filter_policy != nullptr) leveldb_filterpolicy_destroy(filter_policy);
 }
 
 void populate_orphan_sst(const std::string& path) {
@@ -251,11 +254,13 @@ void populate_orphan_sst(const std::string& path) {
   leveldb_options_destroy(options);
 }
 
-void scan(const std::string& path) {
+void scan(const std::string& path, bool bloom) {
   leveldb_options_t* options = leveldb_options_create();
   leveldb_options_set_create_if_missing(options, 0);
   leveldb_options_set_paranoid_checks(options, 1);
   leveldb_options_set_compression(options, leveldb_no_compression);
+  leveldb_filterpolicy_t* filter_policy = bloom ? leveldb_filterpolicy_create_bloom(10) : nullptr;
+  if (filter_policy != nullptr) leveldb_options_set_filter_policy(options, filter_policy);
   char* error = nullptr;
   leveldb_t* db = leveldb_open(options, path.c_str(), &error);
   require_no_error(error);
@@ -273,10 +278,35 @@ void scan(const std::string& path) {
   }
   leveldb_iter_get_error(iterator, &error);
   require_no_error(error);
+  if (bloom) {
+    for (int i = 0; i < 128; ++i) {
+      if (i == 127) continue;
+      std::ostringstream key_stream;
+      key_stream << "k" << std::setw(3) << std::setfill('0') << i;
+      const std::string key = key_stream.str();
+      const std::string expected = i == 0 ? "new" : "value-" + key + "-" + std::string(48, 'x');
+      size_t value_length = 0;
+      char* value = leveldb_get(db, read_options, key.data(), key.size(), &value_length, &error);
+      require_no_error(error);
+      if (value == nullptr) throw std::runtime_error("filtered point lookup missed key " + key);
+      const std::string actual(value, value_length);
+      leveldb_free(value);
+      if (actual != expected) throw std::runtime_error("filtered point lookup returned the wrong value for " + key);
+    }
+    const std::string absent = "__crosslayer_absent__";
+    size_t value_length = 0;
+    char* value = leveldb_get(db, read_options, absent.data(), absent.size(), &value_length, &error);
+    require_no_error(error);
+    if (value != nullptr) {
+      leveldb_free(value);
+      throw std::runtime_error("filtered point lookup returned an absent key");
+    }
+  }
   leveldb_iter_destroy(iterator);
   leveldb_readoptions_destroy(read_options);
   leveldb_close(db);
   leveldb_options_destroy(options);
+  if (filter_policy != nullptr) leveldb_filterpolicy_destroy(filter_policy);
 }
 
 }  // namespace
@@ -290,7 +320,11 @@ int main(int argc, char** argv) {
       return 0;
     }
     if (argc == 3 && std::strcmp(argv[1], "populate-sst") == 0) {
-      populate_sst_with_wal_tail(argv[2]);
+      populate_sst_with_wal_tail(argv[2], false, false);
+      return 0;
+    }
+    if (argc == 3 && std::strcmp(argv[1], "populate-sst-snappy") == 0) {
+      populate_sst_with_wal_tail(argv[2], true, true);
       return 0;
     }
     if (argc == 3 && std::strcmp(argv[1], "populate-orphan-sst") == 0) {
@@ -298,7 +332,11 @@ int main(int argc, char** argv) {
       return 0;
     }
     if (argc == 3 && std::strcmp(argv[1], "scan") == 0) {
-      scan(argv[2]);
+      scan(argv[2], false);
+      return 0;
+    }
+    if (argc == 3 && std::strcmp(argv[1], "scan-filter") == 0) {
+      scan(argv[2], true);
       return 0;
     }
     if (argc == 3 && std::strcmp(argv[1], "populate-pause") == 0) {
@@ -312,9 +350,11 @@ int main(int argc, char** argv) {
     std::cerr << "usage: leveldb_worker populate DB COUNT sync|async WRITE_BUFFER\n"
               << "       leveldb_worker populate-pause DB\n"
               << "       leveldb_worker populate-sst DB\n"
+              << "       leveldb_worker populate-sst-snappy DB\n"
               << "       leveldb_worker populate-orphan-sst DB\n"
               << "       leveldb_worker repair-pause DB\n"
-              << "       leveldb_worker scan DB\n";
+              << "       leveldb_worker scan DB\n"
+              << "       leveldb_worker scan-filter DB\n";
     return 2;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

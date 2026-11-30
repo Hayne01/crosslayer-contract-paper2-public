@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import os
 import re
 import struct
@@ -12,6 +13,8 @@ BLOCK_SIZE = 32768
 HEADER_SIZE = 7
 CRC32C_DELTA = 0xA282EAD8
 MAX_SEQUENCE = (1 << 56) - 1
+MAX_SNAPPY_BLOCK_SIZE = 64 * 1024 * 1024
+BLOOM_FILTER_POLICY = "leveldb.BuiltinBloomFilter2"
 
 
 class WalFormatError(ValueError):
@@ -343,6 +346,64 @@ def _decode_block_handle(data: bytes, offset: int, context: str) -> tuple[tuple[
     return (block_offset, size), offset
 
 
+def _snappy_uncompress(data: bytes, context: str) -> bytes:
+    try:
+        expected, offset = _varint(data, 0, 32)
+    except WalFormatError as exc:
+        raise WalFormatError(f"{context}: invalid Snappy length: {exc}") from exc
+    if expected > MAX_SNAPPY_BLOCK_SIZE:
+        raise WalFormatError(f"{context}: Snappy block exceeds the supported size limit")
+    output = bytearray()
+    while offset < len(data):
+        tag = data[offset]
+        offset += 1
+        kind = tag & 0x03
+        if kind == 0:
+            length_code = tag >> 2
+            if length_code < 60:
+                length = length_code + 1
+            else:
+                extra = length_code - 59
+                if offset + extra > len(data):
+                    raise WalFormatError(f"{context}: truncated Snappy literal length")
+                length = int.from_bytes(data[offset : offset + extra], "little") + 1
+                offset += extra
+            if offset + length > len(data):
+                raise WalFormatError(f"{context}: truncated Snappy literal")
+            output.extend(data[offset : offset + length])
+            offset += length
+        else:
+            if kind == 1:
+                if offset >= len(data):
+                    raise WalFormatError(f"{context}: truncated Snappy copy offset")
+                length = 4 + ((tag >> 2) & 0x07)
+                distance = ((tag & 0xE0) << 3) | data[offset]
+                offset += 1
+            elif kind == 2:
+                length = 1 + (tag >> 2)
+                if offset + 2 > len(data):
+                    raise WalFormatError(f"{context}: truncated Snappy copy offset")
+                distance = int.from_bytes(data[offset : offset + 2], "little")
+                offset += 2
+            else:
+                length = 1 + (tag >> 2)
+                if offset + 4 > len(data):
+                    raise WalFormatError(f"{context}: truncated Snappy copy offset")
+                distance = int.from_bytes(data[offset : offset + 4], "little")
+                offset += 4
+            if distance == 0 or distance > len(output):
+                raise WalFormatError(f"{context}: Snappy copy offset is outside the output")
+            if len(output) + length > expected:
+                raise WalFormatError(f"{context}: Snappy output exceeds its declared length")
+            for _ in range(length):
+                output.append(output[-distance])
+        if len(output) > expected:
+            raise WalFormatError(f"{context}: Snappy output exceeds its declared length")
+    if len(output) != expected:
+        raise WalFormatError(f"{context}: Snappy output length does not match its declaration")
+    return bytes(output)
+
+
 def _read_table_block(
     table: bytes,
     handle: tuple[int, int],
@@ -363,11 +424,126 @@ def _read_table_block(
     if _mask_crc(crc32c(table[offset : end + 1])) != expected:
         raise WalFormatError(f"{context}: block checksum mismatch")
     compression = table[end]
-    if compression in {1, 2}:
-        raise UnsupportedReplay(f"{context}: compressed SST blocks are not supported")
+    if compression == 1:
+        return _snappy_uncompress(table[offset:end], context)
+    if compression == 2:
+        raise UnsupportedReplay(f"{context}: Zstd-compressed SST blocks are not supported")
     if compression != 0:
         raise WalFormatError(f"{context}: unknown block compression type {compression}")
     return table[offset:end]
+
+
+def _leveldb_hash(data: bytes, seed: int = 0xBC9F1D34) -> int:
+    mask = 0xFFFFFFFF
+    multiplier = 0xC6A4A793
+    value = (seed ^ (len(data) * multiplier)) & mask
+    offset = 0
+    while offset + 4 <= len(data):
+        word = int.from_bytes(data[offset : offset + 4], "little")
+        value = (value + word) & mask
+        value = (value * multiplier) & mask
+        value ^= value >> 16
+        offset += 4
+    remainder = len(data) - offset
+    if remainder == 3:
+        value = (value + (data[offset + 2] << 16)) & mask
+        value = (value + (data[offset + 1] << 8)) & mask
+        value = (value + data[offset]) & mask
+        value = (value * multiplier) & mask
+        value ^= value >> 24
+    elif remainder == 2:
+        value = (value + (data[offset + 1] << 8)) & mask
+        value = (value + data[offset]) & mask
+        value = (value * multiplier) & mask
+        value ^= value >> 24
+    elif remainder == 1:
+        value = (value + data[offset]) & mask
+        value = (value * multiplier) & mask
+        value ^= value >> 24
+    return value & mask
+
+
+def _validate_bloom_filter(
+    table: bytes,
+    handle: tuple[int, int],
+    data_blocks: list[tuple[tuple[int, int], list[tuple[bytes, bytes]]]],
+    footer_offset: int,
+    regions: list[tuple[int, int]],
+    context: str,
+) -> dict[str, object]:
+    contents = _read_table_block(table, handle, footer_offset, regions, context)
+    if len(contents) < 5:
+        raise WalFormatError(f"{context}: filter block is shorter than its trailer")
+    base_lg = contents[-1]
+    if base_lg != 11:
+        raise WalFormatError(f"{context}: unsupported filter base logarithm {base_lg}")
+    array_offset = struct.unpack_from("<I", contents, len(contents) - 5)[0]
+    if array_offset > len(contents) - 5 or (len(contents) - 5 - array_offset) % 4 != 0:
+        raise WalFormatError(f"{context}: filter offset array is malformed")
+    filter_count = (len(contents) - 5 - array_offset) // 4
+    if filter_count == 0:
+        raise WalFormatError(f"{context}: filter offset array is empty")
+    offsets = [
+        struct.unpack_from("<I", contents, array_offset + index * 4)[0]
+        for index in range(filter_count + 1)
+    ]
+    if offsets[0] != 0 or offsets[-1] != array_offset:
+        raise WalFormatError(f"{context}: filter offsets do not span the filter data")
+    if any(left > right for left, right in zip(offsets, offsets[1:])):
+        raise WalFormatError(f"{context}: filter offsets are not monotonic")
+
+    filters: list[bytes] = []
+    probes: set[int] = set()
+    for index, (start, end) in enumerate(zip(offsets, offsets[1:])):
+        if start == end:
+            filters.append(b"")
+            continue
+        filter_data = contents[start:end]
+        if len(filter_data) < 2:
+            raise WalFormatError(f"{context}: filter {index} is shorter than its probe count")
+        probe_count = filter_data[-1]
+        if not 1 <= probe_count <= 30:
+            raise WalFormatError(f"{context}: filter {index} has an invalid probe count")
+        if (len(filter_data) - 1) * 8 < 64:
+            raise WalFormatError(f"{context}: filter {index} is shorter than 64 bits")
+        probes.add(probe_count)
+        filters.append(filter_data)
+
+    referenced_filters: set[int] = set()
+    keys_checked = 0
+    for (block_offset, _), entries in data_blocks:
+        filter_index = block_offset >> base_lg
+        if filter_index >= filter_count:
+            raise WalFormatError(f"{context}: data block has no corresponding filter")
+        referenced_filters.add(filter_index)
+        filter_data = filters[filter_index]
+        if not filter_data:
+            raise WalFormatError(f"{context}: nonempty data block has an empty filter")
+        bit_count = (len(filter_data) - 1) * 8
+        probe_count = filter_data[-1]
+        for key, _ in entries:
+            user_key, _, _ = _internal_key(key, context)
+            hash_value = _leveldb_hash(user_key)
+            delta = ((hash_value >> 17) | (hash_value << 15)) & 0xFFFFFFFF
+            for _ in range(probe_count):
+                bit_position = hash_value % bit_count
+                if filter_data[bit_position // 8] & (1 << (bit_position % 8)) == 0:
+                    raise WalFormatError(f"{context}: filter rejects a key from its data block")
+                hash_value = (hash_value + delta) & 0xFFFFFFFF
+            keys_checked += 1
+
+    offset, size = handle
+    return {
+        "offset": offset,
+        "size": size,
+        "compression": table[offset + size],
+        "sha256": hashlib.sha256(contents).hexdigest(),
+        "base_lg": base_lg,
+        "filters": filter_count,
+        "referenced_filters": sorted(referenced_filters),
+        "probe_counts": sorted(probes),
+        "keys_checked": keys_checked,
+    }
 
 
 def _parse_block_entries(data: bytes, context: str, *, internal_keys: bool) -> list[tuple[bytes, bytes]]:
@@ -419,14 +595,16 @@ def _parse_block_entries(data: bytes, context: str, *, internal_keys: bool) -> l
     return entries
 
 
-def _read_sst_entries(table: bytes) -> list[tuple[bytes, bytes]]:
+def _read_sst_entries(
+    table: bytes, *, filter_policy: str | None = None
+) -> list[tuple[bytes, bytes]]:
     if len(table) < 48:
         raise WalFormatError("SST footer is shorter than 48 bytes")
     footer_offset = len(table) - 48
     footer = table[footer_offset:]
     if struct.unpack_from("<Q", footer, 40)[0] != 0xDB4775248B80FB57:
         raise WalFormatError("SST footer has a bad magic number")
-    _metaindex_handle, offset = _decode_block_handle(footer, 0, "SST metaindex handle")
+    metaindex_handle, offset = _decode_block_handle(footer, 0, "SST metaindex handle")
     index_handle, _ = _decode_block_handle(footer, offset, "SST index handle")
     regions: list[tuple[int, int]] = []
     # Table::ReadMeta returns before reading metaindex when no filter policy is configured.
@@ -435,25 +613,50 @@ def _read_sst_entries(table: bytes) -> list[tuple[bytes, bytes]]:
     if not index_entries:
         raise WalFormatError("active SST has an empty index block")
     entries: list[tuple[bytes, bytes]] = []
-    blocks: list[list[tuple[bytes, bytes]]] = []
+    blocks: list[tuple[tuple[int, int], list[tuple[bytes, bytes]]]] = []
     for _, encoded_handle in index_entries:
         handle, _ = _decode_block_handle(encoded_handle, 0, "SST data-block handle")
         block = _read_table_block(table, handle, footer_offset, regions, "SST data block")
         block_entries = _parse_block_entries(block, "SST data block", internal_keys=True)
         if not block_entries:
             raise WalFormatError("active SST contains an empty data block")
-        blocks.append(block_entries)
-    for position, ((separator, _), block_entries) in enumerate(zip(index_entries, blocks)):
+        blocks.append((handle, block_entries))
+    for position, ((separator, _), (_, block_entries)) in enumerate(zip(index_entries, blocks)):
         if _compare_internal_keys(separator, block_entries[-1][0], "SST index separator") < 0:
             raise WalFormatError("SST index separator precedes its block's last key")
         if position + 1 < len(blocks):
-            next_first = blocks[position + 1][0][0]
+            next_first = blocks[position + 1][1][0][0]
             if _compare_internal_keys(separator, next_first, "SST index separator") >= 0:
                 raise WalFormatError("SST index separator does not precede the next block's first key")
         for key, value in block_entries:
             if entries and _compare_internal_keys(entries[-1][0], key, "SST data block") >= 0:
                 raise WalFormatError("SST data blocks are not globally ordered")
             entries.append((key, value))
+
+    if filter_policy is not None:
+        metaindex = _read_table_block(
+            table, metaindex_handle, footer_offset, regions, "SST metaindex block"
+        )
+        meta_entries = _parse_block_entries(
+            metaindex, "SST metaindex block", internal_keys=False
+        )
+        filter_name = b"filter." + filter_policy.encode("utf-8")
+        matches = [value for key, value in meta_entries if key == filter_name]
+        if len(matches) != 1:
+            raise WalFormatError("active SST does not contain exactly one requested filter entry")
+        filter_handle, end = _decode_block_handle(
+            matches[0], 0, "SST filter-block handle"
+        )
+        if end != len(matches[0]):
+            raise WalFormatError("SST filter-block handle has trailing bytes")
+        _validate_bloom_filter(
+            table,
+            filter_handle,
+            blocks,
+            footer_offset,
+            regions,
+            "SST Bloom filter block",
+        )
     return entries
 
 
@@ -464,7 +667,11 @@ def _decode_filename(data: bytes) -> str:
         return data.decode(sys.getfilesystemencoding(), "surrogateescape")
 
 
-def replay_leveldb_files(files: Mapping[str, bytes]) -> ReplayResult:
+def replay_leveldb_files(
+    files: Mapping[str, bytes], *, filter_policy: str | None = None
+) -> ReplayResult:
+    if filter_policy is not None and filter_policy != BLOOM_FILTER_POLICY:
+        raise UnsupportedReplay(f"unsupported SST filter policy: {filter_policy}")
     current = files.get("CURRENT")
     if current is None:
         return ReplayResult({}, (), "CURRENT does not exist")
@@ -525,7 +732,7 @@ def replay_leveldb_files(files: Mapping[str, bytes]) -> ReplayResult:
             data = files[name]
             if len(data) != table.size:
                 raise WalFormatError(f"{name}: file size does not match MANIFEST metadata")
-            entries = _read_sst_entries(data)
+            entries = _read_sst_entries(data, filter_policy=filter_policy)
             if not entries or entries[0][0] != table.smallest or entries[-1][0] != table.largest:
                 raise WalFormatError(f"{name}: table bounds do not match MANIFEST metadata")
             for internal, value in entries:

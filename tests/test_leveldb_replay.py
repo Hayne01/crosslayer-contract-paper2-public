@@ -16,9 +16,11 @@ from crosslayer_contract.events import Event, EventType, Trace
 from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
 from crosslayer_contract.leveldb_replay import (
     BLOCK_SIZE,
+    BLOOM_FILTER_POLICY,
     CRC32C_DELTA,
     MAX_SEQUENCE,
     UnsupportedReplay,
+    _snappy_uncompress,
     crc32c,
     replay_leveldb_files,
     replay_leveldb_wal,
@@ -33,6 +35,18 @@ def varint(value: int) -> bytes:
         value >>= 7
     result.append(value)
     return bytes(result)
+
+
+def snappy_literal(data: bytes) -> bytes:
+    if not data:
+        return b"\x00"
+    length_code = len(data) - 1
+    if length_code < 60:
+        header = bytes([length_code << 2])
+    else:
+        extra = max(1, (length_code.bit_length() + 7) // 8)
+        header = bytes([(59 + extra) << 2]) + length_code.to_bytes(extra, "little")
+    return varint(len(data)) + header + data
 
 
 def physical(payload: bytes, record_type: int = 1) -> bytes:
@@ -90,6 +104,62 @@ def internal_key(key: bytes, sequence: int, value_type: int = 1) -> bytes:
     return key + struct.pack("<Q", (sequence << 8) | value_type)
 
 
+def leveldb_hash(data: bytes) -> int:
+    mask = 0xFFFFFFFF
+    multiplier = 0xC6A4A793
+    value = (0xBC9F1D34 ^ (len(data) * multiplier)) & mask
+    offset = 0
+    while offset + 4 <= len(data):
+        value = (value + int.from_bytes(data[offset : offset + 4], "little")) & mask
+        value = (value * multiplier) & mask
+        value ^= value >> 16
+        offset += 4
+    for index in range(offset, len(data)):
+        value = (value + (data[index] << (8 * (index - offset)))) & mask
+    if offset != len(data):
+        value = (value * multiplier) & mask
+        value ^= value >> 24
+    return value & mask
+
+
+def bloom_filter(keys: list[bytes], bits_per_key: int = 10) -> bytes:
+    bit_count = max(len(keys) * bits_per_key, 64)
+    byte_count = (bit_count + 7) // 8
+    bit_count = byte_count * 8
+    array = bytearray(byte_count)
+    probe_count = max(1, min(30, int(bits_per_key * 0.69)))
+    for key in keys:
+        value = leveldb_hash(key)
+        delta = ((value >> 17) | (value << 15)) & 0xFFFFFFFF
+        for _ in range(probe_count):
+            position = value % bit_count
+            array[position // 8] |= 1 << (position % 8)
+            value = (value + delta) & 0xFFFFFFFF
+    return bytes(array) + bytes([probe_count])
+
+
+def bloom_filter_block(filters: list[bytes]) -> bytes:
+    offsets = []
+    payload = bytearray()
+    for filter_data in filters:
+        offsets.append(len(payload))
+        payload.extend(filter_data)
+    array_offset = len(payload)
+    for offset in offsets:
+        payload.extend(struct.pack("<I", offset))
+    payload.extend(struct.pack("<I", array_offset))
+    payload.append(11)
+    return bytes(payload)
+
+
+def raw_block(payload: bytes, *, compression: int = 0) -> bytes:
+    if compression == 1:
+        payload = snappy_literal(payload)
+    crc = crc32c(payload + bytes([compression]))
+    masked = (((crc >> 15) | (crc << 17)) + CRC32C_DELTA) & 0xFFFFFFFF
+    return payload + bytes([compression]) + struct.pack("<I", masked)
+
+
 def encoded_block(
     entries: list[tuple[bytes, bytes]],
     *,
@@ -119,9 +189,7 @@ def encoded_block(
         offsets = restart_offsets
     count = len(offsets) if restart_count is None else restart_count
     payload = bytes(body) + b"".join(struct.pack("<I", offset) for offset in offsets) + struct.pack("<I", count)
-    crc = crc32c(payload + bytes([compression]))
-    masked = (((crc >> 15) | (crc << 17)) + CRC32C_DELTA) & 0xFFFFFFFF
-    return payload + bytes([compression]) + struct.pack("<I", masked)
+    return raw_block(payload, compression=compression)
 
 
 def sst(
@@ -132,6 +200,8 @@ def sst(
     restart_count: int | None = None,
     restart_offsets: list[int] | None = None,
     metaindex_entries: list[tuple[bytes, bytes]] | None = None,
+    filter_contents: bytes | None = None,
+    filter_compression: int = 0,
     index_separators: list[bytes] | None = None,
     index_handle_suffix: bytes = b"",
     footer_padding_byte: int = 0,
@@ -153,7 +223,14 @@ def sst(
         separator = group[-1][0] if index_separators is None else index_separators[start // group_size]
         index_entries.append((separator, handle))
         body.extend(block)
-    metaindex = encoded_block(metaindex_entries or [])
+    meta_entries = list(metaindex_entries or [])
+    if filter_contents is not None:
+        filter_block = raw_block(filter_contents, compression=filter_compression)
+        filter_handle = varint(len(body)) + varint(len(filter_block) - 5)
+        body.extend(filter_block)
+        meta_entries.append((b"filter.leveldb.BuiltinBloomFilter2", filter_handle))
+    meta_entries.sort()
+    metaindex = encoded_block(meta_entries)
     metaindex_handle = varint(len(body)) + varint(len(metaindex) - 5)
     body.extend(metaindex)
     index = encoded_block(index_entries)
@@ -217,6 +294,31 @@ def materialized_image(tmp_path: Path, contents: dict[str, bytes]) -> Path:
 
 def test_crc32c_known_vector() -> None:
     assert crc32c(b"123456789") == 0xE3069283
+
+
+def test_snappy_uncompress_handles_overlapping_copy() -> None:
+    assert _snappy_uncompress(b"\x09\x08abc\x09\x03", "Snappy test") == b"abcabcabc"
+
+
+def test_snappy_uncompress_handles_extended_literal_length() -> None:
+    payload = b"x" * 300
+    assert _snappy_uncompress(snappy_literal(payload), "Snappy test") == payload
+
+
+@pytest.mark.parametrize(
+    "payload",
+    (
+        b"",
+        b"\x09\x08ab",
+        b"\x09\x08abc\x09\x00",
+        b"\x09\x08abc\x09\x04",
+        b"\x09\x08abc\x09\x03\x00",
+        b"\x01\x08",
+    ),
+)
+def test_snappy_uncompress_rejects_malformed_streams(payload: bytes) -> None:
+    with pytest.raises(ValueError, match="Snappy"):
+        _snappy_uncompress(payload, "Snappy test")
 
 
 def test_wal_replay_applies_complete_batches_in_order() -> None:
@@ -652,11 +754,67 @@ def test_file_replay_does_not_read_bytes_from_wal_filename_alias() -> None:
     assert replay.state == {}
 
 
-def test_file_replay_rejects_compressed_sst_as_unsupported() -> None:
+def test_file_replay_accepts_snappy_compressed_sst() -> None:
     entries = [(internal_key(b"a", 2), b"value")]
     image, _ = table_files(entries, compression=1)
-    with pytest.raises(UnsupportedReplay, match="compressed SST"):
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+    assert replay.seqnos == (2,)
+
+
+def test_file_replay_rejects_zstd_sst_as_unsupported() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, compression=2)
+    with pytest.raises(UnsupportedReplay, match="Zstd"):
         replay_leveldb_files(image)
+
+
+def test_file_replay_validates_snappy_data_and_bloom_filter_blocks() -> None:
+    entries = [
+        (internal_key(b"a", 4), b"first"),
+        (internal_key(b"b", 3), b"second"),
+        (internal_key(b"c", 2), b"third"),
+    ]
+    filter_contents = bloom_filter_block([bloom_filter([key[:-8] for key, _ in entries])])
+    image, _ = table_files(
+        entries,
+        group_size=1,
+        compression=1,
+        filter_contents=filter_contents,
+        filter_compression=1,
+    )
+    replay = replay_leveldb_files(image, filter_policy=BLOOM_FILTER_POLICY)
+    assert replay.error is None
+    assert replay.state == {b"a": b"first", b"b": b"second", b"c": b"third"}
+    assert replay.seqnos == (2, 3, 4)
+
+
+def test_file_replay_requires_requested_filter_entry() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries)
+    replay = replay_leveldb_files(image, filter_policy=BLOOM_FILTER_POLICY)
+    assert replay.error is not None
+    assert "requested filter entry" in replay.error
+
+
+def test_file_replay_rejects_filter_that_omits_a_data_key() -> None:
+    entries = [
+        (internal_key(b"a", 2), b"first"),
+        (internal_key(b"b", 1), b"second"),
+    ]
+    filter_contents = bloom_filter_block([bloom_filter([entries[0][0][:-8]])])
+    image, _ = table_files(entries, group_size=1, filter_contents=filter_contents)
+    replay = replay_leveldb_files(image, filter_policy=BLOOM_FILTER_POLICY)
+    assert replay.error is not None
+    assert "filter rejects a key" in replay.error
+
+
+def test_file_replay_rejects_unknown_filter_policy() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries)
+    with pytest.raises(UnsupportedReplay, match="unsupported SST filter policy"):
+        replay_leveldb_files(image, filter_policy="example.UnknownFilter")
 
 
 def test_file_replay_rejects_range_tombstone_as_corruption() -> None:

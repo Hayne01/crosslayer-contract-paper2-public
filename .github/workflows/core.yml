@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install Snappy development library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsnappy-dev
       - name: Install package
         run: python -m pip install -e '.[test]'
       - name: Verify automatic source bindings
@@ -45,6 +49,11 @@ jobs:
             --worker build/leveldb_worker \
             --preload build/libcrosslayer_syscall.so \
             --output runs/qwen-new-real-sst
+      - name: Verify Snappy and Bloom SST replay
+        run: |
+          python scripts/qwen-new-real-sst-snappy-probe.py \
+            --worker build/leveldb_worker \
+            --output runs/qwen-new-real-sst-snappy
       - name: Run LevelDB async crash-image probe
         run: |
           python scripts/run_leveldb_probe.py \
@@ -69,6 +78,13 @@ jobs:
         with:
           name: leveldb-real-sst-replay
           path: runs/qwen-new-real-sst/
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leveldb-real-sst-snappy-bloom-replay
+          path: runs/qwen-new-real-sst-snappy/
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/upload-artifact@v4
