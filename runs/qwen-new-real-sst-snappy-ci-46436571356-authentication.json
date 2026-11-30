@@ -1,0 +1,34 @@
+{
+  "active_sst_bytes": 1749,
+  "active_sst_files": 1,
+  "artifact": "runs/qwen-new-real-sst-snappy-ci-46436571356.zip",
+  "artifact_bytes": 560765,
+  "artifact_sha256": "b0203af6a46b85971a6cf27cddfb1361406ff55b1023ea1260f4dbfe4d64c5ea",
+  "bloom_keys_checked": 128,
+  "checked_gitlinks": 2,
+  "checked_raw_db_files": 6,
+  "checked_recovery_restarts": 2,
+  "checked_source_files": 157,
+  "commit": "427c0a011f5ab76933972b101f4e0fd716deb7a9",
+  "complete_wal_batches": 3,
+  "final_keys": 128,
+  "leveldb_git_tree": "5e56720c8ea36b1d385362668605d0b40aa645e8",
+  "namespace_evolution_observed": true,
+  "native_bloom_calls": [
+    255,
+    255
+  ],
+  "natural_defect_claimed": false,
+  "physical_reachability": "not-established",
+  "published_empty_snapshot_gate_changed": false,
+  "run_id": 46436571356,
+  "schema": "crosslayer-snappy-bloom-artifact-authentication-v1",
+  "sequence_range": [
+    1,
+    131
+  ],
+  "snappy_data_blocks": 3,
+  "source_manifest_sha256": "a580a266a86490546429aef4c978d2a5fe4018c16c533b3e10dbd8b2782cccda",
+  "status": "pass",
+  "worker_sha256": "b2f27b3efdf5dd02bd72a5d26a440e7b3e85abae2468c16609473c5cca3df7af"
+}

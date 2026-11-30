@@ -42,8 +42,9 @@
     "Linux CTest passed 1/1; the uploaded SST artifact ZIP digest and every raw database file, source copy, transcript, scan result, and summary hash were independently authenticated. Only the platform-specific LOG text differs between Windows and Linux.",
     "The v3 orphan-SST probe preserves separate pristine snapshots before native recovery; the materialized 135-byte table remains byte-identical in the archive even though native recovery reuses file number 000007 in the working copy.",
     "Two fresh Ubuntu 24.04 syscall-captured runs produced identical 152-byte orphan SST bytes, logical states, sequence sets, e13/e18/e19/e61 event boundaries, and publication-order checks; only LOG/LOG.old timestamp hashes differ.",
-    "The final 16-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the orphan-SST pre-publication controls on pages 11–12, the cross-platform Pebble VFS control, the genuine SST/WAL control, and all figures.",
-    "The final local Python suite passed 337 tests with seven platform-specific skips and zero failures; the Windows native worker built successfully, while Linux-only syscall-shim CTest remains an Ubuntu/CI check."
+    "The final 17-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the Snappy/Bloom replay control on page 13, the orphan-SST pre-publication controls on pages 13–14, the cross-platform Pebble VFS control, the genuine SST/WAL control, and all figures.",
+    "The final 560,765-byte Snappy/Bloom CI artifact passed ZIP CRC and independent authentication of the executed worker, 157 source files, two gitlinks, six raw database files, both recovery transcripts, and all four namespace manifests; the earlier reproduction matched the worker, SST, filter, logical state, sequence set, WAL batches, and native Bloom-call counts.",
+    "The final local Python suite passed 352 tests with seven platform-specific skips and zero failures; the Windows native worker built successfully, while Linux-only syscall-shim CTest remains an Ubuntu/CI check."
   ],
   "automatic_source_binding": {
     "schema": "crosslayer-auto-binding-v1",
@@ -208,12 +209,12 @@
     "residual_scope": "The extractor remains a conservative lexical analyzer for one pinned helper. Hostile concurrent filesystem mutation, C++ preprocessing, macros, type resolution, and control-flow equivalence remain outside its proof claims."
   },
   "manuscript": {
-    "bytes": 443995,
+    "bytes": 446428,
     "latex_warnings": 0,
-    "pages": 16,
+    "pages": 17,
     "path": "paper/main.pdf",
-    "sha256": "84e15f98776a1f7853f50395a71ee1ad4092bf9c3092ebf59fc76e5c87b7f5cf",
-    "visual_review": "all 16 pages rendered and inspected; the orphan-SST pre-publication controls on pages 11–12, filesystem-guarantee method and evaluation paragraphs, namespace reachability control, five figures, seeded-fault table, threats, and references were checked for layout and claim boundaries; no overfull or underfull boxes or undefined references remain"
+    "sha256": "8ed373764c3f088069d0c3d90d090f9d5edc3f7dfa51a7c63e5318874a507b80",
+    "visual_review": "all 17 pages rendered and inspected; the Snappy/Bloom replay control on page 13, orphan-SST pre-publication controls on pages 13–14, filesystem-guarantee method and evaluation paragraphs, namespace reachability control, five figures, seeded-fault table, threats, and references were checked for layout and claim boundaries; no overfull or underfull boxes, undefined references, or visible link borders remain"
   },
   "real_sst_replay_control": {
     "schema": "leveldb-real-sst-replay-v1",
@@ -284,6 +285,123 @@
     "independent_authentication": "Artifact ZIP digest, raw/source byte identity, every raw file hash and size, populate and scan transcript hashes, two recovery states, sequence range, complete batches, and SST block/restart/prefix metrics were recomputed without importing the probe.",
     "platform_comparison": "Windows and Linux agree on logical state, SST bytes, active-table metadata, structure, WAL, CURRENT, MANIFEST, and LOCK; LOG text and size differ as expected across platforms.",
     "evidence_scope": "Supplemental parser/oracle control on genuine compacted engine output. It is not crash injection, physical reachability, natural defect discovery, full LevelDB crash-consistency proof, or an enlargement of the published empty-snapshot exhaustive gate."
+  },
+  "snappy_bloom_sst_replay_control": {
+    "schema": "leveldb-real-sst-snappy-bloom-replay-v1",
+    "status": "pass",
+    "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
+    "leveldb_git_tree": "5e56720c8ea36b1d385362668605d0b40aa645e8",
+    "published_empty_snapshot_gate_changed": false,
+    "final_run": {
+      "commit": "427c0a011f5ab76933972b101f4e0fd716deb7a9",
+      "workflow_run": "46436571356",
+      "workflow_run_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46436571356",
+      "artifact_id": "15386714936",
+      "artifact_name": "leveldb-real-sst-snappy-bloom-replay",
+      "artifact_filename": "qwen-new-real-sst-snappy-ci-46436571356.zip",
+      "artifact_bytes": 560765,
+      "artifact_sha256": "b0203af6a46b85971a6cf27cddfb1361406ff55b1023ea1260f4dbfe4d64c5ea",
+      "summary_sha256": "46648fb9da8f68b5c3c2d3314a84ba3b582a025351e0204cc34cc00d8a88eaa4",
+      "github_digest_matched": true,
+      "zip_entries": 192,
+      "zip_crc": "pass"
+    },
+    "earlier_reproduction": {
+      "commit": "e9621e1ae4fe1be5cedac3272794600fe78b9c6e",
+      "workflow_run": "46430963148",
+      "workflow_run_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46430963148",
+      "artifact_id": "15382944349",
+      "artifact_bytes": 15853,
+      "artifact_sha256": "0c85877b36d0826ecfd43a4c5fd7d4a751856131b063f88f590009be9331059e",
+      "note": "Same worker, SST, filter, logical state, sequence set, WAL batches, and native Bloom-call counts; this earlier archive predates the source-snapshot and namespace-manifest enhancement."
+    },
+    "worker_sha256": "b2f27b3efdf5dd02bd72a5d26a440e7b3e85abae2468c16609473c5cca3df7af",
+    "source_archive": {
+      "format": "crosslayer-source-archive-v1",
+      "manifest_file": "source-manifest.json",
+      "manifest_sha256": "a580a266a86490546429aef4c978d2a5fe4018c16c533b3e10dbd8b2782cccda",
+      "project_file_count": 5,
+      "project_tree_sha256": "d35998c0d5dfb797c94e949ba0b864334465368832aeaf838dcb5777f0785b16",
+      "leveldb_file_count": 154,
+      "leveldb_tree_sha256": "f02b8d527b1d9e4ebea2b1cf040d832f7514f9e3ed327c659340953f3d608c43",
+      "leveldb_gitlinks": [
+        {"path": "third_party/benchmark", "commit": "1a54956777ba672764db09a51960056ea042af7e"},
+        {"path": "third_party/googletest", "commit": "a35bc7693c117a048152beeb34f6aac354b9423f"}
+      ],
+      "project_files": [
+        {"path": "CMakeLists.txt", "bytes": 2353, "sha256": "999d47f4d1e8c3a638545ee2ef40840204dd88aba8f85bf52fb7ba64613806d2"},
+        {"path": "native/leveldb_worker.cpp", "bytes": 17674, "sha256": "eb3600ca74ec3261ce1b75940e3afd2e0a854dcef974d25ce9b0ac10e82b5ae4"},
+        {"path": "pyproject.toml", "bytes": 457, "sha256": "081fad70e0cbbe61f61f555214a6319a501f657468c664540d8ea0a5ce809993"},
+        {"path": "scripts/qwen-new-real-sst-snappy-probe.py", "bytes": 25075, "sha256": "4ee60a9e42c822ab539f601c8c49dc0114ea11d1ae6796708ed350d51d2fdbe7"},
+        {"path": "src/crosslayer_contract/leveldb_replay.py", "bytes": 33153, "sha256": "0d0bba64695418600c3350d6fdccda59002617fb398364852cbc7f8dc7d125ad"}
+      ]
+    },
+    "workload": {
+      "initial_synchronous_puts": 128,
+      "compaction": true,
+      "wal_tail_operations": ["put k000=new", "delete k127", "put tail=tail"],
+      "wal_size_before_tail": 0,
+      "wal_size_after_tail": 84,
+      "replayed_sequence_numbers": "1..131",
+      "complete_tail_batches": 3,
+      "final_key_count": 128,
+      "native_recovery_scans_per_run": 2
+    },
+    "sst": {
+      "file": "000005.ldb",
+      "bytes": 1749,
+      "sha256": "2ea743fadfd62178fee51a3805f2fd7158690d303a5676744cb9a38b4490a3e1",
+      "entries": 128,
+      "data_blocks": 3,
+      "snappy_data_blocks": 3,
+      "snappy_index_block": false,
+      "block_metrics": [
+        {"entries": 58, "restart_points": 4, "shared_prefix_entries": 54, "stored_bytes": 599, "uncompressed_bytes": 4155},
+        {"entries": 58, "restart_points": 4, "shared_prefix_entries": 54, "stored_bytes": 607, "uncompressed_bytes": 4156},
+        {"entries": 12, "restart_points": 1, "shared_prefix_entries": 11, "stored_bytes": 177, "uncompressed_bytes": 864}
+      ]
+    },
+    "bloom_filter": {
+      "policy": "leveldb.BuiltinBloomFilter2",
+      "bytes": 170,
+      "sha256": "ef97a58e443c96a636bf0c73e7207c7843404a98858a7f34a371418cddcad689",
+      "base_lg": 11,
+      "filters": 1,
+      "probe_counts": [6],
+      "keys_checked": 128,
+      "native_key_may_match_calls_per_restart": 255,
+      "existing_key_point_lookups_per_restart": 127,
+      "in_range_absent_key_point_lookups_per_restart": 1
+    },
+    "raw_file_sha256": {
+      "000004.log": "37e84edc285dced84e4129678908c5d500ba4c4be2fbd2b2dc466bdeac3e695b",
+      "000005.ldb": "2ea743fadfd62178fee51a3805f2fd7158690d303a5676744cb9a38b4490a3e1",
+      "CURRENT": "1005a525006f148c86efcbfb36c6eac091b311532448010f70f7de9a68007167",
+      "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "LOG": "d3bf76571ae68d96465ff6c5f35d92671880df25a8e46ad9dbdf95397ba30df9",
+      "MANIFEST-000002": "0e614bac7511fb07f77eb8647d09f365332518cf05747ee30b0b7e26b283b970"
+    },
+    "recovery_scans": [
+      {
+        "restart": 1,
+        "stdout_sha256": "10039aa822f1ac442844041168e7f4fe2a3a5f8bbf68b5d94880b5127872f0bb",
+        "stderr_sha256": "4cbde1529082608732a3db51c37a278e033eaa953998d48f3019a27226133143",
+        "namespace_before_file_sha256": "977f3fafdb148f6c079fcf8d96b62c04b55a784b7db66ad987db3951abf553b2",
+        "namespace_after_file_sha256": "fe8dc760924bb9759d4d61abc54862e029a03d5e474bc231d3e89a15bedbac18",
+        "protected_namespace_changed": true
+      },
+      {
+        "restart": 2,
+        "stdout_sha256": "10039aa822f1ac442844041168e7f4fe2a3a5f8bbf68b5d94880b5127872f0bb",
+        "stderr_sha256": "4cbde1529082608732a3db51c37a278e033eaa953998d48f3019a27226133143",
+        "namespace_before_file_sha256": "fe8dc760924bb9759d4d61abc54862e029a03d5e474bc231d3e89a15bedbac18",
+        "namespace_after_file_sha256": "dc651fe293a36596a7187ac4a0eade4255155de91eed2b3c186ab5c3b13a3007",
+        "protected_namespace_changed": true
+      }
+    ],
+    "independent_authentication": "Artifact ZIP digest, worker bytes, source-manifest digest, 157 source-file hashes, two gitlink commit IDs, six raw database files, both recovery transcripts, and all four protected-namespace manifests were recomputed without importing the probe.",
+    "native_recovery_namespace_policy": "Default LevelDB recovery may rotate CURRENT/MANIFEST/log files and schedule compaction; stability requires identical logical state and a supported root-file namespace, not literal namespace equality. The separate raw archive remains byte-identical.",
+    "evidence_scope": "Supplemental parser/oracle control on genuine Snappy-compressed and Bloom-filtered engine output. It is not crash injection, physical reachability, natural defect discovery, full LevelDB crash-consistency proof, or an enlargement of the published empty-snapshot exhaustive gate. Zstd and other filter policies remain unsupported."
   },
   "orphan_sst_prepublication_controls": {
     "schema": "leveldb-real-sst-replay-v3",
