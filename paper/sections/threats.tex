@@ -10,6 +10,9 @@ The harness kills QEMU with \code{SIGKILL} and does not issue a final NBD flush 
 \paragraph{The seeded-fault control is not a reachability experiment.}
 The Pebble \#1243 control injects a deterministic write error at the VFS interface and compares pre-fix, post-fix, and uninjected runs on copies of one golden database image. It shows that the probe can separate a known fixed recovery defect from its control, but it does not model power loss, establish that a real device realizes the injected prefix, or measure CrossLayerCrash recall because the current binder and oracle do not support Pebble.
 
+\paragraph{Completion-order prefixes are not persistence histories.}
+The cross-platform Pebble control records VFS completion order and materializes each prefix in that order. Matching Windows and Linux traces therefore establishes platform consistency of the recorder and recovery checker, not a shared physical crash model. File bytes returned by a successful call need not yet be durable; a later rename or unlink may reach storage before earlier bytes under a real device. The control does not enumerate those reorderings, and its OPTIONS and MANIFEST normalization must not be generalized into permission to ignore arbitrary metadata differences.
+
 \paragraph{Serialization changes concurrency.}
 The recorder serializes intercepted persistence operations to obtain a deterministic completion order. This removes some background-thread interleavings and may hide defects. Compaction and flush concurrency must be studied separately before generalizing to industrial workloads.
 

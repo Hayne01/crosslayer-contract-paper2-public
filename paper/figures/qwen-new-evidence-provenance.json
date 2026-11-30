@@ -40,7 +40,7 @@
     "The fresh paired archive passed full ZIP CRC, per-file hashing, all four deterministic-revalidation receipts, raw count/cut-set recomputation, and shared-core deterministic recheck of all 12,208 outcomes; all 24,416 worker-replay receipts are internally consistent, while absent worker binaries preclude an independent binary reexecution from this archive alone.",
     "The final Windows and Ubuntu Pebble VFS archives passed ZIP CRC and all 119 manifest-listed file hashes each; the cross-platform verifier passed all 13 checks for 52 events, eight cuts, identical logical recovery, exact CURRENT/SST/WAL bytes, authenticated source content, and explicitly classified OPTIONS/MANIFEST runtime metadata differences.",
     "Linux CTest passed 1/1; the uploaded SST artifact ZIP digest and every raw database file, source copy, transcript, scan result, and summary hash were independently authenticated. Only the platform-specific LOG text differs between Windows and Linux.",
-    "The final 14-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the genuine SST/WAL control and all figures."
+    "The final 15-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the cross-platform Pebble VFS control, the genuine SST/WAL control, and all figures."
   ],
   "automatic_source_binding": {
     "schema": "crosslayer-auto-binding-v1",
@@ -574,8 +574,8 @@
     ],
     "assets": {
       "qwen-new-main.pdf": {
-        "bytes": 431632,
-        "sha256": "c00f24f285fc00efa1da934a88d6d49a3d8467c43b915d6c0394a48dd7cc0129"
+        "bytes": 437385,
+        "sha256": "0b1a28d82c88dd45c196714d213e7565245b7392e2c4247eb7982b1077453390"
       },
       "qwen-new-pebble-seeded-evidence-v3.zip": {
         "bytes": 13204406,
