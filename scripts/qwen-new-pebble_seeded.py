@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import atexit
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,6 +31,35 @@ def run_command(
     log_path.write_text(completed.stdout, encoding="utf-8")
     if completed.returncode != 0:
         raise RuntimeError(f"command failed ({completed.returncode}); see {log_path}")
+
+
+def verify_source(source: Path, expected_commit: str) -> dict[str, Any]:
+    resolved = source.resolve(strict=True)
+
+    def git(*arguments: str) -> str:
+        completed = subprocess.run(
+            ["git", "-C", str(resolved), *arguments],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if completed.returncode != 0:
+            raise RuntimeError(f"source verification failed for {resolved}: {completed.stderr.strip()}")
+        return completed.stdout.strip()
+
+    commit = git("rev-parse", "HEAD")
+    if commit != expected_commit:
+        raise RuntimeError(f"source HEAD {commit} does not match expected {expected_commit}")
+    status = git("status", "--porcelain")
+    if status:
+        raise RuntimeError(f"source worktree must be clean before probe injection: {resolved}")
+    return {
+        "path": str(resolved),
+        "commit": commit,
+        "tree": git("rev-parse", "HEAD^{tree}"),
+        "open_go_sha256": hashlib.sha256((resolved / "open.go").read_bytes()).hexdigest(),
+        "clean_worktree_before_probe": True,
+    }
 
 
 def load_result(path: Path) -> dict[str, Any]:
@@ -147,6 +178,8 @@ def main() -> int:
     for path in (args.pre_source, args.post_source, args.go, args.probe):
         if not path.exists():
             parser.error(f"path does not exist: {path}")
+    pre_source = verify_source(args.pre_source, args.pre_commit)
+    post_source = verify_source(args.post_source, args.post_commit)
 
     args.work_root.mkdir(parents=True, exist_ok=True)
     run_root = Path(tempfile.mkdtemp(prefix="qwen-new-pebble-seeded-", dir=args.work_root))
@@ -154,7 +187,9 @@ def main() -> int:
     logs = run_root / "logs"
     logs.mkdir()
     for source in (args.pre_source, args.post_source):
-        shutil.copy2(args.probe, source / "qwen_new_seeded_test.go")
+        injected_probe = source / "qwen_new_seeded_test.go"
+        shutil.copy2(args.probe, injected_probe)
+        atexit.register(injected_probe.unlink, missing_ok=True)
 
     base_env = dict(os.environ)
     base_env["GOPROXY"] = args.goproxy
@@ -164,7 +199,7 @@ def main() -> int:
     ).stdout.strip()
 
     def run_case(
-        *, label: str, source: Path, expected: str, inject: bool
+        *, label: str, source: Path, source_info: dict[str, Any], expected: str, inject: bool
     ) -> dict[str, Any]:
         case_root = run_root / label
         case_root.mkdir()
@@ -187,25 +222,28 @@ def main() -> int:
             ".",
         ]
         run_command(command, env=env, log_path=logs / f"{label}.log", cwd=source)
-        return {"expected": expected, **load_result(result_path)}
+        return {"expected": expected, "source": source_info, **load_result(result_path)}
 
     trials = []
     for index in range(1, args.trials + 1):
         pre = run_case(
             label=f"trial-{index}-pre",
             source=args.pre_source,
+            source_info=pre_source,
             expected="failure",
             inject=True,
         )
         post = run_case(
             label=f"trial-{index}-post",
             source=args.post_source,
+            source_info=post_source,
             expected="success",
             inject=True,
         )
         control = run_case(
             label=f"trial-{index}-control",
             source=args.pre_source,
+            source_info=pre_source,
             expected="success",
             inject=False,
         )
@@ -215,12 +253,13 @@ def main() -> int:
         trials.append({"trial": index, "pre": pre, "post": post, "control": control, "checks": checks})
 
     output = {
-        "schema": "crosslayer-pebble-seeded-fault-v2",
+        "schema": "crosslayer-pebble-seeded-fault-v3",
         "case": "Pebble #1243: interrupted OPTIONS write",
         "issue_url": "https://github.com/cockroachdb/pebble/issues/1243",
         "fix_url": "https://github.com/cockroachdb/pebble/pull/1264",
         "pre_commit": args.pre_commit,
         "post_commit": args.post_commit,
+        "sources": {"pre": pre_source, "post": post_source},
         "go_version": go_version,
         "goproxy": args.goproxy,
         "trials": len(trials),
@@ -233,8 +272,10 @@ def main() -> int:
         ),
         "evidence_scope": (
             "Deterministic VFS write-error injection on a real filesystem, with the same golden "
-            "database image reused across pre-fix, post-fix, and uninjected controls. This is not "
-            "physical power-loss evidence and does not show CrossLayerCrash detecting the defect."
+            "database image reused across pre-fix, post-fix, and uninjected controls. Source HEADs, "
+            "tree IDs, clean pre-injection worktrees, and open.go hashes are authenticated before "
+            "execution. This is not physical power-loss evidence and does not show CrossLayerCrash "
+            "detecting the defect."
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

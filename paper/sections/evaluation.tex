@@ -66,7 +66,7 @@ The conservative extractor regenerates the A06 and A06-defense specifications by
 
 \subsection{Historical Seeded-Fault Control}
 \label{sec:seeded-control}
-As a calibration of the experimental method, we reproduce Pebble issue~\#1243 \cite{pebble1243}. The affected parent commit \texttt{b85224b9fa3053881a4e12120cb0aa1ed44fda91} writes serialized options directly to the final \code{OPTIONS-*} path (\code{open.go:378-395}). Fix commit \texttt{58c7aae89a3c4617bce06e567d34eade0a54cd20} instead writes and syncs a temporary file, closes it, and atomically renames it before syncing the directory (\code{open.go:392-424}). We create one database containing a synchronously acknowledged key/value, copy the same golden image for every run, and inject \code{EIO} after writing only through the \code{comparer=} field.
+As a calibration of the experimental method, we reproduce Pebble issue~\#1243 \cite{pebble1243}. The affected parent commit \texttt{b85224b9fa3053881a4e12120cb0aa1ed44fda91} writes serialized options directly to the final \code{OPTIONS-*} path (\code{open.go:378-395}). Fix commit \texttt{58c7aae89a3c4617bce06e567d34eade0a54cd20} instead writes and syncs a temporary file, closes it, and atomically renames it before syncing the directory (\code{open.go:392-424}). We create one database containing a synchronously acknowledged key/value, copy the same golden image for every run, and inject \code{EIO} after writing only through the \code{comparer=} field. Before execution, the orchestrator verifies each Git HEAD and tree ID, requires a clean worktree, and records the \code{open.go} hash; the evidence archive includes complete \code{git archive} snapshots of both pinned trees.
 
 \begin{table}[t]
 \centering

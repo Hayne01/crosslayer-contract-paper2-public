@@ -1,0 +1,305 @@
+{
+  "checks": {
+    "canonical_source_tree_equal": true,
+    "cut_data_namespaces_equal": true,
+    "cut_recovery_and_key_counts_equal": true,
+    "cut_set_equal": true,
+    "event_count_equal": true,
+    "event_structure_and_classified_metadata_equal": true,
+    "original_logical_state_equal": true,
+    "probe_and_support_bytes_equal": true,
+    "protected_workload_data_file_bytes_equal": true,
+    "protected_workload_metadata_differences_classified": true,
+    "source_archive_content_equal_after_lf_normalization": true,
+    "source_open_go_bytes_equal": true,
+    "source_verified_before_and_after": true
+  },
+  "code_differences": [],
+  "cut_differences": [],
+  "cuts": [
+    0,
+    16,
+    17,
+    27,
+    28,
+    37,
+    38,
+    52
+  ],
+  "data_namespace_differences": {},
+  "event_differences": [
+    {
+      "left": {
+        "handle": 7,
+        "offered_bytes": 999,
+        "op": "write",
+        "path": "temporary.000003.dbtmp",
+        "prefix_hex": "5b56657273696f6e5d0a2020706562626c655f76657273696f6e3d302e310a0a5b4f7074696f6e735d0a202062797465735f7065725f73796e633d3532343238380a202063616368655f73697a653d383338383630380a2020636c65616e65723d64656c6574650a2020636f6d70616374696f6e5f646562745f636f6e63757272656e63793d313037333734313832340a2020636f6d70617265723d6c6576656c64622e4279746577697365436f6d70617261746f720a202064656c6574655f72616e67655f666c7573685f64656c61793d30730a202064697361626c655f77616c3d66616c73650a2020666c7573685f73706c69745f62797465733d343139343330340a2020666f726d61745f6d616a6f725f76657273696f6e3d310a20206c305f636f6d70616374696f6e5f636f6e63757272656e63793d31300a20206c305f636f6d70616374696f6e5f7468726573686f6c643d340a20206c305f73746f705f7772697465735f7468726573686f6c643d31320a20206c626173655f6d61785f62797465733d36373130383836340a20206d61785f636f6e63757272656e745f636f6d70616374696f6e733d310a20206d61785f6d616e69666573745f66696c655f73697a653d3133343231373732380a20206d61785f6f70656e5f66696c65733d313030300a20206d656d5f7461626c655f73697a653d343139343330340a20206d656d5f7461626c655f73746f705f7772697465735f7468726573686f6c643d320a20206d696e5f636f6d70616374696f6e5f726174653d343139343330340a20206d696e5f64656c6574696f6e5f726174653d300a20206d696e5f666c7573685f726174653d313034383537360a20206d65726765723d706562626c652e636f6e636174656e6174650a2020726561645f636f6d70616374696f6e5f726174653d31363030300a2020726561645f73616d706c696e675f6d756c7469706c6965723d31360a20207374726963745f77616c5f7461696c3d747275650a20207461626c655f63616368655f7368617264733d32300a20207461626c655f70726f70657274795f636f6c6c6563746f72733d5b5d0a202077616c5f6469723d0a202077616c5f62797465735f7065725f73796e633d300a0a5b4c6576656c202230225d0a2020626c6f636b5f726573746172745f696e74657276616c3d31360a2020626c6f636b5f73697a653d343039360a2020636f6d7072657373696f6e3d536e617070790a202066696c7465725f706f6c6963793d6e6f6e650a202066696c7465725f747970653d7461626c650a2020696e6465785f626c6f636b5f73697a653d343039360a20207461726765745f66696c655f73697a653d323039373135320a",
+        "seq": 25,
+        "written_bytes": 999
+      },
+      "right": {
+        "handle": 7,
+        "offered_bytes": 998,
+        "op": "write",
+        "path": "temporary.000003.dbtmp",
+        "prefix_hex": "5b56657273696f6e5d0a2020706562626c655f76657273696f6e3d302e310a0a5b4f7074696f6e735d0a202062797465735f7065725f73796e633d3532343238380a202063616368655f73697a653d383338383630380a2020636c65616e65723d64656c6574650a2020636f6d70616374696f6e5f646562745f636f6e63757272656e63793d313037333734313832340a2020636f6d70617265723d6c6576656c64622e4279746577697365436f6d70617261746f720a202064656c6574655f72616e67655f666c7573685f64656c61793d30730a202064697361626c655f77616c3d66616c73650a2020666c7573685f73706c69745f62797465733d343139343330340a2020666f726d61745f6d616a6f725f76657273696f6e3d310a20206c305f636f6d70616374696f6e5f636f6e63757272656e63793d31300a20206c305f636f6d70616374696f6e5f7468726573686f6c643d340a20206c305f73746f705f7772697465735f7468726573686f6c643d31320a20206c626173655f6d61785f62797465733d36373130383836340a20206d61785f636f6e63757272656e745f636f6d70616374696f6e733d310a20206d61785f6d616e69666573745f66696c655f73697a653d3133343231373732380a20206d61785f6f70656e5f66696c65733d313030300a20206d656d5f7461626c655f73697a653d343139343330340a20206d656d5f7461626c655f73746f705f7772697465735f7468726573686f6c643d320a20206d696e5f636f6d70616374696f6e5f726174653d343139343330340a20206d696e5f64656c6574696f6e5f726174653d300a20206d696e5f666c7573685f726174653d313034383537360a20206d65726765723d706562626c652e636f6e636174656e6174650a2020726561645f636f6d70616374696f6e5f726174653d31363030300a2020726561645f73616d706c696e675f6d756c7469706c6965723d31360a20207374726963745f77616c5f7461696c3d747275650a20207461626c655f63616368655f7368617264733d380a20207461626c655f70726f70657274795f636f6c6c6563746f72733d5b5d0a202077616c5f6469723d0a202077616c5f62797465735f7065725f73796e633d300a0a5b4c6576656c202230225d0a2020626c6f636b5f726573746172745f696e74657276616c3d31360a2020626c6f636b5f73697a653d343039360a2020636f6d7072657373696f6e3d536e617070790a202066696c7465725f706f6c6963793d6e6f6e650a202066696c7465725f747970653d7461626c650a2020696e6465785f626c6f636b5f73697a653d343039360a20207461726765745f66696c655f73697a653d323039373135320a",
+        "seq": 25,
+        "written_bytes": 998
+      },
+      "seq": 25
+    },
+    {
+      "left": {
+        "handle": 4,
+        "offered_bytes": 68,
+        "op": "write",
+        "path": "MANIFEST-000001",
+        "prefix_hex": "1bfc80a83d000102040306048001670005ae0e126b65792d3030303030300101000000000000126b65792d30303031323701800000000000000180010605c6e2b4d80601",
+        "seq": 42,
+        "written_bytes": 68
+      },
+      "right": {
+        "handle": 4,
+        "offered_bytes": 68,
+        "op": "write",
+        "path": "MANIFEST-000001",
+        "prefix_hex": "8e5c0d913d000102040306048001670005ae0e126b65792d3030303030300101000000000000126b65792d30303031323701800000000000000180010605ace2b4d80601",
+        "seq": 42,
+        "written_bytes": 68
+      },
+      "seq": 42
+    },
+    {
+      "left": {
+        "handle": 4,
+        "offered_bytes": 69,
+        "op": "write",
+        "path": "MANIFEST-000001",
+        "prefix_hex": "6ce0a4223e00010306048001060005670605ae0e126b65792d3030303030300101000000000000126b65792d30303031323701800000000000000180010605c6e2b4d80601",
+        "seq": 44,
+        "written_bytes": 69
+      },
+      "right": {
+        "handle": 4,
+        "offered_bytes": 69,
+        "op": "write",
+        "path": "MANIFEST-000001",
+        "prefix_hex": "3980d80d3e00010306048001060005670605ae0e126b65792d3030303030300101000000000000126b65792d30303031323701800000000000000180010605ace2b4d80601",
+        "seq": 44,
+        "written_bytes": 69
+      },
+      "seq": 44
+    }
+  ],
+  "events": 52,
+  "go_versions": {
+    "linux": "go version go1.23.12 linux/amd64",
+    "windows": "go version go1.23.12 windows/amd64"
+  },
+  "linux": {
+    "bytes": 15201524,
+    "entries": 120,
+    "manifest_files": 119,
+    "path": "qwen-new-pebble-vfs-linux-3.zip",
+    "per_file_sha256": "pass",
+    "sha256": "f4413f3a7be49b123d05ebe0b07b9e9ffe09f3e30ebaaae83d2bcd30bb346c66",
+    "zip_crc": "pass"
+  },
+  "logical_differences": [],
+  "metadata_comparison_policy": {
+    "MANIFEST": "event records are decoded as full legacy chunks; only the record-header CRC and NewFile4 creation-time values are normalized, while all other semantic fields must match",
+    "OPTIONS": "table_cache_shards is runtime-derived; all other bytes must match",
+    "cut_and_workload_metadata": "reported separately; exact byte equality is required for CURRENT, SST, and WAL data files"
+  },
+  "metadata_event_differences": [
+    {
+      "equal": true,
+      "kind": "options_table_cache_shards",
+      "left_bytes": 999,
+      "path": "temporary.000003.dbtmp",
+      "right_bytes": 998,
+      "seq": 25
+    },
+    {
+      "equal": true,
+      "kind": "manifest_header_crc_and_file_creation_time",
+      "left_creation_times": [
+        1796026694
+      ],
+      "path": "MANIFEST-000001",
+      "right_creation_times": [
+        1796026668
+      ],
+      "seq": 42
+    },
+    {
+      "equal": true,
+      "kind": "manifest_header_crc_and_file_creation_time",
+      "left_creation_times": [
+        1796026694
+      ],
+      "path": "MANIFEST-000001",
+      "right_creation_times": [
+        1796026668
+      ],
+      "seq": 44
+    }
+  ],
+  "metadata_namespace_differences": {
+    "0": {
+      "left": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "OPTIONS-000003": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    },
+    "16": {
+      "left": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "OPTIONS-000003": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    },
+    "17": {
+      "left": {
+        "MANIFEST-000001": "c1b4b7f18a5673e8305fe658bdea66ce926344c49655c6a0146820e9447d36b4",
+        "MANIFEST-000003": "3bc249a8fc0e5aa27b576ac8fbdf35dc86791ceca1d47482b0d5c490c8a61385",
+        "OPTIONS-000004": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "c1b4b7f18a5673e8305fe658bdea66ce926344c49655c6a0146820e9447d36b4",
+        "MANIFEST-000003": "3bc249a8fc0e5aa27b576ac8fbdf35dc86791ceca1d47482b0d5c490c8a61385",
+        "OPTIONS-000004": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    },
+    "27": {
+      "left": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000005": "bf5aaae7cf55251ec20595c9d01d63baeddb9af6e170c53c3489be043f96f6a6",
+        "OPTIONS-000006": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000005": "bf5aaae7cf55251ec20595c9d01d63baeddb9af6e170c53c3489be043f96f6a6",
+        "OPTIONS-000006": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    },
+    "28": {
+      "left": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000005": "bf5aaae7cf55251ec20595c9d01d63baeddb9af6e170c53c3489be043f96f6a6",
+        "OPTIONS-000006": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000005": "bf5aaae7cf55251ec20595c9d01d63baeddb9af6e170c53c3489be043f96f6a6",
+        "OPTIONS-000006": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    },
+    "37": {
+      "left": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000008": "2af21959bfc22a7006a991b99ed064842536025fa723109cc325f73c289f6ceb",
+        "OPTIONS-000009": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000008": "ea4780fdceebb53b8576977698d75a7a3aafe0c6452a48d36318f407eebc035a",
+        "OPTIONS-000009": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    },
+    "38": {
+      "left": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000008": "2af21959bfc22a7006a991b99ed064842536025fa723109cc325f73c289f6ceb",
+        "OPTIONS-000009": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
+        "MANIFEST-000008": "ea4780fdceebb53b8576977698d75a7a3aafe0c6452a48d36318f407eebc035a",
+        "OPTIONS-000009": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    },
+    "52": {
+      "left": {
+        "MANIFEST-000001": "944913e6b2f611693f84f8452c5aef44cad0652d0212010e67b93909a93a6d18",
+        "MANIFEST-000007": "61297b4de9354496aacab72247fc95695016fbbbec87b2db9a740963d9dcb7f2",
+        "OPTIONS-000008": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
+      },
+      "right": {
+        "MANIFEST-000001": "3be1b9627a673e7db4c53f3d98506cf3f214af0c8e026714b909937ad7179ed5",
+        "MANIFEST-000007": "bf295645f7526ca5d969075f9ffd9ac7967c224abaaa44e4b4d6e6cc235ee097",
+        "OPTIONS-000008": "57bd46bc554b0839b8dab26b44787d917ec006e0198ff5aa17b908bbd750450f"
+      }
+    }
+  },
+  "protected_workload_data_file_differences": [],
+  "protected_workload_metadata_differences": [
+    "run/workload/MANIFEST-000007",
+    "run/workload/MANIFEST-000010",
+    "run/workload/OPTIONS-000011"
+  ],
+  "protected_workload_unclassified_differences": [],
+  "schema": "crosslayer-pebble-vfs-platform-comparison-v1",
+  "scope": "Completion-order VFS prefixes and two-restart policy stability on Windows and ext4. This is not physical crash reachability, natural defect discovery, or CrossLayerCrash detector recall.",
+  "source": {
+    "archive_container_sha256": {
+      "linux": "24f9673ebb3ee5ccad53e02f135986e59652782a7fe2f3ad269f2996004f1a10",
+      "windows": "25bb3727ee668603307ff323450114aa961408b6f9a90867ba10716b9d7a6c10"
+    },
+    "archive_content_comparison": {
+      "content_differences": [],
+      "equal": true,
+      "left_entries": 1346,
+      "left_only": [],
+      "line_ending_only_difference_count": 1293,
+      "line_ending_only_examples": [
+        ".github/workflows/ci.yaml",
+        "LICENSE",
+        "Makefile",
+        "README.md",
+        "batch.go",
+        "batch_test.go",
+        "bloom/bloom.go",
+        "bloom/bloom_test.go",
+        "cache.go",
+        "checkpoint.go"
+      ],
+      "normalization": "CRLF to LF for source-archive cross-platform comparison",
+      "raw_byte_difference_count": 1293,
+      "right_entries": 1346,
+      "right_only": []
+    },
+    "commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
+    "executable_bit_only_differences": [
+      "tool/make_lsm_data.sh"
+    ],
+    "linux_worktree_tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+    "open_go_sha256": "72a49ba6dc0b68831ccedabf0bd261ffa75f73444ed5919fdc1f0577862ac34f",
+    "tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+    "windows_worktree_tree": "2b526ced635398039fee6c02c43713a6e29bc012"
+  },
+  "status": "pass",
+  "unexpected_event_differences": [],
+  "volatile_files_excluded_from_byte_comparison": [
+    "LOCK",
+    "LOG",
+    "LOG.old"
+  ],
+  "windows": {
+    "bytes": 15426894,
+    "entries": 120,
+    "manifest_files": 119,
+    "path": "qwen-new-pebble-vfs-windows-4.zip",
+    "per_file_sha256": "pass",
+    "sha256": "4233f2a0fa8628ceb4b047f82b41ccf933779dad383551b41d77a38dcc6562bf",
+    "zip_crc": "pass"
+  }
+}

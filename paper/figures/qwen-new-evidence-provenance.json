@@ -2,7 +2,7 @@
   "figures_sha256": {
     "qwen-new-architecture.pdf": "fd281f0aa79617254b9f2407e387f4b561fbb9a4d9886dc5b1e7846c1842cde0",
     "qwen-new-architecture.svg": "bb0a34e78f658b212c2be42917a714de3faaf530e54a2f869f5c4fbe3226d9ed",
-    "qwen-new-auto-binding-differential.json": "f0cc1e08a9445418087e4fff0d2f5163a93cd533e554ea0a284bb47f2a559cf9",
+    "qwen-new-auto-binding-differential.json": "47bb882e719457802c90c85725d512e23254d9a6a685660e846f3e248ed9da4a",
     "qwen-new-auto-binding.json": "1d6efe744838f9d3c14b9480bf8ba3295cf923179d60b2a26ab7e41571384ca6",
     "qwen-new-bound-audits-profile.json": "117ba25d7bdde6f4f183f96c68b03c6869e0f26b590efce752e04bb92d670c9c",
     "qwen-new-bound-audits-unconstrained.json": "23cb55409642b0b9bb5391dba4d064db4b0d66ff605b87490a511f4f877c8e8c",
@@ -12,7 +12,8 @@
     "qwen-new-physical-data.json": "317d58e76043148e0d22cd3bde4d8eabeae088dda9c56d74803c3d4ea3037952",
     "qwen-new-physical.pdf": "355e17c1a2bd16dc47b639f7a9dd1ae60bb41e845f847dd5b9340787ac679882",
     "qwen-new-physical.svg": "194072cf62407b7c6dcd7550f0774e4f49042800a8a9a9828afef9fc535a41a3",
-    "qwen-new-pebble-seeded.json": "7440c20126975bfe3bffdeae28bdf4df58c1a533efc82ff884bab546960d036e",
+    "qwen-new-pebble-seeded.json": "f8f0b8519b54283c5ca6eb9898aaf33c5200c5bf73d63e953db002b5a21047d3",
+    "qwen-new-pebble-vfs-platform-comparison.json": "4577e57c87e7004eeac67f742be7beda957f26cbe0dc2bb850d48ba146a92389",
     "qwen-new-profile-data.json": "f81c88cc0ad89fcd1f358ec99f6ae1c03f9e4957dac99fe5f4ffe380f81a9290",
     "qwen-new-profile.pdf": "03f92b54222f95b2ddb0c50a3ab44134e99893c9a2d5599920ea18ffbe4da2de",
     "qwen-new-profile.svg": "11d3fb60ffad67afe80b589250c95aa20279deb0fe0095cb14061c3a27f35877",
@@ -29,13 +30,15 @@
     "Permuting every result label leaves both deterministic selection hashes and all anchor-external synthetic-label recall values unchanged.",
     "The Pebble #1243 pre-fix/post-fix/uninjected control reproduced 3/3 trials on the same golden image; all twelve checks passed in every trial.",
     "The blinded Pebble probe received no expected-outcome input and made no expected-outcome assertions; both post-injection reopens were recorded and checked.",
-    "The seeded-fault evidence archive contains 103 source/log/result/database-image files plus a SHA-256 manifest and passed ZIP CRC and per-file hash verification.",
+    "The authenticated v3 seeded-fault archive contains 104 manifest-listed source/log/result/database-image files across 105 ZIP entries, includes complete pre/post source snapshots, and passed ZIP CRC and per-file hash verification.",
     "The repair figure labels all 15 repair trials as explicitly seeded robustness controls, not natural defect discoveries; its six-test figure-data regression suite passes.",
     "The architecture figure uses reachability-status and seeded-versus-natural labels; the retired reachability-tier wording is absent from the manuscript and generated figures.",
     "The namespace verifier's 21 runnable tests pass with one Linux-only test skipped; the full replay and journal-recovery verifier passed in GitHub Actions run 46291043965.",
     "The final strict SST/WAL parser passes the complete Python suite; genuine 128-key compaction controls reproduce identical SST bytes, logical state, and structure across four local runs and Linux Actions run 46334153673.",
     "The conservative SetCurrentFile extractor has 32 focused tests (31 passed and one platform symlink test skipped locally), regenerates byte-identical A06/A06-defense specifications, records three call-site source hashes, and rejects tampered generated evidence in CI check mode.",
-    "Complete per-instance manual-versus-automatic binding summaries agree on all 72 archived Linux-closure outcomes from Actions run 46334153673, with zero mismatches, enumeration errors, and evaluation errors.",
+    "Complete per-instance manual-versus-automatic binding summaries agree on all 72 freshly revalidated Linux-closure outcomes from Actions run 46365921608, with zero mismatches, enumeration errors, and evaluation errors; the installed 1,729-byte differential is byte-identical to an independent in-memory recomputation and to both project copies.",
+    "The fresh paired archive passed full ZIP CRC, per-file hashing, all four deterministic-revalidation receipts, raw count/cut-set recomputation, and shared-core deterministic recheck of all 12,208 outcomes; all 24,416 worker-replay receipts are internally consistent, while absent worker binaries preclude an independent binary reexecution from this archive alone.",
+    "The final Windows and Ubuntu Pebble VFS archives passed ZIP CRC and all 119 manifest-listed file hashes each; the cross-platform verifier passed all 13 checks for 52 events, eight cuts, identical logical recovery, exact CURRENT/SST/WAL bytes, authenticated source content, and explicitly classified OPTIONS/MANIFEST runtime metadata differences.",
     "Linux CTest passed 1/1; the uploaded SST artifact ZIP digest and every raw database file, source copy, transcript, scan result, and summary hash were independently authenticated. Only the platform-specific LOG text differs between Windows and Linux.",
     "The final 14-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the genuine SST/WAL control and all figures."
   ],
@@ -52,23 +55,73 @@
     "call_sites": 3,
     "differential": {
       "schema": "crosslayer-auto-binding-differential-v1",
-      "label": "linux-ci-46334153673-sync",
+      "label": "fresh-paired-linux-sync-minimal",
       "outcomes_compared": 72,
       "profile": "linux-sync-minimal",
+      "profile_skipped": 0,
       "mismatches": 0,
       "enumeration_errors": 0,
       "evaluation_errors": 0,
-      "report_sha256": "f0cc1e08a9445418087e4fff0d2f5163a93cd533e554ea0a284bb47f2a559cf9"
+      "report_bytes": 1729,
+      "report_sha256": "47bb882e719457802c90c85725d512e23254d9a6a685660e846f3e248ed9da4a",
+      "workflow_run": "46365921608",
+      "previous_reports": [
+        {
+          "label": "linux-ci-46334153673-sync",
+          "report_sha256": "f0cc1e08a9445418087e4fff0d2f5163a93cd533e554ea0a284bb47f2a559cf9"
+        },
+        {
+          "label": "linux-ci-46334153673-sync",
+          "report_sha256": "278231fadd287de72656a1d94027f75717fd2585ae45b02b91ca5ce3a2206827",
+          "note": "Archived intermediate paper/figures copy in run 46365921608; superseded by the fresh build copy."
+        }
+      ]
     },
     "scope": "One pinned helper; lexical structure and operation order only. C++ preprocessing, macros, type resolution, and control-flow equivalence are not proved; line splicing, raw strings, qualified or indirect calls, unknown helper calls, missing cleanup, and non-assignment call-site forms are rejected."
   },
+  "hardened_validation": {
+    "source_commit": "877e9cb6740c35e40cfce392644a23b4a8e29c75",
+    "local_python": {
+      "collected": 287,
+      "passed": 280,
+      "skipped": 7,
+      "failed": 0,
+      "errors": 0,
+      "focused_source_binding_passed": 31,
+      "focused_source_binding_skipped": 1
+    },
+    "local_native": {
+      "windows_ctest": "not registered: CMake enables the native test only on UNIX and not APPLE",
+      "linux_core_ctest": "1/1 passed in workflow run 46365921454"
+    },
+    "canonical_binding_check": "2 bindings and 3 call sites reproduced byte-identically in check mode",
+    "python_compileall": "pass",
+    "figure_json_parse": "pass",
+    "core_workflow_run": "46365921454",
+    "core_workflow_conclusion": "success",
+    "paired_workflow_run": "46365921608",
+    "paired_workflow_conclusion": "success",
+    "workflow_scope": "Both workflows ran at the hardened source commit; core verified genuine SST/WAL replay and both crash-image probes, while paired reran exhaustive JSON and worker transcripts plus the fresh automatic-binding differential."
+  },
+  "independent_extractor_audit": {
+    "status": "all six reproduced findings fixed",
+    "findings": [
+      "Backslash-newline splicing could hide or alter helper structure.",
+      "Prefixed raw-string literals could expose raw contents as tokens.",
+      "Post-rename cleanup was not mandatory.",
+      "Qualified, indirect, and unknown calls could evade persistence-call classification.",
+      "Forward declarations could be counted as invocation call sites.",
+      "Containment was checked before reading the original unresolved path."
+    ],
+    "residual_scope": "The extractor remains a conservative lexical analyzer for one pinned helper. Hostile concurrent filesystem mutation, C++ preprocessing, macros, type resolution, and control-flow equivalence remain outside its proof claims."
+  },
   "manuscript": {
-    "bytes": 431429,
+    "bytes": 431632,
     "latex_warnings": 0,
     "pages": 14,
     "path": "paper/main.pdf",
-    "sha256": "a8c5c03129b78f65680554d6f9555fd75962756f9526a034ae9864a73359c9d3",
-    "visual_review": "all 14 pages rendered and inspected, including the automatic-binding reproducibility paragraph on page 8 and the updated source-binding limitation on page 13; figures on pages 4, 8, 9, and 10 checked for labels and layout"
+    "sha256": "c00f24f285fc00efa1da934a88d6d49a3d8467c43b915d6c0394a48dd7cc0129",
+    "visual_review": "all 14 pages rendered and inspected, including the authenticated source-correction sentence and seeded-control table on page 9, the automatic-binding reproducibility paragraph on page 8, and the updated source-binding limitation on page 13; figures on pages 4, 8, 9, and 10 checked for labels and layout"
   },
   "real_sst_replay_control": {
     "schema": "leveldb-real-sst-replay-v1",
@@ -161,7 +214,7 @@
     "evidence_scope": "Retrospective selection-only comparison; synthetic positives are label mutations, not injected faults; no runtime, ALICE, or B3 comparison."
   },
   "seeded_fault_study": {
-    "schema": "crosslayer-pebble-seeded-fault-v2",
+    "schema": "crosslayer-pebble-seeded-fault-v3",
     "case": "Pebble #1243: interrupted OPTIONS write",
     "pre_commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
     "post_commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
@@ -169,13 +222,23 @@
     "trials": 3,
     "reopens_per_trial": 2,
     "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e",
-    "json_sha256": "7440c20126975bfe3bffdeae28bdf4df58c1a533efc82ff884bab546960d036e",
-    "json_bytes": 35359,
-    "archive_filename": "qwen-new-pebble-seeded-evidence.zip",
-    "archive_bytes": 79844,
-    "archive_sha256": "05b33e9d1906200c5c86698927b027ced967b67fb92b972bcdc06270409f9f92",
-    "archive_entries": 104,
-    "archive_manifest_files": 103,
+    "json_sha256": "f8f0b8519b54283c5ca6eb9898aaf33c5200c5bf73d63e953db002b5a21047d3",
+    "json_bytes": 39828,
+    "archive_filename": "qwen-new-pebble-seeded-evidence-v3.zip",
+    "archive_bytes": 13204406,
+    "archive_sha256": "e3fe80d54bc105f885c92af9e19fde217d1216f5f6dfd437f30394dcc88840d0",
+    "archive_entries": 105,
+    "archive_manifest_files": 104,
+    "deterministic_rebuild": "A second packaging run produced a byte-identical archive; ZIP CRC and all 104 per-file SHA-256 checks passed independently.",
+    "source_authentication": {
+      "pre_tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+      "post_tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+      "pre_open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+      "post_open_go_sha256": "bf07f42b988aea89a45fa7efdf6d6fbcedbca57590593c7452a2632e685d591f",
+      "clean_worktree_required": true,
+      "complete_source_snapshots_included": true
+    },
+    "superseded_evidence": "The v2 archive is superseded: its archived pre-source open.go matched the fix commit. The authenticated v3 rerun preserves the reported behavioral separation and includes complete git archive snapshots of both exact pinned trees.",
     "zip_crc_test": "pass",
     "checks_per_trial": 12,
     "observation_policy": "The probe receives no expected outcome and contains no expected-outcome assertions; the offline orchestrator attaches case labels after reading raw observations.",
@@ -269,6 +332,114 @@
     "zip_entries": 211175,
     "zip_test": "pass"
   },
+  "paired_revalidation_46365921608": {
+    "schema": "crosslayer-paired-revalidation-v1",
+    "artifact_filename": "qwen-new-paired-46365921608.zip",
+    "artifact_bytes": 70966089,
+    "artifact_sha256": "b3aca7ddd87d1fe66a63a2cdfb377f142d679bec148202d90f074cee1e406686",
+    "zip_entries": 211184,
+    "zip_test": "pass",
+    "workflow_run": "46365921608",
+    "workflow_run_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46365921608",
+    "source_commit": "877e9cb6740c35e40cfce392644a23b4a8e29c75",
+    "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
+    "counts": {
+      "async_unconstrained": {
+        "outcomes": 4230,
+        "pass": 4230,
+        "recovered": 407,
+        "expected_open_errors": 3823,
+        "true_violations": 0,
+        "enumeration_errors": 0,
+        "evaluation_errors": 0
+      },
+      "async_linux_sync_minimal": {
+        "outcomes": 92,
+        "pass": 92,
+        "recovered": 62,
+        "expected_open_errors": 30,
+        "true_violations": 0,
+        "enumeration_errors": 0,
+        "evaluation_errors": 0
+      },
+      "sync_unconstrained": {
+        "outcomes": 7814,
+        "pass": 1862,
+        "recovered": 359,
+        "expected_open_errors": 1503,
+        "true_violations": 5952,
+        "enumeration_errors": 0,
+        "evaluation_errors": 0
+      },
+      "sync_linux_sync_minimal": {
+        "outcomes": 72,
+        "pass": 66,
+        "recovered": 47,
+        "expected_open_errors": 19,
+        "true_violations": 6,
+        "enumeration_errors": 0,
+        "evaluation_errors": 0
+      }
+    },
+    "total_model_outcomes": 12208,
+    "omitted_cuts": 0,
+    "cut_sets": {
+      "async": [5, 7, 9, 12, 13, 15, 22, 23, 25, 27, 29, 30, 32, 33, 34, 36, 38],
+      "sync": [5, 7, 9, 12, 13, 15, 22, 23, 25, 27, 29, 30, 32, 33, 34, 35, 37, 38, 40, 41]
+    },
+    "deterministic_recheck": {
+      "outcomes_compared": 12208,
+      "discrepancies": 0,
+      "scope": "Enumeration, durability vectors, manifests, image hashes, engine replay, worker states, classifications, reasons, stability, and legal-set sizes recomputed from raw files without rerunning workers."
+    },
+    "worker_replay_receipts": {
+      "async_unconstrained": 8460,
+      "async_linux_sync_minimal": 184,
+      "sync_unconstrained": 15628,
+      "sync_linux_sync_minimal": 144,
+      "total": 24416,
+      "scans_per_outcome": 2,
+      "scope": "Receipt counts and archived transcripts are internally consistent; absent worker and preload binaries preclude independent binary reexecution from this archive alone."
+    },
+    "identity": {
+      "worker_sha256": "1d2f740884e01ac9ce486560069c461a1654b0c85a9be9058ab464c9a70946a1",
+      "preload_sha256": "c99d0496e79d0b036037f16c6028f3e89718f3f98ad2641c77531a0e1586699d",
+      "manual_specs_sha256": "42484a3cb4beefa5d7289c5fd4a389f1789c3433a19e1a35dd16c2d715faf7c9",
+      "automatic_specs_sha256": "a04ca1284502dddcf7c2c94891bebc00ad67e12e018f1ee855c216bcfe45cb64"
+    },
+    "trace_population": {
+      "async": {
+        "population_records_sha256": "c154ecc6fe9b6d1b3b39744aaede8480a8b0ca3bc431cc9e448ed6e2bf023e8c",
+        "population_trace_sha256": "7b8faef36660a7d44f2f9211d5cfac60f978330fb98834b6871703e2624ad6ea",
+        "evaluated_trace_sha256": "286faa8b02cd4e90d2094f63158b55016ebf835e1907c579752499bde8386538"
+      },
+      "sync": {
+        "population_records_sha256": "ce7ddc3c1550eec739a8486fcabac11ddabc399d2f3a48af44d7b64055704e2a",
+        "population_trace_sha256": "9bf6c454ccfdb0bbb3e65a254fd0c5b0e13293e1e433fdc7d6efc066eeb46273",
+        "evaluated_trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6"
+      },
+      "semantic_equality": "Population and evaluated traces are semantically equal; evaluated serialization adds metadata objects."
+    },
+    "raw_files_sha256": {
+      "runs/qwen-new-paired/paired-summary.json": "812b3fc7a73c928ed2bc26c5437de39cd5b452fc9249963f28c0a7a1f000b2fc",
+      "runs/qwen-new-paired/leveldb-probe-async-unconstrained/summary.json": "674e8cba1271d123f9a5a52a50e8c1d194c2c2033980367a07f2f66c8aa5246c",
+      "runs/qwen-new-paired/leveldb-probe-async-unconstrained/verification.json": "fc70e4d7b19cb4f68b11871393fc47bb3d0db00d3cadc4e55ee218a7de63b758",
+      "runs/qwen-new-paired/leveldb-probe-async-unconstrained/results.jsonl": "bfa24ad49864224326ea76647db2256f5c7ede3038fdda2ac523531944e84388",
+      "runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal/summary.json": "bad1f8153818d24a800ed7d4fb1ccb346104823788056cf592c43d6834ea8cd3",
+      "runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal/verification.json": "f0789df315aaf9cc487158ed96115b196d1154061af339aab182a5a8391232b0",
+      "runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal/results.jsonl": "bb4384ebd8bde3c55d39e57de2f4b0c2674aa2318ef7d91611481d67e72e8801",
+      "runs/qwen-new-paired/leveldb-probe-sync-unconstrained/summary.json": "bc16f33332e90c6b369bec87d6e87ff3f8ca926ac9534d3c0206d028f7e75c09",
+      "runs/qwen-new-paired/leveldb-probe-sync-unconstrained/verification.json": "766fd75a504faab7fb5d35fa72de1506bf76a9641f400567d1de8e020f66ff5d",
+      "runs/qwen-new-paired/leveldb-probe-sync-unconstrained/results.jsonl": "b885b4dd4022e438e5e17b0b6e6c4b2cf35bb38122aaf6a4dd94a5b10f6946ab",
+      "runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/summary.json": "2595fb263955f81270362111704c88cbe66c621a1f640efae67d26c27e6698f9",
+      "runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/verification.json": "ee3cac11001c4cb3fbcdb32ca69701d604012cba5d23b7e74b9227b5a353bb94",
+      "runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/results.jsonl": "7742e6e6393fcd945e042a6bc30b8102dff9f86ad241ef98676e21284222cc07",
+      "build/qwen-new-auto-binding-differential.json": "47bb882e719457802c90c85725d512e23254d9a6a685660e846f3e248ed9da4a"
+    },
+    "figure_parity": "The fresh archived build report, project build report, and project paper/figures report are byte-identical; the archived older paper/figures copy is explicitly superseded.",
+    "reachability": "unproven for all model images",
+    "evidence_scope": "Fresh deterministic revalidation of the published empty-snapshot/no-SST model gate and binding differential; not physical reachability, natural defect discovery, or an independent implementation of the shared checker."
+  },
   "injected_repair_robustness_control": {
     "artifact_bytes": 9758335,
     "artifact_filename": "qwen-new-powercut-46238127559.zip",
@@ -321,11 +492,122 @@
     "runs\\qwen-new-paired\\leveldb-probe-sync\\trace.jsonl": "9bf6c454ccfdb0bbb3e65a254fd0c5b0e13293e1e433fdc7d6efc066eeb46273",
     "runs\\qwen-new-paired\\paired-summary.json": "f0539b8c39e603f33e6fb0037c89eb27ad5e0dc24184fa46fc2d6ee426830557"
   },
+  "pebble_vfs_cross_platform": {
+    "schema": "crosslayer-pebble-vfs-platform-comparison-v1",
+    "status": "pass",
+    "report_filename": "qwen-new-pebble-vfs-platform-comparison.json",
+    "report_bytes": 15630,
+    "report_sha256": "4577e57c87e7004eeac67f742be7beda957f26cbe0dc2bb850d48ba146a92389",
+    "verifier": "scripts/qwen-new-verify_pebble_vfs_archives.py",
+    "verifier_sha256": "c858c697cd570f255463139bfec3e6bcec473437fecaa2bf8aff9af12b107923",
+    "tests": "tests/test_qwen_new_verify_pebble_vfs_archives.py",
+    "tests_sha256": "3ffc9a1290195293d7937f5642f5a5b2e14ba792eab1d8e2874a4c330255d3d0",
+    "source": {
+      "commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
+      "tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+      "open_go_sha256": "72a49ba6dc0b68831ccedabf0bd261ffa75f73444ed5919fdc1f0577862ac34f",
+      "windows_worktree_tree": "2b526ced635398039fee6c02c43713a6e29bc012",
+      "linux_worktree_tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+      "executable_bit_only_differences": ["tool/make_lsm_data.sh"],
+      "source_archive_entries": 1346,
+      "source_archive_line_ending_only_differences": 1293,
+      "source_archive_content_differences": 0
+    },
+    "windows_archive": {
+      "filename": "qwen-new-pebble-vfs-windows-4.zip",
+      "bytes": 15426894,
+      "sha256": "4233f2a0fa8628ceb4b047f82b41ccf933779dad383551b41d77a38dcc6562bf",
+      "entries": 120,
+      "manifest_files": 119,
+      "zip_crc": "pass",
+      "per_file_sha256": "pass"
+    },
+    "linux_archive": {
+      "filename": "qwen-new-pebble-vfs-linux-3.zip",
+      "bytes": 15201524,
+      "sha256": "f4413f3a7be49b123d05ebe0b07b9e9ffe09f3e30ebaaae83d2bcd30bb346c66",
+      "entries": 120,
+      "manifest_files": 119,
+      "zip_crc": "pass",
+      "per_file_sha256": "pass"
+    },
+    "events": 52,
+    "cuts": [0, 16, 17, 27, 28, 37, 38, 52],
+    "key_counts": [0, 0, 0, 0, 0, 128, 128, 128],
+    "recovery_status": "stable_success",
+    "checks": {
+      "canonical_source_tree_equal": true,
+      "source_open_go_bytes_equal": true,
+      "source_verified_before_and_after": true,
+      "source_archive_content_equal_after_lf_normalization": true,
+      "probe_and_support_bytes_equal": true,
+      "event_count_equal": true,
+      "event_structure_and_classified_metadata_equal": true,
+      "original_logical_state_equal": true,
+      "cut_set_equal": true,
+      "cut_recovery_and_key_counts_equal": true,
+      "cut_data_namespaces_equal": true,
+      "protected_workload_data_file_bytes_equal": true,
+      "protected_workload_metadata_differences_classified": true
+    },
+    "runtime_metadata_differences": {
+      "options": "Windows table_cache_shards=20; Linux table_cache_shards=8; all other OPTIONS bytes match after normalization.",
+      "manifest": "Two event records differ only in the record-header CRC and NewFile4 creation time; decoded semantic fields match.",
+      "cut_and_workload_files": "OPTIONS and MANIFEST hashes are reported separately; CURRENT, SST, and WAL data files match exactly."
+    },
+    "evidence_scope": "Completion-order VFS prefix materialization and two-restart policy stability on a real pinned Pebble workload across Windows and ext4. This is not physical crash reachability, natural defect discovery, or CrossLayerCrash detector recall."
+  },
   "release": {
+    "asset_names": [
+      "qwen-new-main.pdf",
+      "qwen-new-evidence-provenance.json",
+      "qwen-new-auto-bindings.json",
+      "qwen-new-auto-binding.json",
+      "qwen-new-auto-binding-differential.json",
+      "qwen-new-pebble-seeded-evidence-v3.zip",
+      "qwen-new-pebble-vfs-platform-comparison.json",
+      "qwen-new-pebble-vfs-windows-4.zip",
+      "qwen-new-pebble-vfs-linux-3.zip",
+      "qwen-new-paired-46365921608.zip",
+      "qwen-new-namespace-46291043965.zip",
+      "qwen-new-real-sst-ci-46334153673.zip"
+    ],
     "assets": {
       "qwen-new-main.pdf": {
-        "bytes": 430603,
-        "sha256": "45106db0f61f4db462b814a607e64e15290106dd54733e45eb25525c4d3d575d"
+        "bytes": 431632,
+        "sha256": "c00f24f285fc00efa1da934a88d6d49a3d8467c43b915d6c0394a48dd7cc0129"
+      },
+      "qwen-new-pebble-seeded-evidence-v3.zip": {
+        "bytes": 13204406,
+        "sha256": "e3fe80d54bc105f885c92af9e19fde217d1216f5f6dfd437f30394dcc88840d0"
+      },
+      "qwen-new-pebble-vfs-platform-comparison.json": {
+        "bytes": 15630,
+        "sha256": "4577e57c87e7004eeac67f742be7beda957f26cbe0dc2bb850d48ba146a92389"
+      },
+      "qwen-new-pebble-vfs-windows-4.zip": {
+        "bytes": 15426894,
+        "sha256": "4233f2a0fa8628ceb4b047f82b41ccf933779dad383551b41d77a38dcc6562bf"
+      },
+      "qwen-new-pebble-vfs-linux-3.zip": {
+        "bytes": 15201524,
+        "sha256": "f4413f3a7be49b123d05ebe0b07b9e9ffe09f3e30ebaaae83d2bcd30bb346c66"
+      },
+      "qwen-new-auto-bindings.json": {
+        "bytes": 2010,
+        "sha256": "a04ca1284502dddcf7c2c94891bebc00ad67e12e018f1ee855c216bcfe45cb64"
+      },
+      "qwen-new-auto-binding.json": {
+        "bytes": 2389,
+        "sha256": "1d6efe744838f9d3c14b9480bf8ba3295cf923179d60b2a26ab7e41571384ca6"
+      },
+      "qwen-new-auto-binding-differential.json": {
+        "bytes": 1729,
+        "sha256": "47bb882e719457802c90c85725d512e23254d9a6a685660e846f3e248ed9da4a"
+      },
+      "qwen-new-paired-46365921608.zip": {
+        "bytes": 70966089,
+        "sha256": "b3aca7ddd87d1fe66a63a2cdfb377f142d679bec148202d90f074cee1e406686"
       },
       "qwen-new-namespace-46291043965.zip": {
         "bytes": 577612,
@@ -336,9 +618,12 @@
         "sha256": "a2dcfd416a6cf3349831aa1773f413db033f32f7e8b8c77ef97198255720df2c"
       }
     },
-    "release_id": "462554889",
-    "tag": "evidence-2026-11-30",
-    "url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30"
+    "validation_source_commit": "877e9cb6740c35e40cfce392644a23b4a8e29c75",
+    "publication_commit_record": "paper/figures/qwen-new-release-verification.json",
+    "tag": "evidence-2026-11-30-auto-binding-v2",
+    "url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30-auto-binding-v2",
+    "verification": "Every uploaded asset is downloaded again and authenticated by byte length and SHA-256; existing same-name assets with different bytes are never overwritten.",
+    "evidence_scope": "Reproducible pinned-helper source binding, fresh differential validation, authenticated Pebble seeded-fault control, and cross-platform Pebble VFS completion-order recovery observations. This release does not claim natural defect discovery, physical crash reachability, general C++ analysis, or CrossLayerCrash detection recall."
   },
   "schema": "crosslayer-evidence-provenance-v1"
 }

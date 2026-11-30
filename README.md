@@ -143,9 +143,9 @@ At budget 16, random selection averages 1.34 of six violations (exact expectatio
 
 ## Historical seeded-fault control (2026-11-29)
 
-[`scripts/qwen-new-pebble_seeded.py`](scripts/qwen-new-pebble_seeded.py) reproduces Pebble issue #1243 / PR #1264 on the fix parent `b85224b9fa3053881a4e12120cb0aa1ed44fda91` and fix commit `58c7aae89a3c4617bce06e567d34eade0a54cd20`. The probe creates one synchronously acknowledged key/value, reuses the same golden database image for every run, and injects `EIO` after writing only through the OPTIONS `comparer=` field. It records SHA-256 namespace manifests before injection, after injection, and after reopen.
+[`scripts/qwen-new-pebble_seeded.py`](scripts/qwen-new-pebble_seeded.py) reproduces Pebble issue #1243 / PR #1264 on the fix parent `b85224b9fa3053881a4e12120cb0aa1ed44fda91` and fix commit `58c7aae89a3c4617bce06e567d34eade0a54cd20`. Before injecting the probe, it verifies each Git HEAD and tree ID, requires a clean worktree, and records the `open.go` hash. The probe creates one synchronously acknowledged key/value, reuses the same golden database image for every run, and injects `EIO` after writing only through the OPTIONS `comparer=` field. It records SHA-256 namespace manifests before injection, after injection, and after reopen.
 
-Three trials produced the same separation: the pre-fix version published a partial final OPTIONS file and both subsequent opens failed with the same comparer-name mismatch; the fixed version left the same partial bytes only in `temporary.*.dbtmp`, then both reopens succeeded and returned `value`. An uninjected pre-fix control succeeded in all three trials. The probe receives no expected-outcome input and contains no expected-outcome assertions; case labels are attached only by the offline validator. The generated [`qwen-new-pebble-seeded.json`](paper/figures/qwen-new-pebble-seeded.json) records every run and validation predicate. The durable [evidence release](https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-29) also includes `qwen-new-pebble-seeded-evidence.zip` (79,844 bytes, `sha256:05b33e9d1906200c5c86698927b027ced967b67fb92b972bcdc06270409f9f92`), containing all raw logs, per-trial result files, golden and post-injection database images, the probe, and a SHA-256 manifest.
+Three authenticated reruns produced the same separation: the pre-fix version published a partial final OPTIONS file and both subsequent opens failed with the same comparer-name mismatch; the fixed version left the same partial bytes only in `temporary.*.dbtmp`, then both reopens succeeded and returned `value`. An uninjected pre-fix control succeeded in all three trials. The probe receives no expected-outcome input and contains no expected-outcome assertions; case labels are attached only by the offline validator. The generated [`qwen-new-pebble-seeded.json`](paper/figures/qwen-new-pebble-seeded.json) records every run, source identity, and validation predicate. The v2 archive is superseded because its archived `pre/open.go` matched the fix commit rather than the fix parent; the authenticated v3 rerun reproduces the reported behavior. The [v3 evidence archive](https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30-auto-binding-v2) `qwen-new-pebble-seeded-evidence-v3.zip` is 13,204,406 bytes with `sha256:e3fe80d54bc105f885c92af9e19fde217d1216f5f6dfd437f30394dcc88840d0`; it contains complete `git archive` snapshots of both pinned trees, all raw logs, per-trial results, golden and post-injection database images, the probe, the orchestrator, and a SHA-256 manifest. [`scripts/qwen-new-package_pebble_seeded.py`](scripts/qwen-new-package_pebble_seeded.py) rebuilds it from the printed run root and rechecks source identity, ZIP CRCs, and every archived file hash.
 
 This is a deterministic VFS write-error control on a real filesystem, not physical power-loss evidence. It does not show CrossLayerCrash detecting the defect because Pebble binding and oracle support remain future work.
 
@@ -197,14 +197,34 @@ python scripts/qwen-new-compare_auto_bindings.py \
   --source-root . \
   --manual-specs config/qwen-new-bindings.json \
   --auto-specs config/qwen-new-auto-bindings.json \
-  --trace runs/qwen-new-core-probe-ci-46334153673/runs/leveldb-probe-sync/trace.jsonl \
-  --results runs/qwen-new-core-probe-ci-46334153673/runs/leveldb-probe-sync/results.jsonl \
+  --trace runs/qwen-new-paired-46365921608/runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/trace.jsonl \
+  --results runs/qwen-new-paired-46365921608/runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/results.jsonl \
   --profile linux-sync-minimal \
-  --label linux-ci-46334153673-sync \
+  --label fresh-paired-linux-sync-minimal \
   --output paper/figures/qwen-new-auto-binding-differential.json
 ```
 
-The archived differential compares complete per-instance summaries for all 72 Linux-closure outcomes. Both rules agree exactly with the manual bindings: A06 has 8 passes and 64 unmapped evaluations; A06-defense has 62 violations and 10 unmapped evaluations. The report records zero mismatches, enumeration errors, and evaluation errors. This is binding reproducibility, not new-defect or control-flow-completeness evidence.
+The fresh differential compares complete per-instance summaries for all 72 Linux-closure outcomes. Both rules agree exactly with the manual bindings: A06 has 8 passes and 64 unmapped evaluations; A06-defense has 62 violations and 10 unmapped evaluations. The 1,729-byte report records zero mismatches, profile skips, enumeration errors, and evaluation errors; its SHA-256 is `47bb882e719457802c90c85725d512e23254d9a6a685660e846f3e248ed9da4a`. The project `build/` and `paper/figures/` copies are byte-identical.
+
+The [fresh exhaustive archive](https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30-auto-binding-v2) `qwen-new-paired-46365921608.zip` is 70,966,089 bytes with `sha256:b3aca7ddd87d1fe66a63a2cdfb377f142d679bec148202d90f074cee1e406686`. It contains 211,184 files and passed ZIP CRC, raw count/cut-set recomputation, all four deterministic-revalidation receipts, and shared-core deterministic recheck of all 12,208 outcomes. All 24,416 worker-replay receipts are internally consistent; because the worker and preload binaries are absent, this archive alone does not permit an independent binary reexecution. This is binding and model revalidation, not new-defect, physical-reachability, or control-flow-completeness evidence.
+
+## Cross-platform Pebble VFS recovery control (2026-11-30)
+
+[`scripts/qwen-new-pebble_vfs_run.py`](scripts/qwen-new-pebble_vfs_run.py) records a real Pebble workload through a fail-closed `vfs.FS` wrapper, materializes completion-order prefixes, and performs two restart scans per cut. The final Windows and Ubuntu runs use the same pinned source tree `152a65121dc811b5bd9ca8c71128e043c2f4b212`, the same exact `open.go` bytes, the same probe/support code, 52 events, and cuts `0, 16, 17, 27, 28, 37, 38, 52`. Every cut returned `stable_success`; key counts were `0, 0, 0, 0, 0, 128, 128, 128`.
+
+[`scripts/qwen-new-verify_pebble_vfs_archives.py`](scripts/qwen-new-verify_pebble_vfs_archives.py) authenticates both ZIP containers and every manifest-listed file, compares the 1,346 nested source entries after CRLF-to-LF normalization, decodes variable MANIFEST records, and requires exact CURRENT/SST/WAL equality plus identical logical recovery at every cut and restart.
+
+```sh
+python scripts/qwen-new-verify_pebble_vfs_archives.py \
+  --windows qwen-new-pebble-vfs-windows-4.zip \
+  --linux qwen-new-pebble-vfs-linux-3.zip \
+  --output paper/figures/qwen-new-pebble-vfs-platform-comparison.json
+python -m pytest -q tests/test_qwen_new_verify_pebble_vfs_archives.py
+```
+
+The 15,630-byte [`qwen-new-pebble-vfs-platform-comparison.json`](paper/figures/qwen-new-pebble-vfs-platform-comparison.json) records `status: pass` and 13/13 checks. The Windows archive is 15,426,894 bytes with `sha256:4233f2a0fa8628ceb4b047f82b41ccf933779dad383551b41d77a38dcc6562bf`; the Ubuntu archive is 15,201,524 bytes with `sha256:f4413f3a7be49b123d05ebe0b07b9e9ffe09f3e30ebaaae83d2bcd30bb346c66`. Both contain 120 entries and 119 manifest-listed files, with ZIP CRC and per-file SHA-256 passing. The report hash is `4577e57c87e7004eeac67f742be7beda957f26cbe0dc2bb850d48ba146a92389`.
+
+The only source-archive differences are 1,293 CRLF/LF conversions. Runtime metadata differs as expected: Windows uses `table_cache_shards=20` versus Linux `8`, and two MANIFEST event records have different creation times and header CRCs; all other decoded MANIFEST fields match. These differences are reported rather than hidden. This is completion-order prefix materialization and two-restart policy stability on Windows and ext4, not physical crash reachability, natural defect discovery, or CrossLayerCrash detector recall.
 
 ## Reproduce figures
 

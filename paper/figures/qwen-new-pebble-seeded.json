@@ -1,12 +1,28 @@
 {
-  "schema": "crosslayer-pebble-seeded-fault-v2",
+  "schema": "crosslayer-pebble-seeded-fault-v3",
   "case": "Pebble #1243: interrupted OPTIONS write",
   "issue_url": "https://github.com/cockroachdb/pebble/issues/1243",
   "fix_url": "https://github.com/cockroachdb/pebble/pull/1264",
   "pre_commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
   "post_commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
+  "sources": {
+    "pre": {
+      "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-pre-parent",
+      "commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
+      "tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+      "open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+      "clean_worktree_before_probe": true
+    },
+    "post": {
+      "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-post-fix",
+      "commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
+      "tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+      "open_go_sha256": "bf07f42b988aea89a45fa7efdf6d6fbcedbca57590593c7452a2632e685d591f",
+      "clean_worktree_before_probe": true
+    }
+  },
   "go_version": "go version go1.23.12 windows/amd64",
-  "goproxy": "https://goproxy.cn,direct",
+  "goproxy": "https://proxy.golang.org,direct",
   "trials": 3,
   "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e",
   "results": [
@@ -14,13 +30,20 @@
       "trial": 1,
       "pre": {
         "expected": "failure",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-pre-parent",
+          "commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
+          "tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+          "open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+          "clean_worktree_before_probe": true
+        },
         "injected": true,
         "first_open_error": "input/output error",
         "reopen_error": "pebble: comparer name from file \"\" != comparer name from options \"leveldb.BytewiseComparator\"",
         "second_reopen_error": "pebble: comparer name from file \"\" != comparer name from options \"leveldb.BytewiseComparator\"",
         "value": "",
         "second_value": "",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-1-pre\\work\\run-371944607",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-1-pre\\work\\run-2265682394",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -35,7 +58,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "e3b58d3ed247647caaf4290e43c679ca482ff35980cd7deb5cad020f6f441c53",
+          "MANIFEST-000006": "6965840a4da6d3909c78be6eb760cdf11e0b53e5cc2d008dd716dbc934e85a19",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -46,7 +69,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "e3b58d3ed247647caaf4290e43c679ca482ff35980cd7deb5cad020f6f441c53",
+          "MANIFEST-000006": "6965840a4da6d3909c78be6eb760cdf11e0b53e5cc2d008dd716dbc934e85a19",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -57,7 +80,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "e3b58d3ed247647caaf4290e43c679ca482ff35980cd7deb5cad020f6f441c53",
+          "MANIFEST-000006": "6965840a4da6d3909c78be6eb760cdf11e0b53e5cc2d008dd716dbc934e85a19",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -65,13 +88,20 @@
       },
       "post": {
         "expected": "success",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-post-fix",
+          "commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
+          "tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+          "open_go_sha256": "bf07f42b988aea89a45fa7efdf6d6fbcedbca57590593c7452a2632e685d591f",
+          "clean_worktree_before_probe": true
+        },
         "injected": true,
         "first_open_error": "input/output error",
         "reopen_error": "",
         "second_reopen_error": "",
         "value": "value",
         "second_value": "value",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-1-post\\work\\run-2978077301",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-1-post\\work\\run-3443371666",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -86,7 +116,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "ce641f23a3a5ec35dbcf386a895ecb14d95e8e3bb1191d89e0031f8e91d249a3",
+          "MANIFEST-000006": "bc5e588c15f6de3913d59440fe3f049d774add5578e3d930de974f17167d6689",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "temporary.000007.dbtmp": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -96,8 +126,8 @@
           "000008.log": "80683a3e985813a4c94e692e73a94a85eda0db93f9bb22aef0da3bdb6f016ad3",
           "CURRENT": "b3524365a633ee6d1fa9953638d2867946c515218c497a5ec2dbef7dc44a7c53",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "ce641f23a3a5ec35dbcf386a895ecb14d95e8e3bb1191d89e0031f8e91d249a3",
-          "MANIFEST-000009": "8bebf22ab311b6dc458daa7013958e5cd5f76f093274466f2e58774c52ecc66f",
+          "MANIFEST-000006": "bc5e588c15f6de3913d59440fe3f049d774add5578e3d930de974f17167d6689",
+          "MANIFEST-000009": "21a0f1114625291568c7c541059f942a915401d5b532b18d31bc849676bc383a",
           "OPTIONS-000010": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_second_reopen_sha256": {
@@ -106,22 +136,29 @@
           "000011.log": "d67165650be2a808574695cd82090c2370f28fd53a33234cce48045898418523",
           "CURRENT": "eaab30ed3bde0318e208d83e6b0701b3ee9eb6b11da2d9fbab1552e8e4ce88f8",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "ce641f23a3a5ec35dbcf386a895ecb14d95e8e3bb1191d89e0031f8e91d249a3",
-          "MANIFEST-000009": "8bebf22ab311b6dc458daa7013958e5cd5f76f093274466f2e58774c52ecc66f",
-          "MANIFEST-000012": "fbee8c4c9f5bdabbc9843f3eb444363970eb41764ec51e3f578bf8fe82c0b507",
+          "MANIFEST-000006": "bc5e588c15f6de3913d59440fe3f049d774add5578e3d930de974f17167d6689",
+          "MANIFEST-000009": "21a0f1114625291568c7c541059f942a915401d5b532b18d31bc849676bc383a",
+          "MANIFEST-000012": "d0b84264a86afa0f37cce6755f62453f0657d068402050a51fe72f9df6e83881",
           "OPTIONS-000013": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e"
       },
       "control": {
         "expected": "success",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-pre-parent",
+          "commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
+          "tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+          "open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+          "clean_worktree_before_probe": true
+        },
         "injected": false,
         "first_open_error": "",
         "reopen_error": "",
         "second_reopen_error": "",
         "value": "value",
         "second_value": "value",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-1-control\\work\\run-3777203898",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-1-control\\work\\run-1709137736",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -135,7 +172,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "11bdbf23b6e07f4404f0533bf9ec9804c6e597c52dfee89dbdeace5363337a09",
+          "MANIFEST-000006": "64c4c6ff857204aee9c6c2b0ce4a1b3c3b87fd4cc2ce21d1b1bf1182c40b8dc7",
           "OPTIONS-000007": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_reopen_sha256": {
@@ -143,8 +180,8 @@
           "000008.log": "80683a3e985813a4c94e692e73a94a85eda0db93f9bb22aef0da3bdb6f016ad3",
           "CURRENT": "b3524365a633ee6d1fa9953638d2867946c515218c497a5ec2dbef7dc44a7c53",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "11bdbf23b6e07f4404f0533bf9ec9804c6e597c52dfee89dbdeace5363337a09",
-          "MANIFEST-000009": "798403019738f9332a5587fd5057bb28e23f80b64428f2b0d8f86fc822d01ed5",
+          "MANIFEST-000006": "64c4c6ff857204aee9c6c2b0ce4a1b3c3b87fd4cc2ce21d1b1bf1182c40b8dc7",
+          "MANIFEST-000009": "331feb1cc0e831cbea1fb8a73d9cf68d04b4f6187f99a61f449b8e4f372d35b5",
           "OPTIONS-000010": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_second_reopen_sha256": {
@@ -152,8 +189,8 @@
           "000011.log": "d67165650be2a808574695cd82090c2370f28fd53a33234cce48045898418523",
           "CURRENT": "eaab30ed3bde0318e208d83e6b0701b3ee9eb6b11da2d9fbab1552e8e4ce88f8",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000009": "798403019738f9332a5587fd5057bb28e23f80b64428f2b0d8f86fc822d01ed5",
-          "MANIFEST-000012": "1b8ddfeef4fc6afbd6f563900e6e4997f689a68e0dc0a9b434a304d39580a99e",
+          "MANIFEST-000009": "331feb1cc0e831cbea1fb8a73d9cf68d04b4f6187f99a61f449b8e4f372d35b5",
+          "MANIFEST-000012": "3f844f5997afb723835c597ca795ca9b81a0b1946ce50ceb10fb287880ff370b",
           "OPTIONS-000013": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e"
@@ -177,13 +214,20 @@
       "trial": 2,
       "pre": {
         "expected": "failure",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-pre-parent",
+          "commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
+          "tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+          "open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+          "clean_worktree_before_probe": true
+        },
         "injected": true,
         "first_open_error": "input/output error",
         "reopen_error": "pebble: comparer name from file \"\" != comparer name from options \"leveldb.BytewiseComparator\"",
         "second_reopen_error": "pebble: comparer name from file \"\" != comparer name from options \"leveldb.BytewiseComparator\"",
         "value": "",
         "second_value": "",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-2-pre\\work\\run-550226139",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-2-pre\\work\\run-4262185302",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -198,7 +242,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "74cdc26991e6a914915c421330354add431b0b3a1448b67178fe09b4e8c416d3",
+          "MANIFEST-000006": "27c3f155c3d646c00687fad57e65fb80198d43cdf022f4b1945f93ece034cf10",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -209,7 +253,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "74cdc26991e6a914915c421330354add431b0b3a1448b67178fe09b4e8c416d3",
+          "MANIFEST-000006": "27c3f155c3d646c00687fad57e65fb80198d43cdf022f4b1945f93ece034cf10",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -220,7 +264,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "74cdc26991e6a914915c421330354add431b0b3a1448b67178fe09b4e8c416d3",
+          "MANIFEST-000006": "27c3f155c3d646c00687fad57e65fb80198d43cdf022f4b1945f93ece034cf10",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -228,13 +272,20 @@
       },
       "post": {
         "expected": "success",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-post-fix",
+          "commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
+          "tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+          "open_go_sha256": "bf07f42b988aea89a45fa7efdf6d6fbcedbca57590593c7452a2632e685d591f",
+          "clean_worktree_before_probe": true
+        },
         "injected": true,
         "first_open_error": "input/output error",
         "reopen_error": "",
         "second_reopen_error": "",
         "value": "value",
         "second_value": "value",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-2-post\\work\\run-3521107821",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-2-post\\work\\run-4275326854",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -249,7 +300,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "6aa07cbe19d3c9036b3eea0d9875377736dd0e8ae397d24440a8a236267dd072",
+          "MANIFEST-000006": "b8146dfab3b6e6a5c5cd83f0759ea036cc0655355cbc9b553a7851ce16855662",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "temporary.000007.dbtmp": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -259,8 +310,8 @@
           "000008.log": "80683a3e985813a4c94e692e73a94a85eda0db93f9bb22aef0da3bdb6f016ad3",
           "CURRENT": "b3524365a633ee6d1fa9953638d2867946c515218c497a5ec2dbef7dc44a7c53",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "6aa07cbe19d3c9036b3eea0d9875377736dd0e8ae397d24440a8a236267dd072",
-          "MANIFEST-000009": "8f2b35f0020b52f8292447946e01388c9209d29802bd7eded4420938bd536bd8",
+          "MANIFEST-000006": "b8146dfab3b6e6a5c5cd83f0759ea036cc0655355cbc9b553a7851ce16855662",
+          "MANIFEST-000009": "4f75d1ae4d5e4419fbf61be77b3dbbec963bd8a622af2bfe997801f29bfd115d",
           "OPTIONS-000010": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_second_reopen_sha256": {
@@ -269,22 +320,29 @@
           "000011.log": "d67165650be2a808574695cd82090c2370f28fd53a33234cce48045898418523",
           "CURRENT": "eaab30ed3bde0318e208d83e6b0701b3ee9eb6b11da2d9fbab1552e8e4ce88f8",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "6aa07cbe19d3c9036b3eea0d9875377736dd0e8ae397d24440a8a236267dd072",
-          "MANIFEST-000009": "8f2b35f0020b52f8292447946e01388c9209d29802bd7eded4420938bd536bd8",
-          "MANIFEST-000012": "e1cbc17976e029b89beb4728f255c59a8c72ead7282c05d5b3c675694d4285f8",
+          "MANIFEST-000006": "b8146dfab3b6e6a5c5cd83f0759ea036cc0655355cbc9b553a7851ce16855662",
+          "MANIFEST-000009": "4f75d1ae4d5e4419fbf61be77b3dbbec963bd8a622af2bfe997801f29bfd115d",
+          "MANIFEST-000012": "c717381605ed5b35607fd1e259b652e9816388adadac5e2eadccf0f07da62ef7",
           "OPTIONS-000013": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e"
       },
       "control": {
         "expected": "success",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-pre-parent",
+          "commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
+          "tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+          "open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+          "clean_worktree_before_probe": true
+        },
         "injected": false,
         "first_open_error": "",
         "reopen_error": "",
         "second_reopen_error": "",
         "value": "value",
         "second_value": "value",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-2-control\\work\\run-655034112",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-2-control\\work\\run-3279245414",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -298,7 +356,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "c859efa0bc89e02bd8c45193bc7ca7a0a9293a1f6f53ded0d1e37eae2fb29555",
+          "MANIFEST-000006": "cf5f5fbfa6784c46167e0742f0ae0cca32f6b9924d6a55259f1282a3a38f34d7",
           "OPTIONS-000007": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_reopen_sha256": {
@@ -306,8 +364,8 @@
           "000008.log": "80683a3e985813a4c94e692e73a94a85eda0db93f9bb22aef0da3bdb6f016ad3",
           "CURRENT": "b3524365a633ee6d1fa9953638d2867946c515218c497a5ec2dbef7dc44a7c53",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "c859efa0bc89e02bd8c45193bc7ca7a0a9293a1f6f53ded0d1e37eae2fb29555",
-          "MANIFEST-000009": "bb27be26be43a33e3a3f0ea9d1698ee00ad403e41c543cdb148d1f2822bf741a",
+          "MANIFEST-000006": "cf5f5fbfa6784c46167e0742f0ae0cca32f6b9924d6a55259f1282a3a38f34d7",
+          "MANIFEST-000009": "7b26cd61ec22eac30a4379be30f8822100baaa7c04e9cf656f7dec17b9585e19",
           "OPTIONS-000010": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_second_reopen_sha256": {
@@ -315,8 +373,8 @@
           "000011.log": "d67165650be2a808574695cd82090c2370f28fd53a33234cce48045898418523",
           "CURRENT": "eaab30ed3bde0318e208d83e6b0701b3ee9eb6b11da2d9fbab1552e8e4ce88f8",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000009": "bb27be26be43a33e3a3f0ea9d1698ee00ad403e41c543cdb148d1f2822bf741a",
-          "MANIFEST-000012": "8d623b558825c0adc9101c8858ecce2c4a7a1e903b96d72d01288c84e8b6d2ed",
+          "MANIFEST-000009": "7b26cd61ec22eac30a4379be30f8822100baaa7c04e9cf656f7dec17b9585e19",
+          "MANIFEST-000012": "2b691d85b357cd9937336d57e0428074041cc935e6764b33ff022b41eca36ac8",
           "OPTIONS-000013": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e"
@@ -340,13 +398,20 @@
       "trial": 3,
       "pre": {
         "expected": "failure",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-pre-parent",
+          "commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
+          "tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+          "open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+          "clean_worktree_before_probe": true
+        },
         "injected": true,
         "first_open_error": "input/output error",
         "reopen_error": "pebble: comparer name from file \"\" != comparer name from options \"leveldb.BytewiseComparator\"",
         "second_reopen_error": "pebble: comparer name from file \"\" != comparer name from options \"leveldb.BytewiseComparator\"",
         "value": "",
         "second_value": "",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-3-pre\\work\\run-3202890809",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-3-pre\\work\\run-293784340",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -361,7 +426,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "1b4a4684c51af6f12cee76dd56c60bf4a9a941041add999508b7bb9f405b7fc0",
+          "MANIFEST-000006": "ef054943a286027f05f1b2f253ec7120be62f21fb2baed4cb0c462df77ecb8c0",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -372,7 +437,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "1b4a4684c51af6f12cee76dd56c60bf4a9a941041add999508b7bb9f405b7fc0",
+          "MANIFEST-000006": "ef054943a286027f05f1b2f253ec7120be62f21fb2baed4cb0c462df77ecb8c0",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -383,7 +448,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "1b4a4684c51af6f12cee76dd56c60bf4a9a941041add999508b7bb9f405b7fc0",
+          "MANIFEST-000006": "ef054943a286027f05f1b2f253ec7120be62f21fb2baed4cb0c462df77ecb8c0",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "OPTIONS-000007": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -391,13 +456,20 @@
       },
       "post": {
         "expected": "success",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-post-fix",
+          "commit": "58c7aae89a3c4617bce06e567d34eade0a54cd20",
+          "tree": "152a65121dc811b5bd9ca8c71128e043c2f4b212",
+          "open_go_sha256": "bf07f42b988aea89a45fa7efdf6d6fbcedbca57590593c7452a2632e685d591f",
+          "clean_worktree_before_probe": true
+        },
         "injected": true,
         "first_open_error": "input/output error",
         "reopen_error": "",
         "second_reopen_error": "",
         "value": "value",
         "second_value": "value",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-3-post\\work\\run-257788183",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-3-post\\work\\run-4002936174",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -412,7 +484,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "11646474001fd810010205a0bdfcd45310c417e7190e3526b423ce615a3a758b",
+          "MANIFEST-000006": "eaaf5ecdeb930fb04a8400f21555318daca69c19dead53bbbba2864650d2e549",
           "OPTIONS-000003": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90",
           "temporary.000007.dbtmp": "1327f9ceb3f82232a288f580390f91cba8540fa28ff6a99edd2b4f024718fa0e"
         },
@@ -422,8 +494,8 @@
           "000008.log": "80683a3e985813a4c94e692e73a94a85eda0db93f9bb22aef0da3bdb6f016ad3",
           "CURRENT": "b3524365a633ee6d1fa9953638d2867946c515218c497a5ec2dbef7dc44a7c53",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "11646474001fd810010205a0bdfcd45310c417e7190e3526b423ce615a3a758b",
-          "MANIFEST-000009": "d61668dec6e018ab9e2320bc31e869fd83ddafcaaf1f8ccb179302e2bf66c621",
+          "MANIFEST-000006": "eaaf5ecdeb930fb04a8400f21555318daca69c19dead53bbbba2864650d2e549",
+          "MANIFEST-000009": "1684d93207caaaf610a4ad3f906517e791cd2b574970836bbae03801b383efc7",
           "OPTIONS-000010": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_second_reopen_sha256": {
@@ -432,22 +504,29 @@
           "000011.log": "d67165650be2a808574695cd82090c2370f28fd53a33234cce48045898418523",
           "CURRENT": "eaab30ed3bde0318e208d83e6b0701b3ee9eb6b11da2d9fbab1552e8e4ce88f8",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "11646474001fd810010205a0bdfcd45310c417e7190e3526b423ce615a3a758b",
-          "MANIFEST-000009": "d61668dec6e018ab9e2320bc31e869fd83ddafcaaf1f8ccb179302e2bf66c621",
-          "MANIFEST-000012": "08784d00a79a5b86d3f299a6f66ac3f0a09300ae523cace4b3160170b7a69840",
+          "MANIFEST-000006": "eaaf5ecdeb930fb04a8400f21555318daca69c19dead53bbbba2864650d2e549",
+          "MANIFEST-000009": "1684d93207caaaf610a4ad3f906517e791cd2b574970836bbae03801b383efc7",
+          "MANIFEST-000012": "1ad9710d9ed3a7f64ec0cdf65ee4941346a3b8b0e396f229717b14bc88cdbc7f",
           "OPTIONS-000013": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e"
       },
       "control": {
         "expected": "success",
+        "source": {
+          "path": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-pre-parent",
+          "commit": "b85224b9fa3053881a4e12120cb0aa1ed44fda91",
+          "tree": "ebf3d8bf748c2aaa6452d7ef34e797db98029731",
+          "open_go_sha256": "6dbb2ac8ddd7dd9bdd38c6276f80c0a6306b61ec58d756c5c550fc899a53f11e",
+          "clean_worktree_before_probe": true
+        },
         "injected": false,
         "first_open_error": "",
         "reopen_error": "",
         "second_reopen_error": "",
         "value": "value",
         "second_value": "value",
-        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-1243\\script-work-blind\\qwen-new-pebble-seeded-bukylrx1\\trial-3-control\\work\\run-960667448",
+        "work_dir": "C:\\Users\\15185\\Documents\\Qoder\\2026-11-28\\2cd86b01\\qwen-new-pebble-verified\\qwen-new-pebble-seeded-24p8ji_z\\trial-3-control\\work\\run-1352004128",
         "before_injection_sha256": {
           "000002.log": "e6020267f6ba3240c702468eb9c2c746414eb28693a29cc3d00c37ed52122dcf",
           "CURRENT": "0f1bad70c7bd1e0a69562853ec529355462fcd0423263a3d39d6d0d70b780443",
@@ -461,7 +540,7 @@
           "CURRENT": "4166bf17b2da789b0d0cc5c74203041d98005f5d4ef88c27e8281e00148cd611",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "MANIFEST-000001": "b1c25a24bef9cdd51ecbb823908f91b2f7fdc35bf6dc9838a44e0406010edb8b",
-          "MANIFEST-000006": "6daf6ccfe0f3f03ef89f3894ef681c7d1eaee75d9bb79454db285778119af82e",
+          "MANIFEST-000006": "6d03da61b4d71e2bbb7fc6de8b595260499138127aa346d76e2807735a69fd81",
           "OPTIONS-000007": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_reopen_sha256": {
@@ -469,8 +548,8 @@
           "000008.log": "80683a3e985813a4c94e692e73a94a85eda0db93f9bb22aef0da3bdb6f016ad3",
           "CURRENT": "b3524365a633ee6d1fa9953638d2867946c515218c497a5ec2dbef7dc44a7c53",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000006": "6daf6ccfe0f3f03ef89f3894ef681c7d1eaee75d9bb79454db285778119af82e",
-          "MANIFEST-000009": "1b947c4dc0ea2b94f2e8fdd448a61880acc358c3ff644ac6e92da55857af7097",
+          "MANIFEST-000006": "6d03da61b4d71e2bbb7fc6de8b595260499138127aa346d76e2807735a69fd81",
+          "MANIFEST-000009": "7cc2bfbe706d9025d54a58de57c6abdc705e901ea4b5eedc12619d78c48b383f",
           "OPTIONS-000010": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "after_second_reopen_sha256": {
@@ -478,8 +557,8 @@
           "000011.log": "d67165650be2a808574695cd82090c2370f28fd53a33234cce48045898418523",
           "CURRENT": "eaab30ed3bde0318e208d83e6b0701b3ee9eb6b11da2d9fbab1552e8e4ce88f8",
           "LOCK": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "MANIFEST-000009": "1b947c4dc0ea2b94f2e8fdd448a61880acc358c3ff644ac6e92da55857af7097",
-          "MANIFEST-000012": "5bb4451a0da5f8a947e11ceb97eb23975fd2ffd49075734ca3ac688ed517c298",
+          "MANIFEST-000009": "7cc2bfbe706d9025d54a58de57c6abdc705e901ea4b5eedc12619d78c48b383f",
+          "MANIFEST-000012": "43adb226e85be356365b6587bd464f037ea0bc452c84605d85967674b20e26fc",
           "OPTIONS-000013": "ba54be23d879a9e25a91110490cf3cc41253cf1209e947278052bbe3fc850c90"
         },
         "golden_manifest_sha256": "1bf8cf2bb6d92e3d5a9bcc98c72598ecfbf589c1fe5c63d5b1e697c676769d6e"
@@ -502,5 +581,5 @@
   ],
   "validation": "all trials passed",
   "observation_policy": "The probe receives no expected outcome and contains no expected-outcome assertions; the offline orchestrator attaches case labels after reading the raw observations.",
-  "evidence_scope": "Deterministic VFS write-error injection on a real filesystem, with the same golden database image reused across pre-fix, post-fix, and uninjected controls. This is not physical power-loss evidence and does not show CrossLayerCrash detecting the defect."
+  "evidence_scope": "Deterministic VFS write-error injection on a real filesystem, with the same golden database image reused across pre-fix, post-fix, and uninjected controls. Source HEADs, tree IDs, clean pre-injection worktrees, and open.go hashes are authenticated before execution. This is not physical power-loss evidence and does not show CrossLayerCrash detecting the defect."
 }
