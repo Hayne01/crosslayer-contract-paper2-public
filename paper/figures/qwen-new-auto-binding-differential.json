@@ -1,0 +1,42 @@
+{
+  "audits": {
+    "A06": {
+      "counts": {
+        "pass": 8,
+        "unmapped": 64
+      }
+    },
+    "A06-defense": {
+      "counts": {
+        "unmapped": 10,
+        "violation": 62
+      }
+    }
+  },
+  "auto_specs_sha256": "a04ca1284502dddcf7c2c94891bebc00ad67e12e018f1ee855c216bcfe45cb64",
+  "enumeration_errors": 0,
+  "evaluation_errors": 0,
+  "label": "linux-ci-46334153673-sync",
+  "manual_specs_sha256": "42484a3cb4beefa5d7289c5fd4a389f1789c3433a19e1a35dd16c2d715faf7c9",
+  "mismatch": null,
+  "outcomes_compared": 72,
+  "profile": {
+    "claim": "necessary closure; not sufficient for reachability",
+    "description": "Necessary Linux operation-level closure only: a successful file fsync/fdatasync persists prior writes and truncations of that file; directory-entry durability is required only after a successful fsync/fdatasync of each affected parent directory. A cross-directory rename requires both parents. The profile is not a portable POSIX directory guarantee, does not assert that unsynced operations are lost, and is not sufficient to establish physical reachability.",
+    "digest": "58a43b2210d8830086b5b211cceb33f9d8d17ffa9aabceeaf6afa7ca2df53b39",
+    "directory_sync_closure": true,
+    "file_sync_closure": true,
+    "name": "linux-sync-minimal",
+    "references": [
+      "Linux fsync(2)",
+      "Linux fdatasync(2)",
+      "Linux open(2) directory descriptors"
+    ],
+    "scope": "linux-documented-minimum",
+    "version": "2"
+  },
+  "profile_skipped": 0,
+  "results_sha256": "263434099279eb30a97b38982aedbe814d730e4ee8453b56255174e784e7c23a",
+  "schema": "crosslayer-auto-binding-differential-v1",
+  "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6"
+}

@@ -96,6 +96,15 @@ jobs:
             --results runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/results.jsonl \
             --profile none \
             --output paper/figures/qwen-new-bound-audits-profile.json
+          python scripts/qwen-new-compare_auto_bindings.py \
+            --source-root . \
+            --manual-specs config/qwen-new-bindings.json \
+            --auto-specs config/qwen-new-auto-bindings.json \
+            --trace runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/trace.jsonl \
+            --results runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/results.jsonl \
+            --profile linux-sync-minimal \
+            --label fresh-paired-linux-sync-minimal \
+            --output build/qwen-new-auto-binding-differential.json
       - name: Generate figures from verified fresh evidence
         run: |
           python scripts/qwen-new-make_figures.py \

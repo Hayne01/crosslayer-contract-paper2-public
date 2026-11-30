@@ -25,6 +25,13 @@ jobs:
           python-version: '3.11'
       - name: Install package
         run: python -m pip install -e '.[test]'
+      - name: Verify automatic source bindings
+        run: |
+          python scripts/qwen-new-extract_bindings.py \
+            --source-root . \
+            --output config/qwen-new-auto-bindings.json \
+            --evidence-output paper/figures/qwen-new-auto-binding.json \
+            --check
       - name: Run core tests
         run: python -m pytest -q
       - name: Build native harness

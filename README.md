@@ -183,6 +183,29 @@ The recorded environment is guest kernel `7.0.0-1020-azure`, host kernel `7.0.0-
 
 The repair scenario first creates a database with a synchronous put, fsyncs the database directory, durably deletes `CURRENT`, calls `leveldb_repair_db`, and crashes after the repair call returns. `SetCurrentFile` fsyncs its temporary file and renames it to `CURRENT`, but does not fsync the parent directory afterward (`third_party/leveldb/db/filename.cc:123-138`); repair reaches the same helper (`third_party/leveldb/db/repair.cc:397-400`). LevelDB checks for `CURRENT` before recovery and emits the normalized missing-database error when creation is disabled (`third_party/leveldb/db/db_impl.cc:305-315`). This is a physically reproduced A06 candidate under the declared flush-commit NBD model, not evidence that an ordinary synchronous put lost data and not a confirmed upstream defect. `RepairDB` is documented as best-effort; the candidate assumption is narrower: a successful repair return should leave a crash-recoverable namespace.
 
+## Automatic source binding (2026-11-30)
+
+The pinned LevelDB `SetCurrentFile` helper has a deterministic, fail-closed lexical extractor. It regenerates `config/qwen-new-auto-bindings.json` and `paper/figures/qwen-new-auto-binding.json`, records canonical hashes for the helper and all three call-site files, and checks the exact temporary-file sync/rename/cleanup pattern. It does not perform C++ type resolution or prove control-flow equivalence.
+
+```sh
+python scripts/qwen-new-extract_bindings.py \
+  --source-root . \
+  --output config/qwen-new-auto-bindings.json \
+  --evidence-output paper/figures/qwen-new-auto-binding.json \
+  --check
+python scripts/qwen-new-compare_auto_bindings.py \
+  --source-root . \
+  --manual-specs config/qwen-new-bindings.json \
+  --auto-specs config/qwen-new-auto-bindings.json \
+  --trace runs/qwen-new-core-probe-ci-46334153673/runs/leveldb-probe-sync/trace.jsonl \
+  --results runs/qwen-new-core-probe-ci-46334153673/runs/leveldb-probe-sync/results.jsonl \
+  --profile linux-sync-minimal \
+  --label linux-ci-46334153673-sync \
+  --output paper/figures/qwen-new-auto-binding-differential.json
+```
+
+The archived differential compares complete per-instance summaries for all 72 Linux-closure outcomes. Both rules agree exactly with the manual bindings: A06 has 8 passes and 64 unmapped evaluations; A06-defense has 62 violations and 10 unmapped evaluations. The report records zero mismatches, enumeration errors, and evaluation errors. This is binding reproducibility, not new-defect or control-flow-completeness evidence.
+
 ## Reproduce figures
 
 ```sh

@@ -54,6 +54,9 @@ The binder pins source hashes and validates source ranges and tokens before reso
 
 We therefore derive \code{A06-defense}, \code{must\_sync(dir(CURRENT), return(SetCurrentFile))}, from the same pinned helper. Its binding anchors each \code{CURRENT} rename and approximates the helper-return boundary by the next non-directory open or ACK. Only directory syncs after the rename and before that boundary count; earlier barriers are ignored. The rule reports 7,792 violations and 22 unmapped evaluations over the 7,814 unconstrained outcomes, and 62 violations and 10 unmapped evaluations over the 72 Linux-closure outcomes. This is a defensive source-level obligation, not a claim that every caller can satisfy it at the same program point: in the observed trace the first rename is followed by a later directory sync in \code{VersionSet}, whereas the second is not. The rule makes that distinction executable instead of hiding it in an \code{unmapped} result.
 
+\paragraph{Automatic binding reproducibility.}
+The conservative extractor regenerates the A06 and A06-defense specifications byte-for-byte from the pinned helper; a unit test also compares their parsed specifications field-by-field with the manual bindings. On the separately archived Linux CI synchronous trace from run \texttt{46334153673}, we compare complete per-instance summaries under \code{linux-sync-minimal}, not only aggregate status counts. All 72 outcomes agree exactly for both rules: A06 has 8 passes and 64 unmapped evaluations, and A06-defense has 62 violations and 10 unmapped evaluations; the differential report contains zero mismatches, enumeration errors, and evaluation errors. These are binding-reproducibility results, not new defect discoveries or evidence of control-flow completeness.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/qwen-new-outcomes.pdf}

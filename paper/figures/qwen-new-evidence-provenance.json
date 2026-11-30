@@ -2,6 +2,8 @@
   "figures_sha256": {
     "qwen-new-architecture.pdf": "fd281f0aa79617254b9f2407e387f4b561fbb9a4d9886dc5b1e7846c1842cde0",
     "qwen-new-architecture.svg": "bb0a34e78f658b212c2be42917a714de3faaf530e54a2f869f5c4fbe3226d9ed",
+    "qwen-new-auto-binding-differential.json": "f0cc1e08a9445418087e4fff0d2f5163a93cd533e554ea0a284bb47f2a559cf9",
+    "qwen-new-auto-binding.json": "e85aebedd2b859fdd57dfc816a9f07ed04f0025184d0868e84899eaca77e11dd",
     "qwen-new-bound-audits-profile.json": "117ba25d7bdde6f4f183f96c68b03c6869e0f26b590efce752e04bb92d670c9c",
     "qwen-new-bound-audits-unconstrained.json": "23cb55409642b0b9bb5391dba4d064db4b0d66ff605b87490a511f4f877c8e8c",
     "qwen-new-figure-data.json": "be237b4d59869f7734724a7b54c4e95598e5ea2b337b250575e63fb3c5697f21",
@@ -32,16 +34,39 @@
     "The architecture figure uses reachability-status and seeded-versus-natural labels; the retired reachability-tier wording is absent from the manuscript and generated figures.",
     "The namespace verifier's 21 runnable tests pass with one Linux-only test skipped; the full replay and journal-recovery verifier passed in GitHub Actions run 46291043965.",
     "The final strict SST/WAL parser passes the complete Python suite; genuine 128-key compaction controls reproduce identical SST bytes, logical state, and structure across four local runs and Linux Actions run 46334153673.",
+    "The conservative SetCurrentFile extractor passes 19 focused tests, regenerates byte-identical A06/A06-defense specifications, records three call-site source hashes, and rejects tampered generated evidence in CI check mode.",
+    "Complete per-instance manual-versus-automatic binding summaries agree on all 72 archived Linux-closure outcomes from Actions run 46334153673, with zero mismatches, enumeration errors, and evaluation errors.",
     "Linux CTest passed 1/1; the uploaded SST artifact ZIP digest and every raw database file, source copy, transcript, scan result, and summary hash were independently authenticated. Only the platform-specific LOG text differs between Windows and Linux.",
     "The final 14-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the genuine SST/WAL control and all figures."
   ],
+  "automatic_source_binding": {
+    "schema": "crosslayer-auto-binding-v1",
+    "generator": "qwen-new-extract_set_current_file-v1",
+    "generator_sha256": "5e0d048615b7611807a32288871de34c54e95ed2dae69ca1f31496b257b69c9e",
+    "test_sha256": "6543ddce77d2b2bcb1737b6e35cad030b1f359b46d7d5da064149fc033ea73eb",
+    "focused_tests": 19,
+    "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
+    "bindings_sha256": "a04ca1284502dddcf7c2c94891bebc00ad67e12e018f1ee855c216bcfe45cb64",
+    "call_sites": 3,
+    "differential": {
+      "schema": "crosslayer-auto-binding-differential-v1",
+      "label": "linux-ci-46334153673-sync",
+      "outcomes_compared": 72,
+      "profile": "linux-sync-minimal",
+      "mismatches": 0,
+      "enumeration_errors": 0,
+      "evaluation_errors": 0,
+      "report_sha256": "f0cc1e08a9445418087e4fff0d2f5163a93cd533e554ea0a284bb47f2a559cf9"
+    },
+    "scope": "One pinned helper; lexical structure and operation order only, without C++ type resolution or control-flow equivalence."
+  },
   "manuscript": {
-    "bytes": 430603,
+    "bytes": 431429,
     "latex_warnings": 0,
     "pages": 14,
     "path": "paper/main.pdf",
-    "sha256": "45106db0f61f4db462b814a607e64e15290106dd54733e45eb25525c4d3d575d",
-    "visual_review": "all 14 pages rendered and inspected; page 11 rechecked for the genuine SST/WAL control; figures on pages 4, 8, 9, and 10 checked for labels and layout"
+    "sha256": "a8c5c03129b78f65680554d6f9555fd75962756f9526a034ae9864a73359c9d3",
+    "visual_review": "all 14 pages rendered and inspected, including the automatic-binding reproducibility paragraph on page 8 and the updated source-binding limitation on page 13; figures on pages 4, 8, 9, and 10 checked for labels and layout"
   },
   "real_sst_replay_control": {
     "schema": "leveldb-real-sst-replay-v1",

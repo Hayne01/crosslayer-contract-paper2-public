@@ -1,0 +1,88 @@
+{
+  "bindings": [
+    {
+      "arguments": [
+        {
+          "name": "rename(CURRENT)",
+          "selector": {
+            "multiple": true,
+            "new_path": "CURRENT",
+            "types": [
+              "rename"
+            ]
+          }
+        },
+        {
+          "name": "fsync(dir(CURRENT))",
+          "selector": {
+            "after": "rename(CURRENT)",
+            "path": ".",
+            "types": [
+              "fdatasync",
+              "fsync"
+            ]
+          }
+        }
+      ],
+      "audit_id": "A06",
+      "source": {
+        "end_line": 138,
+        "path": "third_party/leveldb/db/filename.cc",
+        "sha256": "91147684c1a0d19108f39c2d5f1e87bf7d28e3f00bca4151bd6b1e4ab193ebc8",
+        "start_line": 123,
+        "tokens": [
+          "WriteStringToFileSync",
+          "RenameFile"
+        ]
+      }
+    },
+    {
+      "anchor": {
+        "multiple": true,
+        "new_path": "CURRENT",
+        "types": [
+          "rename"
+        ]
+      },
+      "arguments": [
+        {
+          "name": "dir(CURRENT)",
+          "resource": true,
+          "selector": {
+            "before": "return(SetCurrentFile)",
+            "nearest_before": true,
+            "path": ".",
+            "types": [
+              "open"
+            ]
+          }
+        },
+        {
+          "name": "return(SetCurrentFile)",
+          "selector": {
+            "after": "_anchor",
+            "not_path": ".",
+            "occurrence": 0,
+            "types": [
+              "open",
+              "ack"
+            ]
+          }
+        }
+      ],
+      "audit_id": "A06-defense",
+      "source": {
+        "end_line": 138,
+        "path": "third_party/leveldb/db/filename.cc",
+        "sha256": "91147684c1a0d19108f39c2d5f1e87bf7d28e3f00bca4151bd6b1e4ab193ebc8",
+        "start_line": 123,
+        "tokens": [
+          "WriteStringToFileSync",
+          "RenameFile"
+        ]
+      }
+    }
+  ],
+  "hash_canonicalization": "utf-8-lf",
+  "schema": "crosslayer-bindings-v2"
+}
