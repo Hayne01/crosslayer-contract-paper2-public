@@ -234,6 +234,10 @@ def protected_manifest(manifest: dict[str, dict[str, object]]) -> dict[str, dict
     return {name: value for name, value in manifest.items() if name not in RUNTIME_ARTIFACTS}
 
 
+def protected_namespace_sha256(manifest: dict[str, dict[str, object]]) -> str:
+    return sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
 def parse_filter_metrics(stderr: str, context: str) -> int:
     lines = stderr.splitlines()
     require(len(lines) == 1, f"{context}: expected one filter-metrics record on stderr")
@@ -248,11 +252,7 @@ def run_recovery_scans(
     worker: Path,
     database: Path,
     output: Path,
-    active_sst_names: tuple[str, ...],
-) -> tuple[list[dict[str, object]], list[dict[bytes, bytes]], dict[str, dict[str, object]]]:
-    pristine = protected_manifest(file_manifest(database))
-    active_ssts = {name: pristine[name] for name in active_sst_names}
-    settled: dict[str, dict[str, object]] | None = None
+) -> tuple[list[dict[str, object]], list[dict[bytes, bytes]]]:
     scans: list[dict[str, object]] = []
     states: list[dict[bytes, bytes]] = []
     for restart in (1, 2):
@@ -267,17 +267,6 @@ def run_recovery_scans(
         state = parse_state(completed.stdout, f"scan-filter {restart}")
         require(state == EXPECTED_FINAL, f"scan-filter {restart} logical state differs")
         after = protected_manifest(file_manifest(database))
-        require(
-            all(after.get(name) == value for name, value in active_ssts.items()),
-            f"scan-filter {restart} changed original active SST bytes",
-        )
-        if restart == 1:
-            settled = after
-        else:
-            require(
-                settled is not None and before == settled and after == settled,
-                f"scan-filter {restart} changed the settled protected DB files",
-            )
         scans.append(
             {
                 "restart": restart,
@@ -285,20 +274,17 @@ def run_recovery_scans(
                 "state": encode_state(state),
                 "stdout_sha256": stdout_hash,
                 "stderr_sha256": stderr_hash,
-                "original_active_ssts_unchanged": True,
-                "protected_namespace_unchanged_since_previous_scan": before == after,
-                "protected_namespace_sha256": sha256(
-                    json.dumps(after, sort_keys=True, separators=(",", ":")).encode("utf-8")
-                ),
+                "protected_namespace_sha256_before": protected_namespace_sha256(before),
+                "protected_namespace_sha256_after": protected_namespace_sha256(after),
+                "protected_namespace_changed": before != after,
                 "native_bloom_key_may_match_calls": filter_calls,
                 "post_recovery_point_lookups": 127,
                 "absent_point_lookups": 1,
             }
         )
         states.append(state)
-    require(settled is not None, "recovery did not produce a settled protected namespace")
     require(states[0] == states[1], "two scan-filter recoveries disagree")
-    return scans, states, settled
+    return scans, states
 
 
 def run_probe(worker: Path, output: Path) -> dict[str, object]:
@@ -329,7 +315,6 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
     require(bool(manifest.tables), "engine output has no active SST")
 
     active_tables: list[dict[str, object]] = []
-    active_sst_names: list[str] = []
     sst_structures: list[dict[str, object]] = []
     for table in manifest.tables:
         name = f"{table.number:06d}.ldb"
@@ -337,7 +322,6 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
         require(len(files[name]) == table.size, f"active SST size differs from MANIFEST: {name}")
         structure = inspect_sst(files[name], name)
         active_tables.append({"level": table.level, "number": table.number, "file": name, **raw_manifest[name]})
-        active_sst_names.append(name)
         sst_structures.append(structure)
 
     snappy_data_blocks = sum(structure["snappy_data_blocks"] for structure in sst_structures)
@@ -360,10 +344,9 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
 
     recovery = output / "recovery-db"
     shutil.copytree(raw, recovery)
-    scans, scan_states, settled = run_recovery_scans(
-        worker, recovery, output, tuple(active_sst_names)
-    )
+    scans, scan_states = run_recovery_scans(worker, recovery, output)
     require(all(state == EXPECTED_FINAL for state in scan_states), "native recovery state differs")
+    require(file_manifest(raw) == raw_manifest, "raw DB archive changed during native recovery")
 
     summary: dict[str, object] = {
         "schema": SCHEMA,
@@ -391,10 +374,16 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
         "expected_final_state": encode_state(EXPECTED_FINAL),
         "recovery_scans": scans,
         "recovery_logical_state_stable": True,
-        "original_active_sst_bytes_preserved": True,
-        "settled_protected_namespace": settled,
-        "settled_protected_namespace_sha256": scans[0]["protected_namespace_sha256"],
-        "protected_namespace_stable_after_first_recovery": True,
+        "raw_active_sst_bytes_preserved": True,
+        "native_recovery_namespace_equality_required": False,
+        "native_recovery_namespace_evolution_observed": any(
+            scan["protected_namespace_changed"] for scan in scans
+        ),
+        "native_recovery_namespace_policy": (
+            "Default LevelDB recovery may rotate CURRENT/MANIFEST/log files and schedule "
+            "compaction; stability requires identical logical state and a supported root-file "
+            "namespace, not literal namespace equality."
+        ),
         "published_empty_snapshot_gate_changed": False,
         "evidence_origin": "genuine_leveldb_snappy_bloom_sst",
         "physical_reachability": "not-established",
