@@ -297,33 +297,21 @@
   "release": {
     "assets": {
       "qwen-new-main.pdf": {
-        "bytes": 431502,
-        "sha256": "102ee4194e918cb283c8018de8c2d5637b308b14acd85c593ab161a2b4e12106"
+        "bytes": 430603,
+        "sha256": "45106db0f61f4db462b814a607e64e15290106dd54733e45eb25525c4d3d575d"
       },
-      "qwen-new-paired-46263065188.zip": {
-        "bytes": 70912864,
-        "sha256": "707b411d4cb5c1e93ba8a354567235957b1f60b1ab48aeb9f7bb21151be160ad"
+      "qwen-new-namespace-46291043965.zip": {
+        "bytes": 577612,
+        "sha256": "5ecfa7f709c3907d3308cfa060b80330de1b11eda346038833ea10de04a3c691"
       },
-      "qwen-new-pebble-seeded-evidence.zip": {
-        "bytes": 79844,
-        "sha256": "05b33e9d1906200c5c86698927b027ced967b67fb92b972bcdc06270409f9f92"
-      },
-      "qwen-new-pebble-seeded.json": {
-        "bytes": 35359,
-        "sha256": "7440c20126975bfe3bffdeae28bdf4df58c1a533efc82ff884bab546960d036e"
-      },
-      "qwen-new-powercut-46238127559.zip": {
-        "bytes": 9758335,
-        "sha256": "7c77ff2d7155b2452ff44e73820830a948a806ebc64142bd36d13a387d702ddc"
-      },
-      "qwen-new-selection-baseline.json": {
-        "bytes": 84194,
-        "sha256": "b336705b07d274ee1609ada47cac629399e6222f3213c467135819afdf351eb7"
+      "qwen-new-real-sst-ci-46334153673.zip": {
+        "bytes": 13449,
+        "sha256": "a2dcfd416a6cf3349831aa1773f413db033f32f7e8b8c77ef97198255720df2c"
       }
     },
-    "release_id": "462390163",
-    "tag": "evidence-2026-11-29",
-    "url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-29"
+    "release_id": "462554889",
+    "tag": "evidence-2026-11-30",
+    "url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30"
   },
   "schema": "crosslayer-evidence-provenance-v1"
 }
