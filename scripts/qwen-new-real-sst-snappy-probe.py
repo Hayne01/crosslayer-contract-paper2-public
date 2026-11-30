@@ -4,10 +4,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import platform
 import re
 import shutil
 import struct
 import subprocess
+import sys
 
 from crosslayer_contract.leveldb_replay import (
     BLOOM_FILTER_POLICY,
@@ -49,6 +51,11 @@ def sha256(data: bytes) -> str:
 
 def write_transcript(path: Path, text: str) -> str:
     path.write_bytes(text.encode("utf-8"))
+    return sha256(path.read_bytes())
+
+
+def write_json(path: Path, value: object) -> str:
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return sha256(path.read_bytes())
 
 
@@ -238,6 +245,112 @@ def protected_namespace_sha256(manifest: dict[str, dict[str, object]]) -> str:
     return sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8"))
 
 
+def source_tree_sha256(files: list[dict[str, object]]) -> str:
+    return sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
+def copy_source_file(source: Path, relative: Path, destination: Path, files: list[dict[str, object]]) -> None:
+    require(source.is_file() and not source.is_symlink(), f"source file is absent or non-regular: {source}")
+    target = destination / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
+    files.append(
+        {
+            "path": relative.as_posix(),
+            "size": target.stat().st_size,
+            "sha256": sha256(target.read_bytes()),
+        }
+    )
+
+
+def git_output(leveldb: Path, *arguments: str) -> str:
+    completed = subprocess.run(
+        ["git", "-C", str(leveldb), *arguments],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    require(completed.returncode == 0, f"LevelDB git command failed: {completed.stderr.strip()}")
+    return completed.stdout
+
+
+def archive_sources(project_root: Path, output: Path) -> dict[str, object]:
+    project_files: list[dict[str, object]] = []
+    project_destination = output / "source-snapshot" / "project"
+    for relative in (
+        Path("CMakeLists.txt"),
+        Path("native/leveldb_worker.cpp"),
+        Path("pyproject.toml"),
+        Path("scripts/qwen-new-real-sst-snappy-probe.py"),
+        Path("src/crosslayer_contract/leveldb_replay.py"),
+    ):
+        copy_source_file(project_root / relative, relative, project_destination, project_files)
+
+    leveldb_root = project_root / "third_party" / "leveldb"
+    require(leveldb_root.is_dir(), f"pinned LevelDB checkout is absent: {leveldb_root}")
+    require(git_output(leveldb_root, "status", "--porcelain", "--untracked-files=no") == "", "LevelDB checkout is modified")
+    commit = git_output(leveldb_root, "rev-parse", "HEAD").strip()
+    git_tree = git_output(leveldb_root, "rev-parse", "HEAD^{tree}").strip()
+    require(commit == PINNED_LEVELDB, f"LevelDB commit differs from pin: {commit}")
+    tracked = git_output(leveldb_root, "ls-files", "--stage", "-z")
+    leveldb_files: list[dict[str, object]] = []
+    leveldb_destination = output / "source-snapshot" / "leveldb"
+    entries: list[tuple[str, str, str]] = []
+    for item in tracked.split("\0"):
+        if not item:
+            continue
+        metadata, name = item.split("\t", 1)
+        mode, object_id, stage = metadata.split()
+        require(stage == "0", f"unmerged LevelDB source path: {name}")
+        entries.append((mode, object_id, name))
+    for mode, object_id, name in sorted(entries, key=lambda entry: entry[2]):
+        require("\n" not in name and "\r" not in name, "unsupported newline in tracked source path")
+        relative = Path(name)
+        if mode == "160000":
+            leveldb_files.append({"path": relative.as_posix(), "type": "gitlink", "commit": object_id})
+        else:
+            require(mode in {"100644", "100755"}, f"unsupported LevelDB source mode {mode}: {name}")
+            copy_source_file(leveldb_root / relative, relative, leveldb_destination, leveldb_files)
+
+    source_manifest = {
+        "format": "crosslayer-source-archive-v1",
+        "project": {
+            "files": project_files,
+            "tree_sha256": source_tree_sha256(project_files),
+        },
+        "leveldb": {
+            "commit": commit,
+            "git_tree": git_tree,
+            "files": leveldb_files,
+            "tree_sha256": source_tree_sha256(leveldb_files),
+        },
+    }
+    manifest_sha256 = write_json(output / "source-manifest.json", source_manifest)
+    return {
+        "manifest_file": "source-manifest.json",
+        "manifest_sha256": manifest_sha256,
+        "project_file_count": len(project_files),
+        "project_tree_sha256": source_manifest["project"]["tree_sha256"],
+        "leveldb_commit": commit,
+        "leveldb_git_tree": git_tree,
+        "leveldb_file_count": len(leveldb_files),
+        "leveldb_tree_sha256": source_manifest["leveldb"]["tree_sha256"],
+    }
+
+
+def archive_worker(worker: Path, output: Path) -> dict[str, object]:
+    destination = output / "worker" / worker.name
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(worker, destination)
+    return {
+        "archive_path": destination.relative_to(output).as_posix(),
+        "size": destination.stat().st_size,
+        "sha256": sha256(destination.read_bytes()),
+    }
+
+
 def parse_filter_metrics(stderr: str, context: str) -> int:
     lines = stderr.splitlines()
     require(len(lines) == 1, f"{context}: expected one filter-metrics record on stderr")
@@ -257,6 +370,8 @@ def run_recovery_scans(
     states: list[dict[bytes, bytes]] = []
     for restart in (1, 2):
         before = protected_manifest(file_manifest(database))
+        before_path = output / f"scan-filter-{restart}.namespace-before.json"
+        before_hash = write_json(before_path, before)
         completed = run_worker(worker, "scan-filter", str(database))
         stdout_path = output / f"scan-filter-{restart}.stdout.jsonl"
         stderr_path = output / f"scan-filter-{restart}.stderr.txt"
@@ -267,6 +382,8 @@ def run_recovery_scans(
         state = parse_state(completed.stdout, f"scan-filter {restart}")
         require(state == EXPECTED_FINAL, f"scan-filter {restart} logical state differs")
         after = protected_manifest(file_manifest(database))
+        after_path = output / f"scan-filter-{restart}.namespace-after.json"
+        after_hash = write_json(after_path, after)
         scans.append(
             {
                 "restart": restart,
@@ -274,6 +391,10 @@ def run_recovery_scans(
                 "state": encode_state(state),
                 "stdout_sha256": stdout_hash,
                 "stderr_sha256": stderr_hash,
+                "protected_namespace_before_file": before_path.name,
+                "protected_namespace_before_sha256": before_hash,
+                "protected_namespace_after_file": after_path.name,
+                "protected_namespace_after_sha256": after_hash,
                 "protected_namespace_sha256_before": protected_namespace_sha256(before),
                 "protected_namespace_sha256_after": protected_namespace_sha256(after),
                 "protected_namespace_changed": before != after,
@@ -293,6 +414,8 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
     require(worker.is_file(), f"worker does not exist: {worker}")
     require(not output.exists() or (output.is_dir() and not any(output.iterdir())), "output directory must be absent or empty")
     output.mkdir(parents=True, exist_ok=True)
+    archived_worker = archive_worker(worker, output)
+    source_archive = archive_sources(Path(__file__).resolve().parents[1], output)
 
     source = output / "source-db"
     populated = run_worker(worker, "populate-sst-snappy", str(source))
@@ -306,6 +429,7 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
     source_manifest = file_manifest(source)
     raw_manifest = file_manifest(raw)
     require(source_manifest == raw_manifest, "archived DB bytes differ from the engine output")
+    raw_manifest_sha256 = write_json(output / "raw-db.manifest.json", raw_manifest)
     files = {name: (raw / name).read_bytes() for name in raw_manifest}
     current = files.get("CURRENT")
     require(current is not None and current.endswith(b"\n") and current.count(b"\n") == 1, "invalid CURRENT in engine output")
@@ -347,12 +471,23 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
     scans, scan_states = run_recovery_scans(worker, recovery, output)
     require(all(state == EXPECTED_FINAL for state in scan_states), "native recovery state differs")
     require(file_manifest(raw) == raw_manifest, "raw DB archive changed during native recovery")
+    require(sha256(worker.read_bytes()) == archived_worker["sha256"], "worker binary changed during the probe")
 
     summary: dict[str, object] = {
         "schema": SCHEMA,
         "status": "pass",
         "pinned_leveldb": PINNED_LEVELDB,
-        "worker_sha256": sha256(worker.read_bytes()),
+        "worker_sha256": archived_worker["sha256"],
+        "archived_worker": archived_worker,
+        "source_archive": source_archive,
+        "environment": {
+            "platform": platform.platform(),
+            "python_implementation": platform.python_implementation(),
+            "python_version": platform.python_version(),
+            "python_executable": sys.executable,
+        },
+        "raw_db_manifest_file": "raw-db.manifest.json",
+        "raw_db_manifest_sha256": raw_manifest_sha256,
         "populate_stdout_sha256": populate_stdout_sha256,
         "populate_stderr_sha256": populate_stderr_sha256,
         "source_archive_byte_identical": True,
@@ -389,7 +524,7 @@ def run_probe(worker: Path, output: Path) -> dict[str, object]:
         "physical_reachability": "not-established",
         "natural_defect_claimed": False,
     }
-    (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json(output / "summary.json", summary)
     return summary
 
 
@@ -405,7 +540,7 @@ def main() -> int:
     except (OSError, RuntimeError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
         summary = {"schema": SCHEMA, "status": "fail", "error": f"{type(exc).__name__}: {exc}"}
         if output_was_empty and output.is_dir():
-            (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            write_json(output / "summary.json", summary)
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0 if summary["status"] == "pass" else 1
 
