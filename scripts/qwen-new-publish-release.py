@@ -36,8 +36,15 @@ def request_json(url: str, token: str, method: str = "GET", body: Any = None) ->
         raise RuntimeError(f"GitHub API {method} {url} failed ({exc.code}): {payload}") from exc
 
 
-def download(url: str) -> bytes:
-    with urllib.request.urlopen(url) as response:
+def download(url: str, token: str) -> bytes:
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/octet-stream",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=120) as response:
         return response.read()
 
 
@@ -110,7 +117,7 @@ def main() -> int:
         if asset is not None:
             if asset["state"] != "uploaded" or asset["size"] != expected_size:
                 raise RuntimeError(f"existing asset has unexpected state or size: {name}")
-            actual = download(asset["browser_download_url"])
+            actual = download(asset["url"], token)
             if len(actual) != expected_size or digest(actual) != expected_sha:
                 raise RuntimeError(f"existing asset bytes differ; refusing overwrite: {name}")
         else:
@@ -132,7 +139,7 @@ def main() -> int:
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", errors="replace")
                 raise RuntimeError(f"asset upload failed ({exc.code}) for {name}: {detail}") from exc
-        actual = download(asset["browser_download_url"])
+        actual = download(asset["url"], token)
         if len(actual) != expected_size or digest(actual) != expected_sha:
             raise RuntimeError(f"uploaded asset failed byte authentication: {name}")
         verified.append(
