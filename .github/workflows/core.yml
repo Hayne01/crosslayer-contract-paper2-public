@@ -85,6 +85,7 @@ jobs:
         with:
           name: leveldb-real-sst-snappy-bloom-replay
           path: runs/qwen-new-real-sst-snappy/
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/upload-artifact@v4
