@@ -30,15 +30,88 @@
     "The seeded-fault evidence archive contains 103 source/log/result/database-image files plus a SHA-256 manifest and passed ZIP CRC and per-file hash verification.",
     "The repair figure labels all 15 repair trials as explicitly seeded robustness controls, not natural defect discoveries; its six-test figure-data regression suite passes.",
     "The architecture figure uses reachability-status and seeded-versus-natural labels; the retired reachability-tier wording is absent from the manuscript and generated figures.",
-    "The namespace verifier's 21 runnable tests pass with one Linux-only test skipped; the full replay and journal-recovery verifier passed in GitHub Actions run 46291043965."
+    "The namespace verifier's 21 runnable tests pass with one Linux-only test skipped; the full replay and journal-recovery verifier passed in GitHub Actions run 46291043965.",
+    "The final strict SST/WAL parser passes the complete Python suite; genuine 128-key compaction controls reproduce identical SST bytes, logical state, and structure across four local runs and Linux Actions run 46334153673.",
+    "Linux CTest passed 1/1; the uploaded SST artifact ZIP digest and every raw database file, source copy, transcript, scan result, and summary hash were independently authenticated. Only the platform-specific LOG text differs between Windows and Linux.",
+    "The final 14-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the genuine SST/WAL control and all figures."
   ],
   "manuscript": {
-    "bytes": 425714,
+    "bytes": 430603,
     "latex_warnings": 0,
-    "pages": 13,
+    "pages": 14,
     "path": "paper/main.pdf",
-    "sha256": "e6a4585dd26257d89af8ff60be3a6accf7943090b87b3105be87073453f95a3f",
-    "visual_review": "all 13 pages rendered and inspected; page 10 rechecked for the injected-repair terminology and matching figure"
+    "sha256": "45106db0f61f4db462b814a607e64e15290106dd54733e45eb25525c4d3d575d",
+    "visual_review": "all 14 pages rendered and inspected; page 11 rechecked for the genuine SST/WAL control; figures on pages 4, 8, 9, and 10 checked for labels and layout"
+  },
+  "real_sst_replay_control": {
+    "schema": "leveldb-real-sst-replay-v1",
+    "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
+    "commit": "19565d3b76620883d3a8f16c45e66a76295cad97",
+    "workflow_run": "46334153673",
+    "workflow_run_url": "https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46334153673",
+    "artifact_id": "15339835550",
+    "artifact_name": "leveldb-real-sst-replay",
+    "artifact_filename": "qwen-new-real-sst-ci-46334153673.zip",
+    "artifact_bytes": 13449,
+    "artifact_sha256": "a2dcfd416a6cf3349831aa1773f413db033f32f7e8b8c77ef97198255720df2c",
+    "summary_sha256": "854a01c2beb3573c1cd776edc39883b426ce5b387245d9f8cf8a6365ca9dbee2",
+    "linux_worker_sha256": "1d2f740884e01ac9ce486560069c461a1654b0c85a9be9058ab464c9a70946a1",
+    "linux_ctest": "1/1 passed: syscall_shim_base64",
+    "local_runs": [
+      {
+        "path": "runs/qwen-new-real-sst-local-11",
+        "summary_sha256": "1bac046b204dd35d954ffe04244b328b46b70abdc2b580b3438fd69c4a9697fc",
+        "worker_sha256": "fd5ad6ea7115c4a3314d08f83ecca40a24f3684c048fcb9d119cb8c292e4e2a7"
+      },
+      {
+        "path": "runs/qwen-new-real-sst-local-12",
+        "summary_sha256": "5417d3cd16a4d02e853742635d012e82a6dfc4765172df245c8959cc47429d93",
+        "worker_sha256": "fd5ad6ea7115c4a3314d08f83ecca40a24f3684c048fcb9d119cb8c292e4e2a7"
+      }
+    ],
+    "workload": {
+      "initial_synchronous_puts": 128,
+      "compaction": true,
+      "wal_tail_operations": ["put k000=new", "delete k127", "put tail=tail"],
+      "wal_size_before_tail": 0,
+      "wal_size_after_tail": 84,
+      "replayed_sequence_numbers": "1..131",
+      "complete_tail_batches": 3,
+      "final_key_count": 128,
+      "native_recovery_scans_per_run": 2
+    },
+    "sst": {
+      "file": "000005.ldb",
+      "bytes": 9325,
+      "sha256": "dfe77069860f652a019948685d53d016b2a1ce54dd033f48871c8de81e1cf256",
+      "compression": "none",
+      "entries": 128,
+      "data_blocks": 3,
+      "data_restart_points": 9,
+      "shared_prefix_entries": 119,
+      "block_metrics": [
+        {"entries": 58, "restart_points": 4, "shared_prefix_entries": 54},
+        {"entries": 58, "restart_points": 4, "shared_prefix_entries": 54},
+        {"entries": 12, "restart_points": 1, "shared_prefix_entries": 11}
+      ]
+    },
+    "raw_file_sha256": {
+      "000004.log": "37e84edc285dced84e4129678908c5d500ba4c4be2fbd2b2dc466bdeac3e695b",
+      "000005.ldb": "dfe77069860f652a019948685d53d016b2a1ce54dd033f48871c8de81e1cf256",
+      "CURRENT": "1005a525006f148c86efcbfb36c6eac091b311532448010f70f7de9a68007167",
+      "MANIFEST-000002": "7f9f52072ca285a9c1b364c9fe5f03925934d1bfdaa7c3d643f49cea27fad28f"
+    },
+    "source_sha256": {
+      "src/crosslayer_contract/leveldb_replay.py": "034a144f557a6b963519c99952752f1ed1791613c172bf449d4acfd03429d5b1",
+      "src/crosslayer_contract/oracle.py": "825e700c864dd622211c567161fbbba3f28214c9ee76ffe9f2ebd62367d77d48",
+      "scripts/qwen-new-real-sst-probe.py": "b5d062d6e0ca5a656d2b404cd3cae5fa4100d8e2afd4cab0cab99c145a83f7d3",
+      "native/leveldb_worker.cpp": "3ee3fcb52df72f65eedc0dc649b5a7a44d55549ba6e95d9805c7ac74bac2a292",
+      "tests/test_leveldb_replay.py": "d19c509f5634f05229c5435a732e6dbcdd78f68a7e8cbae75a4f3a6817bee8d2",
+      "tests/test_oracle.py": "5186874ecd05801403776d3ef498e9a421a6e27178d037b96f2a2d7bce40dfc8"
+    },
+    "independent_authentication": "Artifact ZIP digest, raw/source byte identity, every raw file hash and size, populate and scan transcript hashes, two recovery states, sequence range, complete batches, and SST block/restart/prefix metrics were recomputed without importing the probe.",
+    "platform_comparison": "Windows and Linux agree on logical state, SST bytes, active-table metadata, structure, WAL, CURRENT, MANIFEST, and LOCK; LOG text and size differ as expected across platforms.",
+    "evidence_scope": "Supplemental parser/oracle control on genuine compacted engine output. It is not crash injection, physical reachability, natural defect discovery, full LevelDB crash-consistency proof, or an enlargement of the published empty-snapshot exhaustive gate."
   },
   "selection_baseline_study": {
     "schema": "crosslayer-selection-baseline-v1",
