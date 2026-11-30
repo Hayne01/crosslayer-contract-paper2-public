@@ -185,7 +185,7 @@ The repair scenario first creates a database with a synchronous put, fsyncs the 
 
 ## Automatic source binding (2026-11-30)
 
-The pinned LevelDB `SetCurrentFile` helper has a deterministic, fail-closed lexical extractor. It regenerates `config/qwen-new-auto-bindings.json` and `paper/figures/qwen-new-auto-binding.json`, records canonical hashes for the helper and all three call-site files, and checks the exact temporary-file sync/rename/cleanup pattern. It does not perform C++ type resolution or prove control-flow equivalence.
+The pinned LevelDB `SetCurrentFile` helper has a deterministic, fail-closed lexical extractor. It regenerates `config/qwen-new-auto-bindings.json` and `paper/figures/qwen-new-auto-binding.json`, records canonical hashes for the helper and all three call-site files, and checks the exact temporary-file sync/rename/cleanup pattern. It rejects backslash-newline splicing, raw strings, qualified or indirect calls, unknown helper calls, missing cleanup, and non-assignment call-site forms. It does not perform C++ preprocessing, type resolution, or prove control-flow equivalence.
 
 ```sh
 python scripts/qwen-new-extract_bindings.py \

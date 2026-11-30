@@ -37,7 +37,22 @@ def _canonical_source(path: Path) -> bytes:
     return path.read_bytes().replace(b"\r\n", b"\n")
 
 
+def _contained_file(path: Path, root: Path) -> tuple[Path, str]:
+    if not path.is_file():
+        raise SourceBindingError(f"source file does not exist: {path}")
+    resolved = path.resolve(strict=True)
+    try:
+        relative = resolved.relative_to(root).as_posix()
+    except ValueError as exc:
+        raise SourceBindingError("source file escapes source root") from exc
+    if not resolved.is_file():
+        raise SourceBindingError(f"source file does not exist: {path}")
+    return resolved, relative
+
+
 def _tokenize(source: str) -> tuple[Token, ...]:
+    if "\\\n" in source or "\\\r\n" in source:
+        raise SourceBindingError("backslash-newline splicing is outside the conservative tokenizer")
     tokens: list[Token] = []
     index = 0
     line = 1
@@ -80,13 +95,13 @@ def _tokenize(source: str) -> tuple[Token, ...]:
                 raise SourceBindingError(f"unterminated literal at line {start_line}")
             tokens.append(Token(source[start:index], start_line, "literal"))
             continue
-        if source.startswith('R"', index):
-            raise SourceBindingError("raw string literals are outside the conservative tokenizer")
         if char.isalpha() or char == "_":
             start = index
             index += 1
             while index < len(source) and (source[index].isalnum() or source[index] == "_"):
                 index += 1
+            if source[index : index + 1] == '"' and source[start:index] in {"R", "u8R", "LR", "UR", "uR"}:
+                raise SourceBindingError("raw string literals are outside the conservative tokenizer")
             tokens.append(Token(source[start:index], line, "identifier"))
             continue
         if char.isdigit():
@@ -146,19 +161,25 @@ def _call_sites(tokens: tuple[Token, ...], name: str, relative_path: str) -> tup
         close = _matching(tokens, index + 1)
         if close + 1 < len(tokens) and tokens[close + 1].text == "{":
             continue
+        if index == 0 or tokens[index - 1].text != "=" or close + 1 >= len(tokens) or tokens[close + 1].text != ";":
+            continue
         sites.append(CallSite(relative_path, token.line))
     return tuple(sites)
 
 
 def _calls(tokens: tuple[Token, ...]) -> tuple[PersistenceCall, ...]:
-    control = {"if", "for", "while", "switch", "catch", "return", "sizeof", "alignof"}
+    control = {"if", "for", "while", "switch", "catch", "return", "sizeof", "alignof", "assert"}
     calls: list[PersistenceCall] = []
     for index, token in enumerate(tokens):
         if token.text != "(" or index == 0:
             continue
+        if tokens[index - 1].text == ")":
+            raise SourceBindingError(f"indirect call at line {token.line} is outside the conservative helper pattern")
         name_token = tokens[index - 1]
         if name_token.kind != "identifier" or name_token.text in control:
             continue
+        if index >= 2 and tokens[index - 2].text == "::":
+            raise SourceBindingError(f"qualified call {name_token.text} at line {token.line} is outside the conservative helper pattern")
         receiver = None
         if index >= 3 and tokens[index - 2].text in {"->", "."} and tokens[index - 3].kind == "identifier":
             receiver = tokens[index - 3].text
@@ -182,12 +203,14 @@ def _classify_calls(calls: Iterable[PersistenceCall]) -> tuple[PersistenceCall, 
             kind = "directory_sync"
         elif call.receiver in {"env", "env_"}:
             raise SourceBindingError(f"unsupported environment call {name} at line {call.line}")
-        elif lowered in {"remove_prefix", "starts_with", "tostring", "data", "size", "empty"}:
+        elif name in {"DescriptorFileName", "TempFileName", "CurrentFileName"}:
+            kind = "other"
+        elif lowered in {"remove_prefix", "starts_with", "tostring", "data", "size", "empty", "ok"}:
             kind = "other"
         elif any(marker in lowered for marker in persistence_markers):
             raise SourceBindingError(f"unsupported persistence call {name} at line {call.line}")
         else:
-            kind = "other"
+            raise SourceBindingError(f"unsupported helper call {name} at line {call.line}")
         classified.append(PersistenceCall(name, call.line, kind, call.receiver, call.index))
     return tuple(classified)
 
@@ -231,13 +254,8 @@ def extract_set_current_file(
     root = Path(source_root).resolve()
     relative_source = "third_party/leveldb/db/filename.cc"
     source_path = root / relative_source
-    if not source_path.is_file():
-        raise SourceBindingError(f"source file does not exist: {relative_source}")
-    try:
-        source_path.resolve().relative_to(root)
-    except ValueError as exc:
-        raise SourceBindingError("source file escapes source root") from exc
-    source = _canonical_source(source_path)
+    resolved_source, _ = _contained_file(source_path, root)
+    source = _canonical_source(resolved_source)
     digest = hashlib.sha256(source).hexdigest()
     tokens = _tokenize(source.decode("utf-8"))
     name_index, body_start, body_end = _function_definition(tokens, "SetCurrentFile")
@@ -250,10 +268,10 @@ def extract_set_current_file(
     directory_syncs = [call for call in persistence if call.kind == "directory_sync"]
     if len(file_syncs) != 1 or len(renames) != 1:
         raise SourceBindingError("SetCurrentFile must contain one file sync and one rename")
-    if len(removes) > 1 or (removes and removes[0].index < renames[0].index):
-        raise SourceBindingError("unsupported RemoveFile sequence in SetCurrentFile")
     if directory_syncs:
         raise SourceBindingError("directory sync mapping is outside the conservative extractor")
+    if len(removes) != 1 or removes[0].index < renames[0].index:
+        raise SourceBindingError("SetCurrentFile must contain exactly one post-rename RemoveFile cleanup")
     if file_syncs[0].index >= renames[0].index:
         raise SourceBindingError("SetCurrentFile file sync must precede rename")
     if file_syncs[0].receiver is not None:
@@ -287,13 +305,8 @@ def extract_set_current_file(
     sites: list[CallSite] = []
     call_site_sources: dict[str, str] = {}
     for path in paths:
-        if not path.is_file():
-            raise SourceBindingError(f"call-site source file does not exist: {path}")
-        try:
-            relative = path.resolve().relative_to(root).as_posix()
-        except ValueError as exc:
-            raise SourceBindingError("call-site source file escapes source root") from exc
-        call_source = _canonical_source(path)
+        resolved_path, relative = _contained_file(path, root)
+        call_source = _canonical_source(resolved_path)
         call_tokens = _tokenize(call_source.decode("utf-8"))
         file_sites = _call_sites(call_tokens, "SetCurrentFile", relative)
         sites.extend(file_sites)
@@ -347,11 +360,13 @@ def extract_set_current_file(
     document = {"schema": "crosslayer-bindings-v2", "hash_canonicalization": "utf-8-lf", "bindings": bindings}
     evidence = {
         "schema": "crosslayer-auto-binding-v1",
-        "generator": "qwen-new-extract_set_current_file-v1",
+        "generator": "qwen-new-extract_set_current_file-v2",
         "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
         "scope": "Conservative extraction of the pinned LevelDB SetCurrentFile helper pattern; not arbitrary C++ static analysis.",
         "limitations": [
-            "Lexical structure and operation order are checked; C++ control-flow equivalence is not proved.",
+            "C++ preprocessing, macros, type resolution, and control-flow equivalence are not proved.",
+            "Backslash-newline splicing, raw strings, qualified calls, indirect calls, and unknown helper calls are rejected.",
+            "Only assignment-form SetCurrentFile call sites in the pinned db/*.cc files are accepted.",
             "Trace selectors remain fixed to the pinned helper's runtime convention.",
         ],
         "source": {"path": relative_source, "sha256": digest, "start_line": start_line, "end_line": end_line},
@@ -366,9 +381,13 @@ def extract_set_current_file(
             "single_definition": True,
             "single_file_sync": True,
             "single_current_rename": True,
+            "single_post_rename_cleanup": True,
             "file_sync_before_rename": True,
             "no_directory_sync": True,
+            "no_line_splicing_or_raw_strings": True,
+            "no_qualified_indirect_or_unknown_calls": True,
             "call_sites_found": len(sites),
+            "pinned_call_site_form": True,
         },
     }
     return document, evidence

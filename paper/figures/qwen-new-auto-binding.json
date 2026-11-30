@@ -23,15 +23,21 @@
     "call_sites_found": 3,
     "file_sync_before_rename": true,
     "no_directory_sync": true,
+    "no_line_splicing_or_raw_strings": true,
+    "no_qualified_indirect_or_unknown_calls": true,
+    "pinned_call_site_form": true,
     "single_current_rename": true,
     "single_definition": true,
-    "single_file_sync": true
+    "single_file_sync": true,
+    "single_post_rename_cleanup": true
   },
-  "generator": "qwen-new-extract_set_current_file-v1",
+  "generator": "qwen-new-extract_set_current_file-v2",
   "helper": "SetCurrentFile",
   "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
   "limitations": [
-    "Lexical structure and operation order are checked; C++ control-flow equivalence is not proved.",
+    "C++ preprocessing, macros, type resolution, and control-flow equivalence are not proved.",
+    "Backslash-newline splicing, raw strings, qualified calls, indirect calls, and unknown helper calls are rejected.",
+    "Only assignment-form SetCurrentFile call sites in the pinned db/*.cc files are accepted.",
     "Trace selectors remain fixed to the pinned helper's runtime convention."
   ],
   "operations": [

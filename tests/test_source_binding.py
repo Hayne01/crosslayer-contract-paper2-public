@@ -63,6 +63,8 @@ def test_real_source_extraction_matches_manual_specs(tmp_path: Path) -> None:
     assert set(evidence["call_site_sources"]) == {site["path"] for site in evidence["call_sites"]}
     assert all(len(digest) == 64 for digest in evidence["call_site_sources"].values())
     assert evidence["leveldb_revision"] == "29465588d3dfdc80fba5e198037582b8fdb5dd60"
+    assert evidence["checks"]["single_post_rename_cleanup"] is True
+    assert evidence["checks"]["pinned_call_site_form"] is True
 
 
 def test_serialization_is_deterministic_and_authenticated() -> None:
@@ -113,7 +115,13 @@ def test_same_line_operations_are_ordered_by_token_position(tmp_path: Path) -> N
         ("env->RemoveFile(tmp);", "env->SyncDir();", "directory sync mapping"),
         ("env->RemoveFile(tmp);", "env->FlushData(tmp);", "unsupported environment call"),
         ("env->RemoveFile(tmp);", "SyncData(tmp);", "unsupported persistence call"),
-        ("env->RemoveFile(tmp);", "env->RemoveFile(tmp); env->RemoveFile(tmp);", "unsupported RemoveFile sequence"),
+        ("env->RemoveFile(tmp);", "env->RemoveFile(tmp); env->RemoveFile(tmp);", "exactly one post-rename RemoveFile"),
+        ("  if (!s.ok()) {\n    env->RemoveFile(tmp);\n  }", "", "exactly one post-rename RemoveFile"),
+        ("env->RemoveFile(tmp);", "(::remove)(tmp.c_str());", "indirect call"),
+        ("env->RemoveFile(tmp);", "::open(tmp.c_str(), O_WRONLY | O_TRUNC);", "qualified call"),
+        ("env->RemoveFile(tmp);", "std::filesystem::remove(tmp);", "qualified call"),
+        ("env->RemoveFile(tmp);", "fp(tmp);", "unsupported helper call fp"),
+        ("env->RemoveFile(tmp);", "(*fp)(tmp);", "indirect call"),
     ],
 )
 def test_unsupported_helper_changes_fail_closed(tmp_path: Path, old: str, new: str, message: str) -> None:
@@ -144,16 +152,46 @@ def test_missing_or_multiple_definitions_are_rejected(tmp_path: Path) -> None:
         extract_set_current_file(tmp_path)
 
 
-def test_raw_string_and_escaping_call_site_fail_closed(tmp_path: Path) -> None:
+@pytest.mark.parametrize("prefix", ["R", "u8R", "LR", "UR", "uR"])
+def test_raw_string_prefixes_fail_closed(tmp_path: Path, prefix: str) -> None:
     root = tmp_path / "root"
-    _fixture(root, 'const char* text = R"(env->RenameFile(tmp, CurrentFileName(dbname)))";\n' + HELPER)
+    decoy = f'const char* text = {prefix}"tag(Status SetCurrentFile(Env* env) {{ env->RenameFile(tmp, CurrentFileName(dbname)); }})tag";\n'
+    _fixture(root, decoy + HELPER)
     with pytest.raises(SourceBindingError, match="raw string literals"):
         extract_set_current_file(root)
-    (root / SOURCE).write_text(HELPER, encoding="utf-8", newline="\n")
+
+
+@pytest.mark.parametrize("location", ["helper", "caller"])
+def test_backslash_newline_splicing_fails_closed(tmp_path: Path, location: str) -> None:
+    helper = HELPER.replace("SetCurrentFile", "SetCurrent\\\nFile", 1) if location == "helper" else HELPER
+    caller = "Status s = SetCurrent\\\nFile(env_, dbname_, 1);\n" if location == "caller" else "Status s = SetCurrentFile(env_, dbname_, 1);\n"
+    _fixture(tmp_path, helper, caller)
+    with pytest.raises(SourceBindingError, match="backslash-newline splicing"):
+        extract_set_current_file(tmp_path)
+
+
+def test_declarations_are_not_call_sites(tmp_path: Path) -> None:
+    _fixture(tmp_path, caller="Status SetCurrentFile(Env*, const std::string&, uint64_t);\n")
+    with pytest.raises(SourceBindingError, match="no SetCurrentFile call sites"):
+        extract_set_current_file(tmp_path)
+
+
+def test_escaping_source_and_call_site_fail_closed(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    _fixture(root)
     outside = tmp_path / "outside.cc"
     outside.write_text("SetCurrentFile(env_, dbname_, 1);\n", encoding="utf-8")
     with pytest.raises(SourceBindingError, match="escapes source root"):
         extract_set_current_file(root, [outside])
+
+    source = root / SOURCE
+    source.unlink()
+    try:
+        source.symlink_to(outside)
+    except OSError as exc:
+        pytest.skip(f"symlink creation unavailable: {exc}")
+    with pytest.raises(SourceBindingError, match="escapes source root"):
+        extract_set_current_file(root)
 
 
 def test_cli_check_rejects_tampered_output(tmp_path: Path) -> None:
