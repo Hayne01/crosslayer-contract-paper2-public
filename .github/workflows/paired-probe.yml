@@ -64,6 +64,16 @@ jobs:
           python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
           python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-unconstrained --profile unconstrained --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
           python scripts/qwen-new-verify_results.py --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+      - name: Audit filesystem guarantee configuration
+        run: |
+          python scripts/qwen-new-audit_guarantees.py \
+            --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal \
+            --config config/qwen-new-filesystem-guarantees.json \
+            --output runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal/qwen-new-guarantee-audit.json
+          python scripts/qwen-new-audit_guarantees.py \
+            --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
+            --config config/qwen-new-filesystem-guarantees.json \
+            --output runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/qwen-new-guarantee-audit.json
       - name: Run reproducible equal-budget selection baseline
         run: |
           python scripts/qwen-new-selection_baseline.py \

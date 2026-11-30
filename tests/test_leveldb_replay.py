@@ -1026,6 +1026,7 @@ def verifier_run(monkeypatch: pytest.MonkeyPatch, tmp_path):
     import importlib.util
 
     from scripts import run_leveldb_probe
+    from crosslayer_contract.filesystem import load_guarantee_configuration
 
     verifier_path = Path(__file__).resolve().parents[1] / "scripts" / "qwen-new-verify_results.py"
     spec = importlib.util.spec_from_file_location("qwen_new_verify_results", verifier_path)
@@ -1090,9 +1091,13 @@ def verifier_run(monkeypatch: pytest.MonkeyPatch, tmp_path):
     worker.write_bytes(b"dummy worker")
     preload.write_bytes(b"dummy preload")
     output = tmp_path / "run"
+    guarantee_config = load_guarantee_configuration(
+        Path(__file__).resolve().parents[1] / "config" / "qwen-new-filesystem-guarantees.json"
+    )
     run_leveldb_probe.evaluate_trace(
         output, output / "snapshot", trace, [], worker=worker, preload=preload,
         synchronous=False, profile=LINUX_SYNC_MINIMAL, max_cuts=32, max_outcomes=64, timeout=1,
+        guarantee_config=guarantee_config,
     )
 
     def verify(**overrides):
@@ -1115,6 +1120,53 @@ def _write_rows(run: Path, rows: list[dict]) -> None:
     (run / "results.jsonl").write_text(
         "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8",
     )
+
+
+def test_guarantee_configuration_is_end_to_end_auditable(verifier_run) -> None:
+    import importlib.util
+
+    from crosslayer_contract.filesystem import load_guarantee_configuration
+
+    root = Path(__file__).resolve().parents[1]
+    config_path = root / "config" / "qwen-new-filesystem-guarantees.json"
+    config = load_guarantee_configuration(config_path)
+    output, _worker, _preload, verify = verifier_run
+    summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+    assert summary["guarantee_config"] == config.to_dict()
+    rows = _read_rows(output)
+    assert rows
+    for row in rows:
+        assert row["guarantee_config"] == config.to_dict()
+        assert row["reachability_assessment"] == config.assess(row["namespace_outcomes"])
+        assert all(
+            declaration["physical_reachability"] == "not-established"
+            for declaration in row["reachability_assessment"]["filesystems"].values()
+        )
+
+    spec = importlib.util.spec_from_file_location(
+        "qwen_new_audit_guarantees_end_to_end", root / "scripts" / "qwen-new-audit_guarantees.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    report = module.audit(output, config_path)
+    assert report["status"] == "pass"
+    assert report["checked_outcomes"] == len(rows)
+    assert verify()["status"] == "pass"
+
+    original_rows = (output / "results.jsonl").read_text(encoding="utf-8")
+    rows[0]["guarantee_config"]["digest"] = "0" * 64
+    _write_rows(output, rows)
+    with pytest.raises(ValueError, match="guarantee configuration mismatch"):
+        module.audit(output, config_path)
+
+    (output / "results.jsonl").write_text(original_rows, encoding="utf-8")
+    rows = _read_rows(output)
+    rows[0]["reachability_assessment"]["filesystems"]["ext4"]["physical_reachability"] = "reachable"
+    _write_rows(output, rows)
+    with pytest.raises(ValueError, match="reachability assessment mismatch"):
+        module.audit(output, config_path)
+    (output / "results.jsonl").write_text(original_rows, encoding="utf-8")
 
 
 def test_deterministic_verifier_recomputes_exhaustive_results(verifier_run) -> None:

@@ -295,29 +295,6 @@ def recover_journal_copy(source: Path, destination: Path, scratch: Path) -> dict
     return result
 
 
-def recover_snapshot(source: Path, destination: Path, scratch: Path) -> dict[str, Any]:
-    shutil.copy2(source, destination)
-    result: dict[str, Any] = {
-        "image_sha256_before_recovery": file_sha256(destination),
-        "tool": "e2fsck -fy -E journal_only",
-    }
-    recovered = run(["e2fsck", "-fy", "-E", "journal_only", str(destination)], check=False)
-    result.update(
-        {
-            "returncode": recovered.returncode,
-            "stdout": recovered.stdout,
-            "stderr": recovered.stderr,
-            "image_sha256_after_recovery": file_sha256(destination),
-        }
-    )
-    scratch.write_text(recovered.stdout + recovered.stderr, encoding="utf-8")
-    if recovered.returncode not in (0, 1):
-        raise RuntimeError(f"journal recovery failed: {result}")
-    result["namespace"] = namespace_via_debugfs(destination, scratch.with_suffix(".debugfs.txt"))
-    result["namespace_sha256"] = namespace_fingerprint(result["namespace"])
-    return result
-
-
 def write_manifest(root: Path) -> None:
     files = []
     for path in sorted(item for item in root.rglob("*") if item.is_file() and item.name != "SHA256SUMS"):

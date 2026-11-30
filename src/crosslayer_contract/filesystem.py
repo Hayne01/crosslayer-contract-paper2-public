@@ -3,7 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+from typing import Any, Mapping
 
 from .events import DurabilityVector, Event, EventType, Trace
 from .materialize import synced_write_ids
@@ -253,3 +254,118 @@ def profile_violations(trace: Trace, durability: DurabilityVector, profile: Guar
             if not durability.namespace_outcomes.get(event_id, False)
         )
     return tuple(violations)
+
+
+@dataclass(frozen=True)
+class GuaranteeConfiguration:
+    payload: Mapping[str, Any]
+
+    @property
+    def digest(self) -> str:
+        encoded = json.dumps(self.payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    @property
+    def engine_profile(self) -> str:
+        return str(self.payload["engine_profile"])
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "schema": str(self.payload["schema"]),
+            "version": str(self.payload["version"]),
+            "digest": self.digest,
+            "engine_profile": self.engine_profile,
+            "filesystems": sorted(self.payload["filesystems"]),
+        }
+
+    def assess(self, namespace_outcomes: Mapping[str, bool]) -> dict[str, object]:
+        assessments: dict[str, object] = {}
+        for filesystem in sorted(self.payload["filesystems"]):
+            declaration = self.payload["filesystems"][filesystem]
+            assessment: dict[str, object] = {
+                "status": declaration["status"],
+                "operation_semantics": declaration["operation_semantics"],
+                "physical_reachability": "not-established",
+            }
+            for control in self.payload["controls"].values():
+                if control["filesystem"] != filesystem:
+                    continue
+                target = self.payload["targets"][control["target"]]["namespace_outcomes"]
+                assessment.update(
+                    {
+                        "control_id": control["id"],
+                        "control_status": control["status"],
+                        "control_scope": control["scope"],
+                        "prefix_count": control["prefix_count"],
+                        "matches_control_target": all(
+                            namespace_outcomes.get(event_id) is required
+                            for event_id, required in target.items()
+                        ),
+                    }
+                )
+            assessments[filesystem] = assessment
+        return {
+            "configuration_digest": self.digest,
+            "engine_profile": self.engine_profile,
+            "filesystems": assessments,
+        }
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def load_guarantee_configuration(path: Path) -> GuaranteeConfiguration:
+    payload = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+    if not isinstance(payload, dict) or payload.get("schema") != "crosslayer-filesystem-guarantees-v1":
+        raise ValueError("unsupported filesystem guarantee configuration schema")
+    if payload.get("version") != "1" or payload.get("engine_profile") != "linux-sync-minimal":
+        raise ValueError("unsupported guarantee configuration version or engine profile")
+    closure = payload.get("closure")
+    if not isinstance(closure, dict) or set(closure) != {
+        "file_sync",
+        "directory_sync",
+        "cross_directory_rename",
+        "unsynchronized_operations",
+    }:
+        raise ValueError("incomplete closure declaration")
+    filesystems = payload.get("filesystems")
+    if not isinstance(filesystems, dict) or set(filesystems) != {"ext4", "xfs", "f2fs"}:
+        raise ValueError("configuration must declare ext4, XFS, and F2FS")
+    for name, declaration in filesystems.items():
+        if not isinstance(declaration, dict):
+            raise ValueError(f"invalid filesystem declaration: {name}")
+        if declaration.get("status") not in {"bounded-control-only", "not-established"}:
+            raise ValueError(f"invalid reachability status: {name}")
+        if not isinstance(declaration.get("operation_semantics"), str):
+            raise ValueError(f"missing operation semantics: {name}")
+        claims = declaration.get("prohibited_claims")
+        if not isinstance(claims, list) or not claims or not all(isinstance(item, str) for item in claims):
+            raise ValueError(f"invalid prohibited claims: {name}")
+    targets = payload.get("targets")
+    if not isinstance(targets, dict) or "leveldb-stale-current" not in targets:
+        raise ValueError("missing stale-CURRENT target")
+    target = targets["leveldb-stale-current"]
+    expected = {"e15": True, "e32": False, "e33": True}
+    if not isinstance(target, dict) or target.get("namespace_outcomes") != expected:
+        raise ValueError("stale-CURRENT target does not match the declared causal slice")
+    controls = payload.get("controls")
+    if not isinstance(controls, dict) or set(controls) != {"ext4-dm-log-writes-46291043965"}:
+        raise ValueError("unexpected reachability control set")
+    for control_id, control in controls.items():
+        if not isinstance(control, dict):
+            raise ValueError(f"invalid control: {control_id}")
+        if control.get("id") != control_id or control.get("filesystem") != "ext4":
+            raise ValueError(f"invalid control identity: {control_id}")
+        if control.get("target") != "leveldb-stale-current":
+            raise ValueError(f"invalid control target: {control_id}")
+        if control.get("status") != "target_not_reached_in_bounded_prefixes":
+            raise ValueError(f"invalid control status: {control_id}")
+        if type(control.get("prefix_count")) is not int or control["prefix_count"] != 19:
+            raise ValueError(f"invalid control prefix count: {control_id}")
+    return GuaranteeConfiguration(payload)

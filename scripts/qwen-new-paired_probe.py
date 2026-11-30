@@ -6,7 +6,11 @@ import json
 from pathlib import Path
 
 from crosslayer_contract.events import Trace
-from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
+from crosslayer_contract.filesystem import (
+    LINUX_SYNC_MINIMAL,
+    UNCONSTRAINED,
+    load_guarantee_configuration,
+)
 from crosslayer_contract.leveldb_adapter import golden_log_at, parse_golden_records, run_worker, validate_supported_probe
 from run_leveldb_probe import evaluate_trace
 
@@ -24,6 +28,7 @@ def run_paired(args: argparse.Namespace) -> dict[str, object]:
     output.mkdir(parents=True, exist_ok=True)
     worker = args.worker.resolve()
     preload = args.preload.resolve()
+    guarantee_config = load_guarantee_configuration(args.guarantee_config)
     modes = ("async", "sync") if args.mode == "both" else (args.mode,)
     pairs: dict[str, object] = {}
     for mode in modes:
@@ -63,6 +68,9 @@ def run_paired(args: argparse.Namespace) -> dict[str, object]:
                 max_outcomes=args.max_outcomes,
                 timeout=args.timeout,
                 populate_stderr=populated.stderr,
+                guarantee_config=(
+                    guarantee_config if profile.name == LINUX_SYNC_MINIMAL.name else None
+                ),
             ), "directory": run_output.name}
         unconstrained = runs["unconstrained"]
         constrained = runs["linux-sync-minimal"]
@@ -85,6 +93,7 @@ def run_paired(args: argparse.Namespace) -> dict[str, object]:
         "schema": "crosslayer-fresh-paired-probe-v2",
         "worker_sha256": _sha256(worker),
         "preload_sha256": _sha256(preload),
+        "guarantee_config": guarantee_config.to_dict(),
         "pairs": pairs,
         "interpretation": (
             "Each profile is enumerated and materially evaluated from the same freshly recorded trace and cut set. "
@@ -105,6 +114,11 @@ def main() -> int:
     parser.add_argument("--mode", choices=("async", "sync", "both"), default="both")
     parser.add_argument("--max-cuts", type=int, default=32)
     parser.add_argument("--max-outcomes", type=int, default=2048)
+    parser.add_argument(
+        "--guarantee-config",
+        type=Path,
+        default=Path("config/qwen-new-filesystem-guarantees.json"),
+    )
     parser.add_argument("--timeout", type=float, default=60.0)
     args = parser.parse_args()
     try:

@@ -1,0 +1,65 @@
+{
+  "schema": "crosslayer-filesystem-guarantees-v1",
+  "version": "1",
+  "engine_profile": "linux-sync-minimal",
+  "closure": {
+    "file_sync": "A successful file fsync or fdatasync fixes prior writes and truncations of that file.",
+    "directory_sync": "A successful directory fsync or fdatasync fixes covered prior namespace changes in that directory.",
+    "cross_directory_rename": "Both affected parent directories must be synchronized.",
+    "unsynchronized_operations": "May persist or be lost; no physical ordering is inferred."
+  },
+  "filesystems": {
+    "ext4": {
+      "status": "bounded-control-only",
+      "operation_semantics": "Uses the common declared closure as a necessary modeling assumption; allocation, journaling, and device ordering are not modeled.",
+      "allowed_claim": "One authenticated in-order dm-log-writes prefix control did not reach the stale-CURRENT target.",
+      "prohibited_claims": [
+        "universal non-reachability",
+        "hardware power-loss behavior",
+        "arbitrary device reordering"
+      ]
+    },
+    "xfs": {
+      "status": "not-established",
+      "operation_semantics": "Uses the common declared closure as a necessary modeling assumption; no XFS-specific reachability guarantee is asserted.",
+      "allowed_claim": "True-restart repair robustness under the declared volatile-NBD flush-commit model.",
+      "prohibited_claims": [
+        "natural stale-CURRENT reachability",
+        "hardware power-loss behavior",
+        "general namespace persistence ordering"
+      ]
+    },
+    "f2fs": {
+      "status": "not-established",
+      "operation_semantics": "Uses the common declared closure as a necessary modeling assumption; no F2FS-specific reachability guarantee is asserted.",
+      "allowed_claim": "True-restart repair robustness under the declared volatile-NBD flush-commit model.",
+      "prohibited_claims": [
+        "natural stale-CURRENT reachability",
+        "hardware power-loss behavior",
+        "general namespace persistence ordering"
+      ]
+    }
+  },
+  "targets": {
+    "leveldb-stale-current": {
+      "description": "The first CURRENT rename persists, the second is lost, and the old MANIFEST unlink persists.",
+      "namespace_outcomes": {
+        "e15": true,
+        "e32": false,
+        "e33": true
+      }
+    }
+  },
+  "controls": {
+    "ext4-dm-log-writes-46291043965": {
+      "id": "ext4-dm-log-writes-46291043965",
+      "filesystem": "ext4",
+      "target": "leveldb-stale-current",
+      "status": "target_not_reached_in_bounded_prefixes",
+      "prefix_count": 19,
+      "trace_log_entries": 119,
+      "recovered_namespace_sha256": "e4bcd175ba290730c8f482d75407ce0f4ebc74a50e728b0ac411bf15b0f385e6",
+      "scope": "In-order sector-write prefixes after journal recovery in one recorded run; not universal impossibility."
+    }
+  }
+}

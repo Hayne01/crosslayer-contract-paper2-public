@@ -12,6 +12,7 @@ This artifact implements an executable first step toward cross-layer crash-consi
 - JSONL persistence-event traces and explicit durability result vectors.
 - Bounded crash-cut and unsynchronized-prefix enumeration.
 - A necessary `linux-sync-minimal` file/directory synchronization profile and an `unconstrained` simulator ablation. The Linux profile is not a portable POSIX guarantee and is not sufficient to prove physical reachability.
+- A hash-bound `crosslayer-filesystem-guarantees-v1` configuration with separate ext4/XFS/F2FS evidence statuses, per-outcome assessments, and a standalone auditor that recomputes every Linux-closure row.
 - Crash-image materialization with SHA-256 manifests and path-containment checks.
 - A fail-closed supported-subset gate that rejects SST/ingest paths, unsupported comparators, and ambiguous WAL-to-golden-record mappings before enumeration.
 - A key-level durable-contract checker, versioned recovery-diagnostic whitelist, namespace hashes, and an unconditional second-restart recovery-stability check.
@@ -70,15 +71,41 @@ python scripts/qwen-new-verify_results.py \
   --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
   --profile linux-sync-minimal --max-cuts 32 --max-outcomes 2048 \
   --worker build/leveldb_worker --preload build/libcrosslayer_syscall.so
+python scripts/qwen-new-audit_guarantees.py \
+  --run runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal \
+  --config config/qwen-new-filesystem-guarantees.json \
+  --output runs/qwen-new-paired/leveldb-probe-async-linux-sync-minimal/qwen-new-guarantee-audit.json
+python scripts/qwen-new-audit_guarantees.py \
+  --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
+  --config config/qwen-new-filesystem-guarantees.json \
+  --output runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/qwen-new-guarantee-audit.json
 ```
 
 The paired output directory must be absent or empty. The probe never silently truncates an oversized outcome space: each rejected cut is recorded as `enumeration_error`, and either probe CLI exits nonzero if any enumeration or evaluation error occurs. Selected-cut sampling records both selected and omitted cut counts. The deterministic revalidator requires trusted profile/budget arguments, fails closed on enumeration errors, checks every selected cut against fresh enumeration, reruns the worker to authenticate raw transcripts, and fails on missing, duplicate, reordered, tampered, misclassified, or unsafe artifacts. It shares enumerator, renderer, replay, and oracle components with the producer, so it is not an independently implemented reference checker.
 
 The genuine SST control uses 128 synchronous puts, compacts them into an uncompressed table, and appends one put, one delete, and one put to the WAL. It requires a multi-block table with restart subsets and shared key prefixes, exact Python/native state agreement, sequence numbers 1 through 131, at least three complete tail batches, and two identical native recovery scans. Its output directory must also be absent or empty. This is a supplemental replay-control result, not a new-defect or power-loss claim, and it does not change the exhaustive probe's supported-subset gate.
 
+## Auditable filesystem guarantee configuration (2026-11-30)
+
+[`config/qwen-new-filesystem-guarantees.json`](config/qwen-new-filesystem-guarantees.json) declares the common necessary Linux operation closure separately from filesystem-specific evidence. ext4 is `bounded-control-only`; XFS and F2FS are `not-established` for the stale-`CURRENT` target. The canonical sorted-compact-JSON digest is `fb9a7ec03021e890151ab3e56e708d3c70d8ebdd7dad3dfabba9614982f4af2a`; the raw configuration SHA-256 is `0e7574b2a4243214185aa2410b9e15e8c09b7c976121584a4a07e71251fc1732`. The producer attaches this identity and a per-filesystem assessment to every Linux-closure row; unconstrained rows do not receive the Linux-specific declaration.
+
+A fresh Ubuntu 24.04 VM run used Python 3.12.3, GCC 13.3.0, CMake 3.28.3, Ninja 1.11.1, kernel `6.17.0-20-generic`, and the pinned LevelDB revision. Its synchronous probe recorded 45 events and 20 cuts and reproduced 72 outcomes: 66 passes, six model-level true violations, and 19 expected open errors. The standalone audit checked all 72 rows. Ten match the structural target `e15=true`, `e32=false`, `e33=true`; four pass because no durable requirement has yet been violated, and six are true violations. Deterministic revalidation checked 72/72 outcomes and authenticated 144 worker reruns with zero omitted cuts, enumeration errors, evaluation errors, or replay errors.
+
+```sh
+python scripts/qwen-new-audit_guarantees.py \
+  --run runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal \
+  --config config/qwen-new-filesystem-guarantees.json \
+  --output runs/qwen-new-paired/leveldb-probe-sync-linux-sync-minimal/qwen-new-guarantee-audit.json
+python scripts/qwen-new-verify_guarantee_archive.py \
+  --archive qwen-new-guarantee-sync-linux-vm-20261130.zip \
+  --output qwen-new-guarantee-archive-verification.json
+```
+
+The archive verifier checks ZIP CRC, every manifest-listed SHA-256, the embedded source-tree hash, trusted configuration identity, binary hashes, raw outcome counts, every row assessment, the 10-versus-6 classification split, and the recorded deterministic-revalidation receipt. Add `--source-root .` to require byte-identical agreement with a local source checkout. It does not reexecute the Linux worker or establish physical reachability. The VM run is user-space crash-image materialization, not a power-loss or natural-defect result.
+
 ## Final manuscript and supplemental evidence (2026-11-30)
 
-Public mirror commit `4fa47a4cd29fab91e76bd7f15b073e2d4d6009f6` and Actions run [`46334153673`](https://github.com/Hayne01/crosslayer-contract-paper2-public/actions/runs/46334153673) support the final 14-page [`paper/main.pdf`](paper/main.pdf), rebuilt with zero LaTeX warnings and inspected page by page. The [evidence-2026-11-30 release](https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30) contains the final PDF, `qwen-new-real-sst-ci-46334153673.zip` (13,449 bytes, `sha256:a2dcfd416a6cf3349831aa1773f413db033f32f7e8b8c77ef97198255720df2c`), and the namespace-prefix archive `qwen-new-namespace-46291043965.zip` (577,612 bytes, `sha256:5ecfa7f709c3907d3308cfa060b80330de1b11eda346038833ea10de04a3c691`). [`paper/figures/qwen-new-evidence-provenance.json`](paper/figures/qwen-new-evidence-provenance.json) records source, raw-file, artifact, and manuscript hashes.
+The current 16-page [`paper/main.pdf`](paper/main.pdf) is 439,807 bytes with `sha256:3f5c956cea5040817614330d180ceb75ab01603f794bf672c82d119ee8d35c7d`; it was rebuilt with zero LaTeX warnings and inspected page by page. The [evidence-2026-11-30-auto-binding-v2 release](https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30-auto-binding-v2) retains the prior PDF together with the fresh exhaustive paired archive, the authenticated Pebble seeded-fault archive, and the cross-platform Pebble VFS archives. The earlier [evidence-2026-11-30 release](https://github.com/Hayne01/crosslayer-contract-paper2-public/releases/tag/evidence-2026-11-30) retains `qwen-new-real-sst-ci-46334153673.zip` (13,449 bytes, `sha256:a2dcfd416a6cf3349831aa1773f413db033f32f7e8b8c77ef97198255720df2c`) and `qwen-new-namespace-46291043965.zip` (577,612 bytes, `sha256:5ecfa7f709c3907d3308cfa060b80330de1b11eda346038833ea10de04a3c691`). [`paper/figures/qwen-new-evidence-provenance.json`](paper/figures/qwen-new-evidence-provenance.json) records source, raw-file, artifact, and manuscript hashes.
 
 ## VM power-cut pilot
 

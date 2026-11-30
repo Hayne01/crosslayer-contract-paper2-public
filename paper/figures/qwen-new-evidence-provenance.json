@@ -103,6 +103,95 @@
     "paired_workflow_conclusion": "success",
     "workflow_scope": "Both workflows ran at the hardened source commit; core verified genuine SST/WAL replay and both crash-image probes, while paired reran exhaustive JSON and worker transcripts plus the fresh automatic-binding differential."
   },
+  "filesystem_guarantee_configuration": {
+    "schema": "crosslayer-filesystem-guarantees-v1",
+    "version": "1",
+    "engine_profile": "linux-sync-minimal",
+    "path": "config/qwen-new-filesystem-guarantees.json",
+    "source_sha256": "0e7574b2a4243214185aa2410b9e15e8c09b7c976121584a4a07e71251fc1732",
+    "canonical_digest": "fb9a7ec03021e890151ab3e56e708d3c70d8ebdd7dad3dfabba9614982f4af2a",
+    "filesystem_status": {
+      "ext4": "bounded-control-only",
+      "xfs": "not-established",
+      "f2fs": "not-established"
+    },
+    "target": {
+      "id": "leveldb-stale-current",
+      "namespace_outcomes": {
+        "e15": true,
+        "e32": false,
+        "e33": true
+      }
+    },
+    "physical_reachability": "not-established",
+    "scope": "Trusted declaration identity and per-row assessment only; configuration hashes are not physical filesystem evidence."
+  },
+  "guarantee_vm_revalidation": {
+    "schema": "crosslayer-guarantee-vm-revalidation-v1",
+    "date": "2026-11-30",
+    "environment": {
+      "hostname": "shuhao-VMware-Virtual-Platform",
+      "os": "Ubuntu 24.04",
+      "kernel": "6.17.0-20-generic",
+      "architecture": "x86_64",
+      "cpu_count": 8,
+      "memory_bytes": 6163341312,
+      "python": "3.12.3",
+      "gcc": "13.3.0",
+      "cmake": "3.28.3",
+      "ninja": "1.11.1",
+      "run_filesystem": "ext4"
+    },
+    "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
+    "python_tests": {
+      "passed": 337,
+      "skipped": 1,
+      "failed": 0,
+      "skip_reason": "matplotlib unavailable in the guarantee-probe virtual environment"
+    },
+    "native_ctest": "1/1 passed: syscall_shim_base64",
+    "run": {
+      "path": "runs/qwen-new-guarantee-sync-linux",
+      "trace_events": 45,
+      "crash_cuts": 20,
+      "outcomes": 72,
+      "counts": {
+        "pass": 66,
+        "true_violation": 6,
+        "unrequired_recovery_error": 19
+      },
+      "omitted_cuts": 0,
+      "enumeration_errors": 0,
+      "evaluation_errors": 0,
+      "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6",
+      "summary_sha256": "24c4ec96ba56bbdfd1d4be0b25a1085b0ff10df3cd73034ea45531130757428f",
+      "results_sha256_record": "qwen-new-guarantee-sync-linux-vm-20261130.zip:manifest.json",
+      "worker_sha256": "d9f270c39d356df42a61b32666a8192e2ffe9a5aab575472d6b12a7194fd05eb",
+      "preload_sha256": "c99d0496e79d0b036037f16c6028f3e89718f3f98ad2641c77531a0e1586699d"
+    },
+    "guarantee_audit": {
+      "path": "runs/qwen-new-guarantee-sync-linux/qwen-new-guarantee-audit.json",
+      "sha256": "e44dc6f9f6487d17975e19fb10a899f38ad34c0fcb9272db497d49aa4a07ab3d",
+      "status": "pass",
+      "checked_outcomes": 72,
+      "stale_current_target_matches": 10,
+      "stale_current_target_classifications": {
+        "pass": 4,
+        "true_violation": 6
+      }
+    },
+    "deterministic_revalidation": {
+      "path": "runs/qwen-new-guarantee-sync-linux/verification.json",
+      "sha256_record": "qwen-new-guarantee-sync-linux-vm-20261130.zip:manifest.json",
+      "status": "pass",
+      "outcomes_checked": 72,
+      "worker_replays": 144,
+      "errors": []
+    },
+    "physical_reachability": "not-established",
+    "hash_scope": "Exact per-run result and verification hashes are locked by the evidence archive manifest; LevelDB runtime LOG timestamps can change archived namespace hashes across otherwise identical reruns.",
+    "scope": "Fresh user-space Linux-closure probe and shared-core deterministic revalidation; not an independently implemented oracle, physical power-loss test, natural defect, or cross-filesystem equivalence result."
+  },
   "independent_extractor_audit": {
     "status": "all six reproduced findings fixed",
     "findings": [
@@ -116,12 +205,12 @@
     "residual_scope": "The extractor remains a conservative lexical analyzer for one pinned helper. Hostile concurrent filesystem mutation, C++ preprocessing, macros, type resolution, and control-flow equivalence remain outside its proof claims."
   },
   "manuscript": {
-    "bytes": 431632,
+    "bytes": 439807,
     "latex_warnings": 0,
-    "pages": 14,
+    "pages": 16,
     "path": "paper/main.pdf",
-    "sha256": "c00f24f285fc00efa1da934a88d6d49a3d8467c43b915d6c0394a48dd7cc0129",
-    "visual_review": "all 14 pages rendered and inspected, including the authenticated source-correction sentence and seeded-control table on page 9, the automatic-binding reproducibility paragraph on page 8, and the updated source-binding limitation on page 13; figures on pages 4, 8, 9, and 10 checked for labels and layout"
+    "sha256": "3f5c956cea5040817614330d180ceb75ab01603f794bf672c82d119ee8d35c7d",
+    "visual_review": "all 16 pages rendered and inspected; the filesystem-guarantee method and evaluation paragraphs, namespace reachability control, five figures, seeded-fault table, threats, and references were checked for layout and claim boundaries; no overfull or underfull boxes or undefined references remain"
   },
   "real_sst_replay_control": {
     "schema": "leveldb-real-sst-replay-v1",

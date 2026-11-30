@@ -136,7 +136,8 @@ def test_derived_rule_accepts_post_rename_directory_sync_before_next_boundary() 
             Event("e6", 6, EventType.OPEN, path="CURRENT", fd=8),
         )
     )
-    result = summarize_instances(bind_audit(_audit("A06-defense"), _spec("A06-defense"), trace, DurabilityVector(), ROOT))
+    durability = DurabilityVector()
+    result = summarize_instances(bind_audit(_audit("A06-defense"), _spec("A06-defense"), trace, durability, ROOT))
     assert result["status"] == "pass"
 
 
@@ -164,13 +165,7 @@ def test_bound_audit_counts_unevaluated_rows_explicitly(tmp_path: Path) -> None:
     results_path = tmp_path / "results.jsonl"
     results_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
-    result = module.analyze(
-        ROOT,
-        ROOT / "config/qwen-new-bindings.json",
-        trace_path,
-        results_path,
-        False,
-    )
+    result = module.analyze(ROOT, ROOT / "config/qwen-new-bindings.json", trace_path, results_path, False)
     assert result["outcomes_total"] == 3
     assert result["outcomes_evaluated"] == 1
     assert result["enumeration_errors"] == 1

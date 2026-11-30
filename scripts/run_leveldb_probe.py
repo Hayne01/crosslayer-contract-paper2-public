@@ -10,7 +10,13 @@ from typing import Mapping, Sequence
 
 from crosslayer_contract.enumerate import crash_cuts, enumerate_outcomes
 from crosslayer_contract.events import Trace
-from crosslayer_contract.filesystem import GuaranteeProfile, LINUX_SYNC_MINIMAL, UNCONSTRAINED
+from crosslayer_contract.filesystem import (
+    GuaranteeConfiguration,
+    GuaranteeProfile,
+    LINUX_SYNC_MINIMAL,
+    UNCONSTRAINED,
+    load_guarantee_configuration,
+)
 from crosslayer_contract.leveldb_adapter import (
     SUPPORTED_SUBSET,
     check_recovery,
@@ -51,6 +57,7 @@ def evaluate_trace(
     timeout: float,
     output_ready: bool = False,
     populate_stderr: str = "",
+    guarantee_config: GuaranteeConfiguration | None = None,
 ) -> dict[str, object]:
     output = output.resolve()
     if not output_ready and output.exists() and (not output.is_dir() or any(output.iterdir())):
@@ -83,6 +90,9 @@ def evaluate_trace(
             for outcome in outcomes:
                 image = output / "images" / f"cut-{cut:06d}-outcome-{outcome.index:06d}"
                 record: dict[str, object] = {"cut": cut, "profile": profile.to_dict(), **outcome_to_dict(outcome)}
+                if guarantee_config is not None:
+                    record["guarantee_config"] = guarantee_config.to_dict()
+                    record["reachability_assessment"] = guarantee_config.assess(outcome.durability.namespace_outcomes)
                 try:
                     manifest = materialize_crash_image(snapshot, prefix, outcome.durability, image, honor_syncs=honor_syncs)
                     record["manifest"] = manifest.to_dict()
@@ -139,6 +149,7 @@ def evaluate_trace(
                 handle.flush()
     summary = {
         "profile": profile.to_dict(),
+        "guarantee_config": None if guarantee_config is None else guarantee_config.to_dict(),
         "supported_subset": SUPPORTED_SUBSET,
         "synchronous": synchronous,
         "trace_sha256": hashlib.sha256(trace_path.read_bytes()).hexdigest(),
@@ -163,6 +174,11 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
     if args.preload is None or not args.preload.is_file():
         raise ValueError("a Linux syscall-shim shared library is required")
     profile = LINUX_SYNC_MINIMAL if args.profile == "linux-sync-minimal" else UNCONSTRAINED
+    guarantee_config = (
+        load_guarantee_configuration(args.guarantee_config)
+        if profile.name == LINUX_SYNC_MINIMAL.name
+        else None
+    )
     output = args.output.resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError("output directory must be absent or empty")
@@ -197,6 +213,7 @@ def run_probe(args: argparse.Namespace) -> dict[str, object]:
         timeout=args.timeout,
         output_ready=True,
         populate_stderr=populated.stderr,
+        guarantee_config=guarantee_config,
     )
 
 
@@ -211,6 +228,11 @@ def main() -> int:
     parser.add_argument("--max-cuts", type=int, default=32)
     parser.add_argument("--max-outcomes", type=int, default=64)
     parser.add_argument("--profile", choices=("linux-sync-minimal", "unconstrained"), default="linux-sync-minimal")
+    parser.add_argument(
+        "--guarantee-config",
+        type=Path,
+        default=Path("config/qwen-new-filesystem-guarantees.json"),
+    )
     parser.add_argument("--timeout", type=float, default=60.0)
     args = parser.parse_args()
     try:

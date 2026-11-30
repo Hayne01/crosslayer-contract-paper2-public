@@ -16,7 +16,7 @@
   "auto_specs_sha256": "a04ca1284502dddcf7c2c94891bebc00ad67e12e018f1ee855c216bcfe45cb64",
   "enumeration_errors": 0,
   "evaluation_errors": 0,
-  "label": "linux-ci-46334153673-sync",
+  "label": "fresh-paired-linux-sync-minimal",
   "manual_specs_sha256": "42484a3cb4beefa5d7289c5fd4a389f1789c3433a19e1a35dd16c2d715faf7c9",
   "mismatch": null,
   "outcomes_compared": 72,
@@ -36,7 +36,7 @@
     "version": "2"
   },
   "profile_skipped": 0,
-  "results_sha256": "263434099279eb30a97b38982aedbe814d730e4ee8453b56255174e784e7c23a",
+  "results_sha256": "7742e6e6393fcd945e042a6bc30b8102dff9f86ad241ef98676e21284222cc07",
   "schema": "crosslayer-auto-binding-differential-v1",
   "trace_sha256": "241907b49c649be333748c826b4c2a7c1ab29f3f0c6dcf10e2e7626f27973fa6"
 }
