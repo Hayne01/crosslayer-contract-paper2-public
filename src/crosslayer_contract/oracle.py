@@ -15,7 +15,7 @@ class Classification(str, Enum):
     DOCUMENTED_BEHAVIOR = "documented_behavior"
 
 
-DIAGNOSTIC_POLICY_VERSION = "leveldb-recovery-diagnostic-v2"
+DIAGNOSTIC_POLICY_VERSION = "leveldb-recovery-diagnostic-v3"
 
 
 def diagnostic_code(message: str | None) -> str | None:
@@ -36,10 +36,28 @@ def diagnostic_code(message: str | None) -> str | None:
     }:
         return "corrupt-current-missing-newline"
     if text in {
+        "no meta-nextfile entry in descriptor",
         "Corruption: no meta-nextfile entry in descriptor",
         "MANIFEST is missing required metadata",
     }:
         return "corrupt-manifest-nextfile"
+    if text in {
+        "no meta-lognumber entry in descriptor",
+        "Corruption: no meta-lognumber entry in descriptor",
+    }:
+        return "corrupt-manifest-lognumber"
+    if text in {
+        "no last-sequence-number entry in descriptor",
+        "Corruption: no last-sequence-number entry in descriptor",
+    }:
+        return "corrupt-manifest-lastsequence"
+    if text in {
+        "block checksum mismatch",
+        "Corruption: block checksum mismatch",
+        "SST data block: block checksum mismatch",
+        "SST index block: block checksum mismatch",
+    }:
+        return "corrupt-sst-block-checksum"
     return None
 
 

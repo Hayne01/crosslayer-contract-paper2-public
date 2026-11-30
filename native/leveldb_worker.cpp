@@ -148,6 +148,80 @@ void repair_then_pause(const std::string& path) {
   for (;;) std::this_thread::sleep_for(std::chrono::seconds(60));
 }
 
+void populate_sst_with_wal_tail(const std::string& path) {
+  constexpr int kInitialKeyCount = 128;
+  leveldb_options_t* options = leveldb_options_create();
+  leveldb_options_set_create_if_missing(options, 1);
+  leveldb_options_set_paranoid_checks(options, 1);
+  leveldb_options_set_compression(options, leveldb_no_compression);
+  char* error = nullptr;
+  leveldb_t* db = leveldb_open(options, path.c_str(), &error);
+  require_no_error(error);
+  if (db == nullptr) throw std::runtime_error("leveldb_open returned null");
+  leveldb_writeoptions_t* write_options = leveldb_writeoptions_create();
+  leveldb_writeoptions_set_sync(write_options, 1);
+  for (int i = 0; i < kInitialKeyCount; ++i) {
+    std::ostringstream key_stream;
+    key_stream << "k" << std::setw(3) << std::setfill('0') << i;
+    const std::string key = key_stream.str();
+    const std::string value = "value-" + key + "-" + std::string(48, 'x');
+    leveldb_put(db, write_options, key.data(), key.size(), value.data(), value.size(), &error);
+    require_no_error(error);
+  }
+  leveldb_compact_range(db, nullptr, 0, nullptr, 0);
+
+  bool has_table = false;
+  uint64_t log_size_before_tail = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(path)) {
+    if (!entry.is_regular_file()) continue;
+    if (entry.path().extension() == ".ldb") has_table = true;
+    if (entry.path().extension() == ".log") {
+      const uint64_t size = entry.file_size();
+      if (size > log_size_before_tail) log_size_before_tail = size;
+    }
+  }
+  if (!has_table) throw std::runtime_error("compact range produced no SST");
+
+  leveldb_readoptions_t* read_options = leveldb_readoptions_create();
+  leveldb_readoptions_set_verify_checksums(read_options, 1);
+  leveldb_iterator_t* iterator = leveldb_create_iterator(db, read_options);
+  for (leveldb_iter_seek_to_first(iterator); leveldb_iter_valid(iterator); leveldb_iter_next(iterator)) {
+    size_t key_length = 0;
+    size_t value_length = 0;
+    const char* key = leveldb_iter_key(iterator, &key_length);
+    const char* value = leveldb_iter_value(iterator, &value_length);
+    std::cout << "{\"phase\":\"post_compact\",\"key_hex\":\"" << hex(key, key_length)
+              << "\",\"value_hex\":\"" << hex(value, value_length) << "\"}\n";
+  }
+  leveldb_iter_get_error(iterator, &error);
+  require_no_error(error);
+  leveldb_iter_destroy(iterator);
+  leveldb_readoptions_destroy(read_options);
+
+  leveldb_put(db, write_options, "k000", 4, "new", 3, &error);
+  require_no_error(error);
+  leveldb_delete(db, write_options, "k127", 4, &error);
+  require_no_error(error);
+  leveldb_put(db, write_options, "tail", 4, "tail", 4, &error);
+  require_no_error(error);
+  uint64_t log_size_after_tail = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(path)) {
+    if (entry.is_regular_file() && entry.path().extension() == ".log") {
+      const uint64_t size = entry.file_size();
+      if (size > log_size_after_tail) log_size_after_tail = size;
+    }
+  }
+  if (log_size_after_tail <= log_size_before_tail) {
+    throw std::runtime_error("WAL tail did not grow");
+  }
+  std::cout << "{\"phase\":\"layout\",\"has_table\":true,\"initial_key_count\":"
+            << kInitialKeyCount << ",\"log_size_before_tail\":"
+            << log_size_before_tail << ",\"log_size_after_tail\":" << log_size_after_tail << "}\n";
+  leveldb_writeoptions_destroy(write_options);
+  leveldb_close(db);
+  leveldb_options_destroy(options);
+}
+
 void scan(const std::string& path) {
   leveldb_options_t* options = leveldb_options_create();
   leveldb_options_set_create_if_missing(options, 0);
@@ -186,6 +260,10 @@ int main(int argc, char** argv) {
       populate(argv[2], std::atoi(argv[3]), sync, write_buffer_size);
       return 0;
     }
+    if (argc == 3 && std::strcmp(argv[1], "populate-sst") == 0) {
+      populate_sst_with_wal_tail(argv[2]);
+      return 0;
+    }
     if (argc == 3 && std::strcmp(argv[1], "scan") == 0) {
       scan(argv[2]);
       return 0;
@@ -200,6 +278,7 @@ int main(int argc, char** argv) {
     }
     std::cerr << "usage: leveldb_worker populate DB COUNT sync|async WRITE_BUFFER\n"
               << "       leveldb_worker populate-pause DB\n"
+              << "       leveldb_worker populate-sst DB\n"
               << "       leveldb_worker repair-pause DB\n"
               << "       leveldb_worker scan DB\n";
     return 2;

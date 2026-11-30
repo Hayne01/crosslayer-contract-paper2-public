@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import sys
 from pathlib import Path
 import shutil
 import struct
@@ -16,6 +17,7 @@ from crosslayer_contract.filesystem import LINUX_SYNC_MINIMAL, UNCONSTRAINED
 from crosslayer_contract.leveldb_replay import (
     BLOCK_SIZE,
     CRC32C_DELTA,
+    MAX_SEQUENCE,
     UnsupportedReplay,
     crc32c,
     replay_leveldb_files,
@@ -59,14 +61,21 @@ def wal(*records: bytes) -> bytes:
     return b"".join(physical(record) for record in records)
 
 
-def manifest(log_number: int = 3, comparator: bytes = b"leveldb.BytewiseComparator") -> bytes:
+def manifest(
+    log_number: int = 3,
+    comparator: bytes | None = b"leveldb.BytewiseComparator",
+    *,
+    omit_tags: tuple[int, ...] = (),
+) -> bytes:
     payload = bytearray()
-    payload.append(1)
-    payload.extend(varint(len(comparator)))
-    payload.extend(comparator)
+    if comparator is not None and 1 not in omit_tags:
+        payload.append(1)
+        payload.extend(varint(len(comparator)))
+        payload.extend(comparator)
     for tag, value in ((2, log_number), (3, 20), (4, 2)):
-        payload.append(tag)
-        payload.extend(varint(value))
+        if tag not in omit_tags:
+            payload.append(tag)
+            payload.extend(varint(value))
     return physical(bytes(payload))
 
 
@@ -75,6 +84,127 @@ def files(wal_data: bytes | None = None) -> dict[str, bytes]:
     if wal_data is not None:
         result["000003.log"] = wal_data
     return result
+
+
+def internal_key(key: bytes, sequence: int, value_type: int = 1) -> bytes:
+    return key + struct.pack("<Q", (sequence << 8) | value_type)
+
+
+def encoded_block(
+    entries: list[tuple[bytes, bytes]],
+    *,
+    compression: int = 0,
+    restart_count: int | None = None,
+    restart_offsets: list[int] | None = None,
+    shared_keys: bool = False,
+) -> bytes:
+    body = bytearray()
+    previous = b""
+    for key, value in entries:
+        shared = 0
+        if shared_keys:
+            for left, right in zip(previous, key):
+                if left != right:
+                    break
+                shared += 1
+        body.extend(varint(shared))
+        body.extend(varint(len(key) - shared))
+        body.extend(varint(len(value)))
+        body.extend(key[shared:])
+        body.extend(value)
+        previous = key
+    if restart_offsets is None:
+        offsets = [0]
+    else:
+        offsets = restart_offsets
+    count = len(offsets) if restart_count is None else restart_count
+    payload = bytes(body) + b"".join(struct.pack("<I", offset) for offset in offsets) + struct.pack("<I", count)
+    crc = crc32c(payload + bytes([compression]))
+    masked = (((crc >> 15) | (crc << 17)) + CRC32C_DELTA) & 0xFFFFFFFF
+    return payload + bytes([compression]) + struct.pack("<I", masked)
+
+
+def sst(
+    entries: list[tuple[bytes, bytes]],
+    *,
+    group_size: int = 2,
+    compression: int = 0,
+    restart_count: int | None = None,
+    restart_offsets: list[int] | None = None,
+    metaindex_entries: list[tuple[bytes, bytes]] | None = None,
+    index_separators: list[bytes] | None = None,
+    index_handle_suffix: bytes = b"",
+    footer_padding_byte: int = 0,
+    shared_keys: bool = False,
+    magic: int = 0xDB4775248B80FB57,
+) -> bytes:
+    body = bytearray()
+    index_entries: list[tuple[bytes, bytes]] = []
+    for start in range(0, len(entries), group_size):
+        group = entries[start : start + group_size]
+        block = encoded_block(
+            group,
+            compression=compression,
+            restart_count=restart_count,
+            restart_offsets=restart_offsets,
+            shared_keys=shared_keys,
+        )
+        handle = varint(len(body)) + varint(len(block) - 5) + index_handle_suffix
+        separator = group[-1][0] if index_separators is None else index_separators[start // group_size]
+        index_entries.append((separator, handle))
+        body.extend(block)
+    metaindex = encoded_block(metaindex_entries or [])
+    metaindex_handle = varint(len(body)) + varint(len(metaindex) - 5)
+    body.extend(metaindex)
+    index = encoded_block(index_entries)
+    index_handle = varint(len(body)) + varint(len(index) - 5)
+    body.extend(index)
+    footer = bytearray(metaindex_handle + index_handle)
+    footer.extend(bytes([footer_padding_byte]) * (40 - len(footer)))
+    footer.extend(struct.pack("<Q", magic))
+    return bytes(body) + bytes(footer)
+
+
+def manifest_with_table(
+    table: bytes,
+    entries: list[tuple[bytes, bytes]],
+    *,
+    number: int = 4,
+    level: int = 0,
+    log_number: int = 8,
+    previous_log_number: int = 0,
+    next_file_number: int = 9,
+    last_sequence: int = 7,
+) -> bytes:
+    payload = bytearray()
+    payload.append(1)
+    payload.extend(varint(len(b"leveldb.BytewiseComparator")))
+    payload.extend(b"leveldb.BytewiseComparator")
+    for tag, value in ((2, log_number), (9, previous_log_number), (3, next_file_number), (4, last_sequence)):
+        payload.append(tag)
+        payload.extend(varint(value))
+    payload.append(7)
+    payload.extend(varint(level))
+    payload.extend(varint(number))
+    payload.extend(varint(len(table)))
+    payload.extend(varint(len(entries[0][0])))
+    payload.extend(entries[0][0])
+    payload.extend(varint(len(entries[-1][0])))
+    payload.extend(entries[-1][0])
+    return physical(bytes(payload))
+
+
+def table_files(
+    entries: list[tuple[bytes, bytes]],
+    wal_data: bytes | None = None,
+    **kwargs: object,
+) -> tuple[dict[str, bytes], bytes]:
+    table = sst(entries, **kwargs)
+    image = {"CURRENT": b"MANIFEST-000001\n", "000004.ldb": table}
+    image["MANIFEST-000001"] = manifest_with_table(table, entries)
+    if wal_data is not None:
+        image["000008.log"] = wal_data
+    return image, table
 
 
 def materialized_image(tmp_path: Path, contents: dict[str, bytes]) -> Path:
@@ -115,6 +245,37 @@ def test_wal_replay_reassembles_fragmented_records() -> None:
     assert replay.state == {b"a": b"1"}
 
 
+def test_wal_replay_accepts_empty_first_fragment_before_full_record() -> None:
+    replay = replay_leveldb_wal(physical(b"", 2) + physical(batch(1, [(b"a", b"1")]), 1))
+    assert replay.error is None
+    assert replay.state == {b"a": b"1"}
+    assert replay.seqnos == (1,)
+
+
+def test_wal_replay_rejects_last_fragment_after_empty_first_and_full_record() -> None:
+    record = batch(1, [(b"a", b"1")])
+    replay = replay_leveldb_wal(
+        physical(b"", 2) + physical(record, 1) + physical(record, 4)
+    )
+    assert replay.error == "missing start of fragmented record"
+    assert replay.state == {}
+
+
+def test_wal_replay_rejects_nonempty_first_fragment_before_full_record() -> None:
+    record = batch(1, [(b"a", b"1")])
+    replay = replay_leveldb_wal(physical(record[:5], 2) + physical(record, 1))
+    assert replay.error == "partial record without end"
+    assert replay.state == {}
+
+
+def test_file_replay_preserves_duplicate_sequence_on_different_keys() -> None:
+    image = files(wal(batch(1, [(b"a", b"1")]), batch(1, [(b"b", b"2")])))
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"1", b"b": b"2"}
+    assert replay.seqnos == (1, 1)
+
+
 def test_wal_replay_reports_checksum_corruption() -> None:
     data = bytearray(physical(batch(1, [(b"a", b"1")])))
     data[-1] ^= 1
@@ -137,12 +298,37 @@ def test_wal_replay_rejects_nonempty_zero_type_record() -> None:
     assert "unknown record type 0" in replay.error
 
 
+def test_wal_replay_rejects_zero_type_record_during_fragmentation() -> None:
+    record = batch(1, [(b"a", b"1")])
+    replay = replay_leveldb_wal(physical(record[:5], 2) + physical(b"", 0))
+    assert replay.error == "error in middle of fragmented record"
+
+
+def test_wal_replay_rejects_incomplete_record_in_exact_full_block() -> None:
+    record = struct.pack("<IHB", 0, BLOCK_SIZE, 1) + b"\x00" * (BLOCK_SIZE - 7)
+    replay = replay_leveldb_wal(record)
+    assert replay.error == "bad record length at offset 0"
+
+
 def test_wal_replay_keeps_highest_sequence_for_each_key() -> None:
     data = wal(batch(5, [(b"a", b"new")]), batch(2, [(b"a", b"old")]))
     replay = replay_leveldb_wal(data)
     assert replay.error is None
     assert replay.state == {b"a": b"new"}
     assert replay.seqnos == (5, 2)
+
+
+def test_wal_replay_uses_native_type_order_at_equal_sequence() -> None:
+    deleted_first = wal(
+        batch(2, [(b"a", None)]),
+        batch(2, [(b"a", b"value")]),
+    )
+    put_first = wal(
+        batch(2, [(b"a", b"value")]),
+        batch(2, [(b"a", None)]),
+    )
+    assert replay_leveldb_wal(deleted_first).state == {}
+    assert replay_leveldb_wal(put_first).state == {}
 
 
 def test_file_replay_uses_manifest_log_number() -> None:
@@ -156,16 +342,416 @@ def test_file_replay_uses_manifest_log_number() -> None:
     assert replay.log_numbers == (3,)
 
 
+def test_file_replay_accepts_comparatorless_manifest_in_bytewise_subset() -> None:
+    image = files(wal(batch(1, [(b"a", b"value")])))
+    image["MANIFEST-000001"] = manifest(comparator=None)
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+def test_file_replay_accepts_raw_non_utf8_current_filename() -> None:
+    image = files(wal(batch(1, [(b"a", b"value")])))
+    manifest_name = b"MANIFEST-\xff\n"
+    image["CURRENT"] = manifest_name
+    raw_name = manifest_name[:-1].decode(sys.getfilesystemencoding(), "surrogateescape")
+    image[raw_name] = image.pop("MANIFEST-000001")
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+@pytest.mark.parametrize(
+    ("omit_tag", "diagnostic", "code"),
+    (
+        (2, "no meta-lognumber entry in descriptor", "corrupt-manifest-lognumber"),
+        (4, "no last-sequence-number entry in descriptor", "corrupt-manifest-lastsequence"),
+    ),
+)
+def test_file_replay_reports_missing_manifest_metadata(omit_tag: int, diagnostic: str, code: str) -> None:
+    image = files()
+    image["MANIFEST-000001"] = manifest(omit_tags=(omit_tag,))
+    replay = replay_leveldb_files(image)
+    assert replay.error == diagnostic
+    assert leveldb_adapter.diagnostic_code(replay.error) == code
+
+
 def test_file_replay_reports_missing_current() -> None:
     replay = replay_leveldb_files({"MANIFEST-000001": manifest()})
     assert replay.error == "CURRENT does not exist"
 
 
-def test_file_replay_rejects_sst_instead_of_guessing() -> None:
+def test_file_replay_ignores_nonactive_sst_instead_of_guessing() -> None:
     image = files()
-    image["000004.ldb"] = b"not parsed"
-    with pytest.raises(UnsupportedReplay, match="SST"):
+    image["000004.ldb"] = b"not an active table"
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {}
+
+
+def test_file_replay_merges_sst_and_wal_by_sequence() -> None:
+    entries = [
+        (internal_key(b"a", 2), b"old"),
+        (internal_key(b"b", 3), b"keep"),
+        (internal_key(b"c", 4, 0), b""),
+    ]
+    logs = wal(
+        batch(5, [(b"a", b"new")]),
+        batch(6, [(b"b", None)]),
+        batch(7, [(b"d", b"tail")]),
+    )
+    image, _ = table_files(entries, logs)
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"new", b"d": b"tail"}
+    assert replay.seqnos == (2, 3, 4, 5, 6, 7)
+    assert replay.log_numbers == (8,)
+    assert replay.complete_batches == 3
+
+
+def test_file_replay_uses_native_descending_type_order_at_equal_sequence() -> None:
+    entries = [
+        (internal_key(b"a", 2, 1), b"value"),
+        (internal_key(b"a", 2, 0), b""),
+    ]
+    image, _ = table_files(entries)
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {}
+    assert replay.seqnos == (2, 2)
+
+
+def test_file_replay_rejects_ascending_type_order_at_equal_sequence() -> None:
+    entries = [
+        (internal_key(b"a", 2, 0), b""),
+        (internal_key(b"a", 2, 1), b"value"),
+    ]
+    image, table = table_files(entries)
+    image["MANIFEST-000001"] = manifest_with_table(table, list(reversed(entries)))
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "internal keys are not strictly ordered" in replay.error
+
+
+def test_file_replay_uses_sst_suffix_and_previous_log() -> None:
+    entries = [(internal_key(b"a", 2), b"table")]
+    image, _ = table_files(entries)
+    image["000004.sst"] = image.pop("000004.ldb")
+    image["MANIFEST-000001"] = manifest_with_table(
+        image["000004.sst"], entries, previous_log_number=7, last_sequence=3
+    )
+    image["000007.log"] = wal(batch(1, [(b"a", b"older")]))
+    image["000008.log"] = wal(batch(3, [(b"b", b"newer")]))
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"table", b"b": b"newer"}
+    assert replay.seqnos == (1, 2, 3)
+    assert replay.log_numbers == (7, 8)
+
+
+def test_manifest_delete_then_add_cancels_deletion_in_one_record() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, table = table_files(entries)
+    encoded = manifest_with_table(table, entries)
+    payload_length = struct.unpack_from("<I", encoded, 4)[0]
+    edit = encoded[7 : 7 + payload_length]
+    record = bytearray()
+    record.append(6)
+    record.extend(varint(0))
+    record.extend(varint(4))
+    record.extend(edit)
+    image["MANIFEST-000001"] = physical(bytes(record))
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+def test_manifest_later_deletion_removes_earlier_table() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, table = table_files(entries)
+    deletion = bytes([6]) + varint(0) + varint(4)
+    image["MANIFEST-000001"] = manifest_with_table(table, entries) + physical(deletion)
+    image.pop("000004.ldb")
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {}
+
+
+def test_file_replay_rejects_missing_active_table() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries)
+    image.pop("000004.ldb")
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "non-existent file" in replay.error
+
+
+def test_file_replay_rejects_active_table_size_mismatch() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries)
+    image["000004.ldb"] += b"x"
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "file size" in replay.error
+
+
+def test_file_replay_rejects_bad_sst_footer_magic() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, magic=0)
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "bad magic" in replay.error
+
+
+def test_file_replay_rejects_sst_block_checksum_mismatch() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, table = table_files(entries)
+    corrupted = bytearray(table)
+    corrupted[0] ^= 1
+    image["000004.ldb"] = bytes(corrupted)
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "block checksum mismatch" in replay.error
+    assert leveldb_adapter.diagnostic_code(replay.error) == "corrupt-sst-block-checksum"
+
+
+def test_file_replay_rejects_malformed_restart_array_with_valid_crc() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, restart_count=99)
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "restart array" in replay.error
+
+
+def test_file_replay_accepts_exact_sst_wal_duplicate_sequence() -> None:
+    entries = [(internal_key(b"a", 2), b"table")]
+    image, _ = table_files(entries, wal(batch(2, [(b"a", b"table")])))
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"table"}
+    assert replay.seqnos == (2,)
+
+
+def test_file_replay_accepts_exact_sst_wal_duplicate_tombstone() -> None:
+    entries = [(internal_key(b"a", 2, 0), b"")]
+    image, _ = table_files(entries, wal(batch(2, [(b"a", None)])))
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {}
+    assert replay.seqnos == (2,)
+
+
+def test_file_replay_rejects_conflicting_duplicate_sequence() -> None:
+    entries = [(internal_key(b"a", 2), b"table")]
+    image, _ = table_files(entries, wal(batch(2, [(b"a", b"different")])))
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "conflicting duplicate sequence" in replay.error
+
+
+def test_file_replay_accepts_canonical_empty_metaindex_block() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries)
+    assert encoded_block([])[:-5] == b"\x00\x00\x00\x00\x01\x00\x00\x00"
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+def test_file_replay_ignores_corrupted_metaindex_without_filter_policy() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, table = table_files(entries, group_size=1)
+    data_block = encoded_block(entries)
+    metaindex = encoded_block([])
+    corrupted = bytearray(table)
+    corrupted[len(data_block) + len(metaindex) - 1] ^= 1
+    image["000004.ldb"] = bytes(corrupted)
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+def test_file_replay_accepts_shared_key_prefixes_in_data_blocks() -> None:
+    entries = [
+        (internal_key(b"apple", 3), b"first"),
+        (internal_key(b"apply", 2), b"second"),
+        (internal_key(b"apt", 1), b"third"),
+    ]
+    image, _ = table_files(entries, group_size=3, shared_keys=True)
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"apple": b"first", b"apply": b"second", b"apt": b"third"}
+
+
+def test_file_replay_ignores_valid_nonfilter_metaindex_without_filter_policy() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, metaindex_entries=[(b"stats", b"opaque")])
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+def test_file_replay_rejects_empty_block_without_restart_point() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, restart_count=0, restart_offsets=[])
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "no restart points" in replay.error
+
+
+def test_file_replay_accepts_restarts_as_subset_of_entry_boundaries() -> None:
+    entries = [
+        (internal_key(b"a", 3), b"1"),
+        (internal_key(b"b", 2), b"2"),
+        (internal_key(b"c", 1), b"3"),
+    ]
+    image, _ = table_files(entries, group_size=3, restart_offsets=[0, 26])
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"1", b"b": b"2", b"c": b"3"}
+
+
+def test_file_replay_rejects_restart_inside_entry() -> None:
+    entries = [
+        (internal_key(b"a", 3), b"first"),
+        (internal_key(b"b", 2), b"second"),
+    ]
+    image, _ = table_files(entries, group_size=2, restart_offsets=[0, 1])
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "restart points do not match entry boundaries" in replay.error
+
+
+def test_file_replay_ignores_wal_filename_aliases() -> None:
+    image = files(wal(batch(1, [(b"canonical", b"yes")])))
+    image["2.log"] = wal(batch(1, [(b"alias", b"no")]))
+    image["００３.log"] = wal(batch(1, [(b"unicode", b"no")]))
+    image["18446744073709551616.log"] = wal(batch(1, [(b"overflow", b"no")]))
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"canonical": b"yes"}
+    assert replay.log_numbers == (3,)
+
+
+def test_file_replay_does_not_read_bytes_from_wal_filename_alias() -> None:
+    image = files()
+    image["3.log"] = wal(batch(1, [(b"alias", b"no")]))
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "non-existent log file: 000003.log" in replay.error
+    assert replay.state == {}
+
+
+def test_file_replay_rejects_compressed_sst_as_unsupported() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, compression=1)
+    with pytest.raises(UnsupportedReplay, match="compressed SST"):
         replay_leveldb_files(image)
+
+
+def test_file_replay_rejects_range_tombstone_as_corruption() -> None:
+    entries = [(internal_key(b"a", 2, 2), b"range")]
+    image, _ = table_files(entries)
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "invalid internal-key value type 2" in replay.error
+
+
+def test_file_replay_ignores_filter_metaindex_without_filter_policy() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, metaindex_entries=[(b"filter.leveldb.BuiltinBloomFilter2", b"handle")])
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+def test_file_replay_rejects_unknown_manifest_extension_as_corruption() -> None:
+    image = files()
+    image["MANIFEST-000001"] += physical(bytes([100]))
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "unknown MANIFEST tag 100" in replay.error
+
+
+def test_file_replay_accepts_footer_padding_and_index_handle_suffix() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    image, _ = table_files(entries, index_handle_suffix=b"future extension", footer_padding_byte=0xA5)
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+
+
+def test_file_replay_rejects_index_separator_before_block_last_key() -> None:
+    entries = [
+        (internal_key(b"a", 2), b"first"),
+        (internal_key(b"c", 3), b"second"),
+    ]
+    image, _ = table_files(
+        entries,
+        group_size=1,
+        index_separators=[internal_key(b"a", 3), entries[-1][0]],
+    )
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "separator precedes" in replay.error
+
+
+def test_file_replay_rejects_index_separator_reaching_next_block() -> None:
+    entries = [
+        (internal_key(b"a", 2), b"first"),
+        (internal_key(b"c", 3), b"second"),
+    ]
+    image, _ = table_files(
+        entries,
+        group_size=1,
+        index_separators=[internal_key(b"c", 2), internal_key(b"d", MAX_SEQUENCE)],
+    )
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "does not precede the next block" in replay.error
+
+
+def test_file_replay_accepts_shortened_index_separator() -> None:
+    entries = [
+        (internal_key(b"apple", 2), b"first"),
+        (internal_key(b"apply", 3), b"second"),
+    ]
+    image, _ = table_files(
+        entries,
+        group_size=1,
+        index_separators=[internal_key(b"applf", MAX_SEQUENCE), entries[-1][0]],
+    )
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"apple": b"first", b"apply": b"second"}
+
+
+def test_wal_replay_rejects_sequence_above_56_bit_limit() -> None:
+    replay = replay_leveldb_wal(wal(batch(MAX_SEQUENCE + 1, [(b"a", b"value")])))
+    assert replay.error is not None
+    assert "56-bit limit" in replay.error
+
+
+def test_wal_replay_rejects_batch_sequence_overflow() -> None:
+    replay = replay_leveldb_wal(wal(batch(MAX_SEQUENCE, [(b"a", b"1"), (b"b", b"2")])))
+    assert replay.error is not None
+    assert "56-bit limit" in replay.error
+
+
+def test_wal_replay_accepts_last_valid_sequence() -> None:
+    replay = replay_leveldb_wal(wal(batch(MAX_SEQUENCE, [(b"a", b"value")])))
+    assert replay.error is None
+    assert replay.state == {b"a": b"value"}
+    assert replay.seqnos == (MAX_SEQUENCE,)
+
+
+def test_manifest_rejects_last_sequence_above_56_bit_limit() -> None:
+    image = files()
+    payload = bytes([4]) + varint(MAX_SEQUENCE + 1)
+    image["MANIFEST-000001"] = manifest() + physical(payload)
+    replay = replay_leveldb_files(image)
+    assert replay.error is not None
+    assert "56-bit limit" in replay.error
 
 
 def test_block_trailer_is_skipped() -> None:
@@ -221,7 +807,7 @@ def test_stable_failed_open_is_checked_twice_without_mutation(monkeypatch: pytes
     assert check.classification == Classification.PASS
     assert check.idempotent
     assert check.diagnostic_code == "missing-current"
-    assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v2"
+    assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v3"
     assert check.pre_namespace_sha256 == check.first_namespace_sha256 == check.second_namespace_sha256
     assert check.second_returncode == 1
 
@@ -263,6 +849,16 @@ def test_recognized_failed_open_allows_only_runtime_artifact_churn(monkeypatch: 
             "Corruption: no meta-nextfile entry in descriptor",
             "corrupt-manifest-nextfile",
         ),
+        (
+            {"CURRENT": b"MANIFEST-000001\n", "MANIFEST-000001": manifest(omit_tags=(2,))},
+            "Corruption: no meta-lognumber entry in descriptor",
+            "corrupt-manifest-lognumber",
+        ),
+        (
+            {"CURRENT": b"MANIFEST-000001\n", "MANIFEST-000001": manifest(omit_tags=(4,))},
+            "Corruption: no last-sequence-number entry in descriptor",
+            "corrupt-manifest-lastsequence",
+        ),
     ),
 )
 def test_stable_structural_corruption_matches_worker_and_replay_diagnostics(
@@ -282,7 +878,7 @@ def test_stable_structural_corruption_matches_worker_and_replay_diagnostics(
     assert check.classification == Classification.PASS
     assert check.idempotent
     assert check.diagnostic_code == code
-    assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v2"
+    assert check.diagnostic_policy_version == "leveldb-recovery-diagnostic-v3"
     assert check.pre_namespace_sha256 == check.first_namespace_sha256 == check.second_namespace_sha256
 
 

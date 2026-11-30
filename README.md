@@ -27,7 +27,7 @@ The Python core has deterministic unit tests. GitHub Actions runs fresh asynchro
 
 An ACK records successful return from `put`. It creates a durable requirement only in synchronous mode; an acknowledged asynchronous write remains optional after a crash.
 
-The syscall recorder serializes intercepted persistence operations to make completion order deterministic. This is a modeling choice, not a claim that the original engine had no concurrent background work. Compaction coverage and quiescence require separate validation.
+The syscall recorder serializes intercepted persistence operations to make completion order deterministic. This is a modeling choice, not a claim that the original engine had no concurrent background work. The exhaustive crash-image probe remains limited to its published empty-snapshot/no-SST subset. A separate genuine-engine control validates strict replay of an uncompressed SST plus WAL tail after compaction; it does not establish concurrent-compaction or physical-reachability coverage.
 
 The user-space probe is separate from the physical VM pilot. Its materialized images have unproven reachability. The VM pilot provides physical reproduction only under the declared volatile-NBD flush-commit model. It does not model torn sectors, device firmware, or arbitrary device reordering, and a repair-path result must not be described as data loss on the normal synchronous-put path.
 
@@ -43,6 +43,9 @@ python -m pytest -q
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j 2
 ctest --test-dir build --output-on-failure
+python scripts/qwen-new-real-sst-probe.py \
+  --worker build/leveldb_worker \
+  --output runs/qwen-new-real-sst
 python scripts/qwen-new-paired_probe.py \
   --worker build/leveldb_worker \
   --preload build/libcrosslayer_syscall.so \
@@ -70,6 +73,8 @@ python scripts/qwen-new-verify_results.py \
 ```
 
 The paired output directory must be absent or empty. The probe never silently truncates an oversized outcome space: each rejected cut is recorded as `enumeration_error`, and either probe CLI exits nonzero if any enumeration or evaluation error occurs. Selected-cut sampling records both selected and omitted cut counts. The deterministic revalidator requires trusted profile/budget arguments, fails closed on enumeration errors, checks every selected cut against fresh enumeration, reruns the worker to authenticate raw transcripts, and fails on missing, duplicate, reordered, tampered, misclassified, or unsafe artifacts. It shares enumerator, renderer, replay, and oracle components with the producer, so it is not an independently implemented reference checker.
+
+The genuine SST control uses 128 synchronous puts, compacts them into an uncompressed table, and appends one put, one delete, and one put to the WAL. It requires a multi-block table with restart subsets and shared key prefixes, exact Python/native state agreement, sequence numbers 1 through 131, at least three complete tail batches, and two identical native recovery scans. Its output directory must also be absent or empty. This is a supplemental replay-control result, not a new-defect or power-loss claim, and it does not change the exhaustive probe's supported-subset gate.
 
 ## VM power-cut pilot
 

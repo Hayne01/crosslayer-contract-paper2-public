@@ -56,7 +56,11 @@ def test_legal_set_limit_and_trace_durability_rejection() -> None:
         RecoveryOracle().classify({}, GoldenLog({}, ()), durability=DurabilityVector())
 
 
-def test_second_restart_idempotence() -> None:
+def test_duplicate_observed_seqnos_are_a_policy_violation() -> None:
+    log = GoldenLog({}, (Mutation(1, "a", b"1", True, True), Mutation(2, "b", b"2", True, True)))
+    result = RecoveryOracle().classify({"a": b"1", "b": b"2"}, log, observed_seqnos=(1, 1))
+    assert result.classification == Classification.TRUE_VIOLATION
+    assert "observed seqnos are not strictly increasing and unique" in result.reasons
     before = {"a": b"1"}
     assert check_idempotent(before, dict(before))
     assert not check_idempotent(before, {"a": b"2"})
@@ -69,8 +73,19 @@ def test_diagnostic_whitelist_normalizes_only_known_leveldb_errors() -> None:
     assert diagnostic_code("Corruption: CURRENT file does not end with newline") == "corrupt-current-missing-newline"
     assert diagnostic_code("CURRENT file does not end with newline") == "corrupt-current-missing-newline"
     assert diagnostic_code("Corruption: no meta-nextfile entry in descriptor") == "corrupt-manifest-nextfile"
+    assert diagnostic_code("no meta-nextfile entry in descriptor") == "corrupt-manifest-nextfile"
     assert diagnostic_code("MANIFEST is missing required metadata") == "corrupt-manifest-nextfile"
+    assert diagnostic_code("Corruption: no meta-lognumber entry in descriptor") == "corrupt-manifest-lognumber"
+    assert diagnostic_code("no meta-lognumber entry in descriptor") == "corrupt-manifest-lognumber"
+    assert diagnostic_code("Corruption: no last-sequence-number entry in descriptor") == "corrupt-manifest-lastsequence"
+    assert diagnostic_code("no last-sequence-number entry in descriptor") == "corrupt-manifest-lastsequence"
+    assert diagnostic_code("Corruption: block checksum mismatch") == "corrupt-sst-block-checksum"
+    assert diagnostic_code("SST data block: block checksum mismatch") == "corrupt-sst-block-checksum"
+    assert diagnostic_code("SST index block: block checksum mismatch") == "corrupt-sst-block-checksum"
     assert diagnostic_code("Corruption: CURRENT file does not end with newline: extra context") is None
     assert diagnostic_code("Corruption: no meta-nextfile entry in descriptor: extra context") is None
+    assert diagnostic_code("Corruption: no meta-lognumber entry in descriptor: extra context") is None
+    assert diagnostic_code("Corruption: no last-sequence-number entry in descriptor: extra context") is None
+    assert diagnostic_code("Corruption: block checksum mismatch: extra context") is None
     assert diagnostic_code("IO error: /db/MANIFEST-000001: does not exist (create_if_missing is false)") is None
     assert diagnostic_code("segmentation fault") is None

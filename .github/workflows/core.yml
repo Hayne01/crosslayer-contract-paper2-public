@@ -32,6 +32,11 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j 2
           ctest --test-dir build --output-on-failure
+      - name: Verify genuine SST and WAL replay
+        run: |
+          python scripts/qwen-new-real-sst-probe.py \
+            --worker build/leveldb_worker \
+            --output runs/qwen-new-real-sst
       - name: Run LevelDB async crash-image probe
         run: |
           python scripts/run_leveldb_probe.py \
@@ -51,6 +56,13 @@ jobs:
             --sync \
             --max-cuts 32 \
             --max-outcomes 64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leveldb-real-sst-replay
+          path: runs/qwen-new-real-sst/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
