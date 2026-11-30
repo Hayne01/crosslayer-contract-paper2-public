@@ -392,6 +392,11 @@
       "python_tests_failed": 0,
       "native_ctest": "1/1 passed: syscall_shim_base64"
     },
+    "source_change_archive": {
+      "path": "qwen-new-sst-capture-changes.tgz",
+      "bytes": 15564,
+      "sha256": "1e282a0bede47c7d8bb75f1675e4ea65107757ccdebc8e620332d0ee490dec5e"
+    },
     "archive": {
       "path": "qwen-new-real-sst-capture-ubuntu-final.zip",
       "bytes": 588616,
@@ -401,6 +406,33 @@
       "zip_crc": "pass",
       "per_file_sha256": "pass",
       "verification": "qwen-new-real-sst-capture-archive-verification.json"
+    },
+    "ci_validation": {
+      "run_id": "46414086290",
+      "commit": "a8c128988a1446d157d2c600d13531f238b49f8a",
+      "status": "success",
+      "checks": [
+        "automatic source bindings",
+        "full Python suite",
+        "native build",
+        "CTest syscall_shim_base64",
+        "real SST pre-publication probe with --preload"
+      ],
+      "artifact": {
+        "id": "15375883076",
+        "name": "qwen-new-real-sst-ci-46414086290.zip",
+        "bytes": 48944,
+        "sha256": "4a3537d2a8f44e650cbb18e2161fc618ec145209a06c236033b2a105bb1ad4cd",
+        "zip_entries": 104,
+        "zip_crc": "pass",
+        "manifest_file_checks": 23,
+        "per_file_sha256": "pass",
+        "materialized_sst_sha256": "f00b55c5c8906065d088950464bb8fae3077035f2708564021e33a4f96639060",
+        "captured_sst_sha256": "a2003dc377c2fba160aec7fea1e040ff9cd505d8ed7c7b0f17922064d71c6ae4",
+        "capture_trace_sha256": "fa264dc053643c0720cc87da4df8f302853baea4ec7a569b7c044486d973f726",
+        "worker_sha256": "6d5dd1d4366d5993de361f11c8ce8a51d4fa400dc131d5ffbb6c4dd64cd3ef33",
+        "preload_sha256": "ee96bf1ee22e333a3d30a5879bc18281f70581f4fa6c1cf788aca8012e61d2a6"
+      }
     },
     "deterministic_comparison": {
       "protected_sst_bytes_equal": true,
