@@ -19,6 +19,7 @@ from crosslayer_contract.leveldb_replay import (
     BLOOM_FILTER_POLICY,
     CRC32C_DELTA,
     MAX_SEQUENCE,
+    MAX_SNAPPY_BLOCK_SIZE,
     UnsupportedReplay,
     _snappy_uncompress,
     crc32c,
@@ -206,6 +207,7 @@ def sst(
     index_handle_suffix: bytes = b"",
     footer_padding_byte: int = 0,
     shared_keys: bool = False,
+    sort_metaindex_entries: bool = True,
     magic: int = 0xDB4775248B80FB57,
 ) -> bytes:
     body = bytearray()
@@ -229,7 +231,8 @@ def sst(
         filter_handle = varint(len(body)) + varint(len(filter_block) - 5)
         body.extend(filter_block)
         meta_entries.append((b"filter.leveldb.BuiltinBloomFilter2", filter_handle))
-    meta_entries.sort()
+    if sort_metaindex_entries:
+        meta_entries.sort()
     metaindex = encoded_block(meta_entries)
     metaindex_handle = varint(len(body)) + varint(len(metaindex) - 5)
     body.extend(metaindex)
@@ -303,6 +306,11 @@ def test_snappy_uncompress_handles_overlapping_copy() -> None:
 def test_snappy_uncompress_handles_extended_literal_length() -> None:
     payload = b"x" * 300
     assert _snappy_uncompress(snappy_literal(payload), "Snappy test") == payload
+
+
+def test_snappy_uncompress_reports_oversized_block_as_unsupported() -> None:
+    with pytest.raises(UnsupportedReplay, match="supported size limit"):
+        _snappy_uncompress(varint(MAX_SNAPPY_BLOCK_SIZE + 1), "Snappy test")
 
 
 @pytest.mark.parametrize(
@@ -796,6 +804,20 @@ def test_file_replay_requires_requested_filter_entry() -> None:
     replay = replay_leveldb_files(image, filter_policy=BLOOM_FILTER_POLICY)
     assert replay.error is not None
     assert "requested filter entry" in replay.error
+
+
+def test_file_replay_rejects_unsorted_metaindex_with_filter_policy() -> None:
+    entries = [(internal_key(b"a", 2), b"value")]
+    filter_contents = bloom_filter_block([bloom_filter([b"a"])])
+    image, _ = table_files(
+        entries,
+        metaindex_entries=[(b"zzz", b"opaque")],
+        filter_contents=filter_contents,
+        sort_metaindex_entries=False,
+    )
+    replay = replay_leveldb_files(image, filter_policy=BLOOM_FILTER_POLICY)
+    assert replay.error is not None
+    assert "metaindex keys are not strictly ordered" in replay.error
 
 
 def test_file_replay_rejects_filter_that_omits_a_data_key() -> None:

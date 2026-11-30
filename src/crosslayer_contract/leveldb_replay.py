@@ -352,7 +352,7 @@ def _snappy_uncompress(data: bytes, context: str) -> bytes:
     except WalFormatError as exc:
         raise WalFormatError(f"{context}: invalid Snappy length: {exc}") from exc
     if expected > MAX_SNAPPY_BLOCK_SIZE:
-        raise WalFormatError(f"{context}: Snappy block exceeds the supported size limit")
+        raise UnsupportedReplay(f"{context}: Snappy block exceeds the supported size limit")
     output = bytearray()
     while offset < len(data):
         tag = data[offset]
@@ -640,6 +640,8 @@ def _read_sst_entries(
         meta_entries = _parse_block_entries(
             metaindex, "SST metaindex block", internal_keys=False
         )
+        if any(left[0] >= right[0] for left, right in zip(meta_entries, meta_entries[1:])):
+            raise WalFormatError("SST metaindex keys are not strictly ordered")
         filter_name = b"filter." + filter_policy.encode("utf-8")
         matches = [value for key, value in meta_entries if key == filter_name]
         if len(matches) != 1:

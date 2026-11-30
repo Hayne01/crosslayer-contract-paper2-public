@@ -1,4 +1,6 @@
 #include <leveldb/c.h>
+#include <leveldb/db.h>
+#include <leveldb/filter_policy.h>
 
 #ifdef __linux__
 #include <dlfcn.h>
@@ -7,6 +9,7 @@
 #include <unistd.h>
 #endif
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
@@ -14,6 +17,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -254,13 +258,11 @@ void populate_orphan_sst(const std::string& path) {
   leveldb_options_destroy(options);
 }
 
-void scan(const std::string& path, bool bloom) {
+void scan(const std::string& path) {
   leveldb_options_t* options = leveldb_options_create();
   leveldb_options_set_create_if_missing(options, 0);
   leveldb_options_set_paranoid_checks(options, 1);
   leveldb_options_set_compression(options, leveldb_no_compression);
-  leveldb_filterpolicy_t* filter_policy = bloom ? leveldb_filterpolicy_create_bloom(10) : nullptr;
-  if (filter_policy != nullptr) leveldb_options_set_filter_policy(options, filter_policy);
   char* error = nullptr;
   leveldb_t* db = leveldb_open(options, path.c_str(), &error);
   require_no_error(error);
@@ -278,35 +280,87 @@ void scan(const std::string& path, bool bloom) {
   }
   leveldb_iter_get_error(iterator, &error);
   require_no_error(error);
-  if (bloom) {
-    for (int i = 0; i < 128; ++i) {
-      if (i == 127) continue;
-      std::ostringstream key_stream;
-      key_stream << "k" << std::setw(3) << std::setfill('0') << i;
-      const std::string key = key_stream.str();
-      const std::string expected = i == 0 ? "new" : "value-" + key + "-" + std::string(48, 'x');
-      size_t value_length = 0;
-      char* value = leveldb_get(db, read_options, key.data(), key.size(), &value_length, &error);
-      require_no_error(error);
-      if (value == nullptr) throw std::runtime_error("filtered point lookup missed key " + key);
-      const std::string actual(value, value_length);
-      leveldb_free(value);
-      if (actual != expected) throw std::runtime_error("filtered point lookup returned the wrong value for " + key);
-    }
-    const std::string absent = "__crosslayer_absent__";
-    size_t value_length = 0;
-    char* value = leveldb_get(db, read_options, absent.data(), absent.size(), &value_length, &error);
-    require_no_error(error);
-    if (value != nullptr) {
-      leveldb_free(value);
-      throw std::runtime_error("filtered point lookup returned an absent key");
-    }
-  }
   leveldb_iter_destroy(iterator);
   leveldb_readoptions_destroy(read_options);
   leveldb_close(db);
   leveldb_options_destroy(options);
-  if (filter_policy != nullptr) leveldb_filterpolicy_destroy(filter_policy);
+}
+
+class CountingBloomFilterPolicy final : public leveldb::FilterPolicy {
+ public:
+  explicit CountingBloomFilterPolicy(int bits_per_key)
+      : policy_(leveldb::NewBloomFilterPolicy(bits_per_key)) {}
+  ~CountingBloomFilterPolicy() override { delete policy_; }
+
+  const char* Name() const override { return policy_->Name(); }
+  void CreateFilter(const leveldb::Slice* keys, int n, std::string* dst) const override {
+    policy_->CreateFilter(keys, n, dst);
+  }
+  bool KeyMayMatch(const leveldb::Slice& key, const leveldb::Slice& filter) const override {
+    key_may_match_calls_.fetch_add(1, std::memory_order_relaxed);
+    return policy_->KeyMayMatch(key, filter);
+  }
+  uint64_t key_may_match_calls() const {
+    return key_may_match_calls_.load(std::memory_order_relaxed);
+  }
+
+ private:
+  const leveldb::FilterPolicy* policy_;
+  mutable std::atomic<uint64_t> key_may_match_calls_{0};
+};
+
+void scan_filter(const std::string& path) {
+  leveldb::Options options;
+  options.create_if_missing = false;
+  options.paranoid_checks = true;
+  options.compression = leveldb::kNoCompression;
+  CountingBloomFilterPolicy filter_policy(10);
+  options.filter_policy = &filter_policy;
+
+  leveldb::DB* raw_db = nullptr;
+  leveldb::Status status = leveldb::DB::Open(options, path, &raw_db);
+  if (!status.ok()) throw std::runtime_error(status.ToString());
+  std::unique_ptr<leveldb::DB> db(raw_db);
+  leveldb::ReadOptions read_options;
+  read_options.verify_checksums = true;
+  std::unique_ptr<leveldb::Iterator> iterator(db->NewIterator(read_options));
+  for (iterator->SeekToFirst(); iterator->Valid(); iterator->Next()) {
+    const leveldb::Slice key = iterator->key();
+    const leveldb::Slice value = iterator->value();
+    std::cout << "{\"key_hex\":\"" << hex(key.data(), key.size()) << "\",\"value_hex\":\""
+              << hex(value.data(), value.size()) << "\"}\n";
+  }
+  status = iterator->status();
+  if (!status.ok()) throw std::runtime_error(status.ToString());
+
+  for (int i = 0; i < 128; ++i) {
+    if (i == 127) continue;
+    std::ostringstream key_stream;
+    key_stream << "k" << std::setw(3) << std::setfill('0') << i;
+    const std::string key = key_stream.str();
+    const std::string expected = i == 0 ? "new" : "value-" + key + "-" + std::string(48, 'x');
+    const uint64_t calls_before_get = filter_policy.key_may_match_calls();
+    std::string value;
+    status = db->Get(read_options, key, &value);
+    if (!status.ok()) throw std::runtime_error("filtered point lookup failed for " + key + ": " + status.ToString());
+    if (filter_policy.key_may_match_calls() <= calls_before_get) {
+      throw std::runtime_error("native Bloom path was not exercised for key " + key);
+    }
+    if (value != expected) throw std::runtime_error("filtered point lookup returned the wrong value for " + key);
+  }
+  const std::string absent = "k050-absent";
+  const uint64_t calls_before_absent = filter_policy.key_may_match_calls();
+  std::string absent_value;
+  status = db->Get(read_options, absent, &absent_value);
+  if (status.ok()) throw std::runtime_error("filtered point lookup returned an absent key");
+  if (!status.IsNotFound()) throw std::runtime_error("absent point lookup failed: " + status.ToString());
+  if (filter_policy.key_may_match_calls() <= calls_before_absent) {
+    throw std::runtime_error("native Bloom path was not exercised for the absent key");
+  }
+
+  const uint64_t filter_calls = filter_policy.key_may_match_calls();
+  if (filter_calls < 128) throw std::runtime_error("native Bloom path was not exercised by every point lookup");
+  std::cerr << "{\"phase\":\"filter_metrics\",\"key_may_match_calls\":" << filter_calls << "}\n";
 }
 
 }  // namespace
@@ -332,11 +386,11 @@ int main(int argc, char** argv) {
       return 0;
     }
     if (argc == 3 && std::strcmp(argv[1], "scan") == 0) {
-      scan(argv[2], false);
+      scan(argv[2]);
       return 0;
     }
     if (argc == 3 && std::strcmp(argv[1], "scan-filter") == 0) {
-      scan(argv[2], true);
+      scan_filter(argv[2]);
       return 0;
     }
     if (argc == 3 && std::strcmp(argv[1], "populate-pause") == 0) {
