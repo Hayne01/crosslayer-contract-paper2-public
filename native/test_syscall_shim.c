@@ -53,6 +53,11 @@ int main(void) {
   require(strcmp(relative_path("/tmp/db/000001.log", path_storage, sizeof(path_storage)), "000001.log") == 0, "child path was not normalized");
   require(strcmp(relative_path("/tmp/db-other/log", path_storage, sizeof(path_storage)), "/tmp/db-other/log") == 0, "path prefix matched outside root");
   require(relative_path(NULL, path_storage, sizeof(path_storage)) == NULL, "null path was not preserved");
-  puts("base64 and path boundary tests passed");
+  require(is_sst_path("/tmp/db/000007.ldb"), "LevelDB SST path was not recognized");
+  require(is_sst_path("000008.sst"), "generic SST path was not recognized");
+  require(!is_sst_path("/tmp/db/000007.ldb.tmp"), "temporary SST path was recognized");
+  require(is_manifest_path("/tmp/db/MANIFEST-000002"), "MANIFEST path was not recognized");
+  require(!is_manifest_path("/tmp/db/NOT-MANIFEST-000002"), "non-MANIFEST path was recognized");
+  puts("base64, path boundary, and pause trigger tests passed");
   return 0;
 }

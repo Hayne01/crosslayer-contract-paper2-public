@@ -222,6 +222,35 @@ void populate_sst_with_wal_tail(const std::string& path) {
   leveldb_options_destroy(options);
 }
 
+void populate_orphan_sst(const std::string& path) {
+  leveldb_options_t* options = leveldb_options_create();
+  leveldb_options_set_create_if_missing(options, 1);
+  leveldb_options_set_paranoid_checks(options, 1);
+  leveldb_options_set_compression(options, leveldb_no_compression);
+  char* error = nullptr;
+  leveldb_t* db = leveldb_open(options, path.c_str(), &error);
+  require_no_error(error);
+  if (db == nullptr) throw std::runtime_error("leveldb_open returned null");
+  leveldb_writeoptions_t* write_options = leveldb_writeoptions_create();
+  leveldb_writeoptions_set_sync(write_options, 1);
+  const std::string key = "orphan-only";
+  const std::string value = "orphan-value";
+  leveldb_put(db, write_options, key.data(), key.size(), value.data(), value.size(), &error);
+  require_no_error(error);
+  leveldb_compact_range(db, nullptr, 0, nullptr, 0);
+  size_t table_count = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(path)) {
+    if (entry.is_regular_file() && entry.path().extension() == ".ldb") ++table_count;
+  }
+  if (table_count != 1) throw std::runtime_error("orphan SST population did not produce exactly one table");
+  std::cout << "{\"phase\":\"orphan_sst\",\"key_hex\":\"" << hex(key.data(), key.size())
+            << "\",\"value_hex\":\"" << hex(value.data(), value.size())
+            << "\",\"has_table\":true}\n";
+  leveldb_writeoptions_destroy(write_options);
+  leveldb_close(db);
+  leveldb_options_destroy(options);
+}
+
 void scan(const std::string& path) {
   leveldb_options_t* options = leveldb_options_create();
   leveldb_options_set_create_if_missing(options, 0);
@@ -264,6 +293,10 @@ int main(int argc, char** argv) {
       populate_sst_with_wal_tail(argv[2]);
       return 0;
     }
+    if (argc == 3 && std::strcmp(argv[1], "populate-orphan-sst") == 0) {
+      populate_orphan_sst(argv[2]);
+      return 0;
+    }
     if (argc == 3 && std::strcmp(argv[1], "scan") == 0) {
       scan(argv[2]);
       return 0;
@@ -279,6 +312,7 @@ int main(int argc, char** argv) {
     std::cerr << "usage: leveldb_worker populate DB COUNT sync|async WRITE_BUFFER\n"
               << "       leveldb_worker populate-pause DB\n"
               << "       leveldb_worker populate-sst DB\n"
+              << "       leveldb_worker populate-orphan-sst DB\n"
               << "       leveldb_worker repair-pause DB\n"
               << "       leveldb_worker scan DB\n";
     return 2;

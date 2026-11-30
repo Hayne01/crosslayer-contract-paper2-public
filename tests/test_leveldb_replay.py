@@ -389,6 +389,16 @@ def test_file_replay_ignores_nonactive_sst_instead_of_guessing() -> None:
     assert replay.state == {}
 
 
+def test_file_replay_ignores_valid_orphan_sst_with_unique_key() -> None:
+    image, _ = table_files([(internal_key(b"active", 2), b"value")])
+    _orphan_image, orphan_table = table_files([(internal_key(b"orphan-only", 1), b"orphan-value")])
+    image["000005.ldb"] = orphan_table
+    replay = replay_leveldb_files(image)
+    assert replay.error is None
+    assert replay.state == {b"active": b"value"}
+    assert replay.seqnos == (2,)
+
+
 def test_file_replay_merges_sst_and_wal_by_sequence() -> None:
     entries = [
         (internal_key(b"a", 2), b"old"),

@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #define MAX_FDS 65536
@@ -24,6 +25,11 @@ static size_t root_len;
 static char *fd_paths[MAX_FDS];
 static int fd_flags[MAX_FDS];
 static pthread_once_t trace_once = PTHREAD_ONCE_INIT;
+static int pause_enabled;
+static int pause_triggered;
+static int sst_sync_seen;
+static char pause_ready[4096];
+static char pause_release[4096];
 
 static void record_event(const char *json, size_t len) {
   if (trace_fd < 0 || len == 0) return;
@@ -72,6 +78,57 @@ static const char *relative_path(const char *path, char *storage, size_t cap) {
   return path;
 }
 
+static const char *path_basename(const char *path) {
+  if (path == NULL) return NULL;
+  const char *slash = strrchr(path, '/');
+  return slash == NULL ? path : slash + 1;
+}
+
+static int is_sst_path(const char *path) {
+  const char *base = path_basename(path);
+  if (base == NULL) return 0;
+  const size_t length = strlen(base);
+  return length >= 4 &&
+         (strcmp(base + length - 4, ".ldb") == 0 || strcmp(base + length - 4, ".sst") == 0);
+}
+
+static int is_manifest_path(const char *path) {
+  const char *base = path_basename(path);
+  return base != NULL && strncmp(base, "MANIFEST-", 9) == 0;
+}
+
+static void write_all_raw(int fd, const char *data, size_t length) {
+  while (length > 0) {
+    ssize_t written = syscall(SYS_write, fd, data, length);
+    if (written <= 0) _exit(126);
+    data += written;
+    length -= (size_t)written;
+  }
+}
+
+static void pause_before_manifest_write(const char *path) {
+  if (!pause_enabled || pause_triggered || !sst_sync_seen || !is_manifest_path(path)) return;
+  pause_triggered = 1;
+  char storage[4096], json_path[4200], payload[8192];
+  const char *relative = relative_path(path, storage, sizeof(storage));
+  json_string(json_path, sizeof(json_path), relative);
+  int length = snprintf(payload, sizeof(payload),
+                        "{\"trigger\":\"sst-sync-before-manifest-write\","
+                        "\"last_trace_event_id\":\"e%llu\",\"manifest_path\":%s}\n",
+                        (unsigned long long)sequence, json_path);
+  if (length <= 0 || (size_t)length >= sizeof(payload)) _exit(126);
+  int fd = (int)syscall(SYS_openat, AT_FDCWD, pause_ready,
+                        O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+  if (fd < 0) _exit(126);
+  write_all_raw(fd, payload, (size_t)length);
+  syscall(SYS_close, fd);
+  for (;;) {
+    if (syscall(SYS_faccessat, AT_FDCWD, pause_release, F_OK, 0) == 0) return;
+    const struct timespec delay = {0, 10000000};
+    syscall(SYS_nanosleep, &delay, NULL);
+  }
+}
+
 static void set_fd_path(int fd, const char *path) {
   if (fd < 0 || fd >= MAX_FDS) return;
   free(fd_paths[fd]);
@@ -99,10 +156,24 @@ static void get_fd_path(int fd, char *storage, size_t cap) {
 static void initialize_once(void) {
   const char *trace_path = getenv("CROSSLAYER_TRACE");
   const char *root_value = getenv("CROSSLAYER_DB_ROOT");
+  const char *pause_mode = getenv("CROSSLAYER_PAUSE_MODE");
+  const char *ready_path = getenv("CROSSLAYER_PAUSE_READY");
+  const char *release_path = getenv("CROSSLAYER_PAUSE_RELEASE");
   if (root_value != NULL) {
     snprintf(root, sizeof(root), "%s", root_value);
     root_len = strlen(root);
     while (root_len > 1 && root[root_len - 1] == '/') root[--root_len] = '\0';
+  }
+  if (pause_mode != NULL) {
+    if (trace_path == NULL || ready_path == NULL || release_path == NULL ||
+        strcmp(pause_mode, "sst-sync-before-manifest-write") != 0) {
+      static const char message[] = "crosslayer pause configuration is incomplete or unsupported\n";
+      syscall(SYS_write, STDERR_FILENO, message, sizeof(message) - 1);
+      _exit(125);
+    }
+    snprintf(pause_ready, sizeof(pause_ready), "%s", ready_path);
+    snprintf(pause_release, sizeof(pause_release), "%s", release_path);
+    pause_enabled = 1;
   }
   if (trace_path == NULL) return;
   trace_fd = (int)syscall(SYS_openat, AT_FDCWD, trace_path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
@@ -236,12 +307,13 @@ ssize_t write(int fd, const void *buffer, size_t count) {
   initialize();
   if (fd == trace_fd) return real_write(fd, buffer, count);
   pthread_mutex_lock(&operation_mutex);
+  char storage[4096], json_path[4200];
+  get_fd_path(fd, storage, sizeof(storage));
+  pause_before_manifest_write(storage);
   long long offset = current_write_offset(fd);
   ssize_t result = real_write(fd, buffer, count);
   int saved_errno = errno;
   if (trace_fd >= 0) {
-    char storage[4096], json_path[4200];
-    get_fd_path(fd, storage, sizeof(storage));
     json_string(json_path, sizeof(json_path), storage);
     record_write_event(fd, json_path, "write", buffer, result > 0 ? (size_t)result : 0, offset, result < 0 ? -1 : 0);
   }
@@ -256,11 +328,12 @@ ssize_t pwrite(int fd, const void *buffer, size_t count, off_t offset) {
   initialize();
   if (fd == trace_fd) return real_pwrite(fd, buffer, count, offset);
   pthread_mutex_lock(&operation_mutex);
+  char storage[4096], json_path[4200];
+  get_fd_path(fd, storage, sizeof(storage));
+  pause_before_manifest_write(storage);
   ssize_t result = real_pwrite(fd, buffer, count, offset);
   int saved_errno = errno;
   if (trace_fd >= 0) {
-    char storage[4096], json_path[4200];
-    get_fd_path(fd, storage, sizeof(storage));
     json_string(json_path, sizeof(json_path), storage);
     record_write_event(fd, json_path, "pwrite", buffer, result > 0 ? (size_t)result : 0, (long long)offset, result < 0 ? -1 : 0);
   }
@@ -284,6 +357,7 @@ int fsync(int fd) {
     pthread_mutex_lock(&trace_mutex);
     record_event(event, strlen(event));
     pthread_mutex_unlock(&trace_mutex);
+    if (result == 0 && is_sst_path(storage)) sst_sync_seen = 1;
   }
   pthread_mutex_unlock(&operation_mutex);
   errno = saved_errno;
@@ -305,6 +379,7 @@ int fdatasync(int fd) {
     pthread_mutex_lock(&trace_mutex);
     record_event(event, strlen(event));
     pthread_mutex_unlock(&trace_mutex);
+    if (result == 0 && is_sst_path(storage)) sst_sync_seen = 1;
   }
   pthread_mutex_unlock(&operation_mutex);
   errno = saved_errno;

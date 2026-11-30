@@ -40,7 +40,10 @@
     "The fresh paired archive passed full ZIP CRC, per-file hashing, all four deterministic-revalidation receipts, raw count/cut-set recomputation, and shared-core deterministic recheck of all 12,208 outcomes; all 24,416 worker-replay receipts are internally consistent, while absent worker binaries preclude an independent binary reexecution from this archive alone.",
     "The final Windows and Ubuntu Pebble VFS archives passed ZIP CRC and all 119 manifest-listed file hashes each; the cross-platform verifier passed all 13 checks for 52 events, eight cuts, identical logical recovery, exact CURRENT/SST/WAL bytes, authenticated source content, and explicitly classified OPTIONS/MANIFEST runtime metadata differences.",
     "Linux CTest passed 1/1; the uploaded SST artifact ZIP digest and every raw database file, source copy, transcript, scan result, and summary hash were independently authenticated. Only the platform-specific LOG text differs between Windows and Linux.",
-    "The final 15-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the cross-platform Pebble VFS control, the genuine SST/WAL control, and all figures."
+    "The v3 orphan-SST probe preserves separate pristine snapshots before native recovery; the materialized 135-byte table remains byte-identical in the archive even though native recovery reuses file number 000007 in the working copy.",
+    "Two fresh Ubuntu 24.04 syscall-captured runs produced identical 152-byte orphan SST bytes, logical states, sequence sets, e13/e18/e19/e61 event boundaries, and publication-order checks; only LOG/LOG.old timestamp hashes differ.",
+    "The final 16-page PDF was rebuilt with zero LaTeX warnings and no overfull or underfull boxes; every page was rendered and inspected, including the orphan-SST pre-publication controls on pages 11–12, the cross-platform Pebble VFS control, the genuine SST/WAL control, and all figures.",
+    "The final local Python suite passed 337 tests with seven platform-specific skips and zero failures; the Windows native worker built successfully, while Linux-only syscall-shim CTest remains an Ubuntu/CI check."
   ],
   "automatic_source_binding": {
     "schema": "crosslayer-auto-binding-v1",
@@ -205,12 +208,12 @@
     "residual_scope": "The extractor remains a conservative lexical analyzer for one pinned helper. Hostile concurrent filesystem mutation, C++ preprocessing, macros, type resolution, and control-flow equivalence remain outside its proof claims."
   },
   "manuscript": {
-    "bytes": 439807,
+    "bytes": 443995,
     "latex_warnings": 0,
     "pages": 16,
     "path": "paper/main.pdf",
-    "sha256": "3f5c956cea5040817614330d180ceb75ab01603f794bf672c82d119ee8d35c7d",
-    "visual_review": "all 16 pages rendered and inspected; the filesystem-guarantee method and evaluation paragraphs, namespace reachability control, five figures, seeded-fault table, threats, and references were checked for layout and claim boundaries; no overfull or underfull boxes or undefined references remain"
+    "sha256": "84e15f98776a1f7853f50395a71ee1ad4092bf9c3092ebf59fc76e5c87b7f5cf",
+    "visual_review": "all 16 pages rendered and inspected; the orphan-SST pre-publication controls on pages 11–12, filesystem-guarantee method and evaluation paragraphs, namespace reachability control, five figures, seeded-fault table, threats, and references were checked for layout and claim boundaries; no overfull or underfull boxes or undefined references remain"
   },
   "real_sst_replay_control": {
     "schema": "leveldb-real-sst-replay-v1",
@@ -281,6 +284,135 @@
     "independent_authentication": "Artifact ZIP digest, raw/source byte identity, every raw file hash and size, populate and scan transcript hashes, two recovery states, sequence range, complete batches, and SST block/restart/prefix metrics were recomputed without importing the probe.",
     "platform_comparison": "Windows and Linux agree on logical state, SST bytes, active-table metadata, structure, WAL, CURRENT, MANIFEST, and LOCK; LOG text and size differ as expected across platforms.",
     "evidence_scope": "Supplemental parser/oracle control on genuine compacted engine output. It is not crash injection, physical reachability, natural defect discovery, full LevelDB crash-consistency proof, or an enlargement of the published empty-snapshot exhaustive gate."
+  },
+  "orphan_sst_prepublication_controls": {
+    "schema": "leveldb-real-sst-replay-v3",
+    "leveldb_revision": "29465588d3dfdc80fba5e198037582b8fdb5dd60",
+    "published_empty_snapshot_gate_changed": false,
+    "source_sha256": {
+      "scripts/qwen-new-real-sst-probe.py": "8e8e752cd59210973aa8013f0c54d8837781c43e0eb27e49c23edab4e0be8f4f",
+      "native/syscall_shim.c": "46fbc53c291c8388160b213572bf083d5544e0d6b479336b25f81cbc0720ee82",
+      "native/test_syscall_shim.c": "447192a60ebec1edfb6064ea7ac422cfe5027f6b102a412fb05fb4050e4652c1",
+      "native/leveldb_worker.cpp": "ee53cfd76e44dd2a17c2ad224729462bcc0926926990461dee056fd89ecbfb94",
+      "tests/test_leveldb_replay.py": "53f2087997b519925e27a585f9f731ecd648c857184c58296654b0dbece4f347",
+      ".github/workflows/core.yml": "13d8d25ac95e27e57f15f63963d31983df972127857a75579b7e4159ba5c611f"
+    },
+    "materialized_control": {
+      "status": "pass",
+      "file": "000007.ldb",
+      "bytes": 135,
+      "sha256": "f00b55c5c8906065d088950464bb8fae3077035f2708564021e33a4f96639060",
+      "key": "orphan-only",
+      "value": "orphan-value",
+      "data_entries": 1,
+      "index_entries": 1,
+      "referenced_by_current_manifest": false,
+      "python_replay_matches_baseline": true,
+      "native_recovery_scans": 2,
+      "recovery_logical_state_stable": true,
+      "pristine_snapshot": "prepublication-pristine-db",
+      "evidence_origin": "materialized_prepublication_namespace",
+      "reachability": "unproven",
+      "physical_reachability": "not-established",
+      "natural_defect_claimed": false,
+      "working_copy_note": "Native recovery reuses or overwrites unreferenced file number 000007 in the working copy; the separately archived pristine snapshot retains the original 135-byte table."
+    },
+    "syscall_captured_control": {
+      "status": "pass",
+      "file": "000007.ldb",
+      "bytes": 152,
+      "sha256": "a2003dc377c2fba160aec7fea1e040ff9cd505d8ed7c7b0f17922064d71c6ae4",
+      "structure": {
+        "data_entries": 3,
+        "index_entries": 1,
+        "data_blocks": 1,
+        "data_restart_points": 1,
+        "shared_prefix_entries": 1
+      },
+      "trace_sha256": "fa264dc053643c0720cc87da4df8f302853baea4ec7a569b7c044486d973f726",
+      "trace_check": {
+        "orphan_sst_sync_event_id": "e13",
+        "orphan_sst_sync_type": "fdatasync",
+        "boundary_event_id": "e18",
+        "events_through_boundary": 18,
+        "pending_manifest_path": "MANIFEST-000006",
+        "manifest_write_after_sst_sync": false
+      },
+      "current_unchanged": true,
+      "selected_manifest_unchanged": true,
+      "preexisting_ssts_unchanged": true,
+      "active_table_set_unchanged": true,
+      "referenced_by_current_manifest": false,
+      "python_replay_matches_baseline": true,
+      "native_recovery_scans": 2,
+      "recovery_logical_state_stable": true,
+      "pristine_snapshot": "captured-pristine-db",
+      "unpaused_control": {
+        "status": "pass",
+        "manifest_referenced_sst": "000007.ldb",
+        "publication_trace_check": {
+          "orphan_sst_sync_event_id": "e13",
+          "manifest_write_event_id": "e19",
+          "later_unlink_event_id": "e61",
+          "referenced_before_any_later_unlink": true
+        },
+        "final_state_includes_orphan_only": true,
+        "native_recovery_scans": 2,
+        "recovery_logical_state_stable": true
+      },
+      "capture_phase": "leveldb_open recovery before the new orphan-only put executes",
+      "evidence_origin": "syscall_captured_prepublication_namespace",
+      "reachability": "process-crash-prefix-only",
+      "physical_reachability": "not-established",
+      "natural_defect_claimed": false
+    },
+    "ubuntu_runs": [
+      {
+        "path": "runs/qwen-new-real-sst-capture-ubuntu-final-1",
+        "summary_sha256": "78d212bd44d8b8232579ea0dcad9fbf7bcc13614d4979a544283a4bff2cabe4d",
+        "worker_sha256": "25feaf5d30afa9775160aa5bfbeaffae09ce7f9e560f7f8734f5b988e2a33d7d",
+        "preload_sha256": "ee96bf1ee22e333a3d30a5879bc18281f70581f4fa6c1cf788aca8012e61d2a6"
+      },
+      {
+        "path": "runs/qwen-new-real-sst-capture-ubuntu-final-2",
+        "summary_sha256": "7b95f7436ca675e220c1b259b1b61ba7da60feb581c72943b10dc5940d6dd2c8",
+        "worker_sha256": "25feaf5d30afa9775160aa5bfbeaffae09ce7f9e560f7f8734f5b988e2a33d7d",
+        "preload_sha256": "ee96bf1ee22e333a3d30a5879bc18281f70581f4fa6c1cf788aca8012e61d2a6"
+      }
+    ],
+    "ubuntu_environment": {
+      "os": "Ubuntu 24.04",
+      "kernel": "6.17.0-20-generic",
+      "python": "3.12.3",
+      "gcc": "13.3.0",
+      "cmake": "3.28.3",
+      "ninja": "1.11.1",
+      "python_tests_passed": 337,
+      "python_tests_skipped": 1,
+      "python_tests_failed": 0,
+      "native_ctest": "1/1 passed: syscall_shim_base64"
+    },
+    "archive": {
+      "path": "qwen-new-real-sst-capture-ubuntu-final.zip",
+      "bytes": 588616,
+      "sha256": "e11c24ff7d89cbb1a2affa3bb02e15d51290bcd63379bfcabf3847ea0548f5c2",
+      "zip_entries": 221,
+      "manifest_files": 220,
+      "zip_crc": "pass",
+      "per_file_sha256": "pass",
+      "verification": "qwen-new-real-sst-capture-archive-verification.json"
+    },
+    "deterministic_comparison": {
+      "protected_sst_bytes_equal": true,
+      "logical_states_equal": true,
+      "sequence_sets_equal": true,
+      "trace_bytes_equal": true,
+      "event_boundaries_equal": true,
+      "publication_order_equal": true,
+      "summary_hashes_equal": false,
+      "summary_difference_scope": "Only LevelDB LOG/LOG.old timestamp hashes differ; all protected evidence and semantic results match."
+    },
+    "evidence_scope": "Supplemental replay controls for a complete but unpublished SST. The materialized control has unproven reachability; the syscall capture is a real process-crash completion-order prefix. Neither establishes physical power-loss reachability, natural defect discovery, concurrent-compaction coverage, or an enlargement of the exhaustive empty-snapshot/no-SST gate."
   },
   "selection_baseline_study": {
     "schema": "crosslayer-selection-baseline-v1",
@@ -714,5 +846,5 @@
     "verification": "Every uploaded asset is downloaded again and authenticated by byte length and SHA-256; existing same-name assets with different bytes are never overwritten.",
     "evidence_scope": "Reproducible pinned-helper source binding, fresh differential validation, authenticated Pebble seeded-fault control, and cross-platform Pebble VFS completion-order recovery observations. This release does not claim natural defect discovery, physical crash reachability, general C++ analysis, or CrossLayerCrash detection recall."
   },
-  "schema": "crosslayer-evidence-provenance-v1"
+  "schema": "crosslayer-evidence-provenance-v2"
 }

@@ -43,6 +43,7 @@ jobs:
         run: |
           python scripts/qwen-new-real-sst-probe.py \
             --worker build/leveldb_worker \
+            --preload build/libcrosslayer_syscall.so \
             --output runs/qwen-new-real-sst
       - name: Run LevelDB async crash-image probe
         run: |
