@@ -124,5 +124,6 @@ jobs:
             runs/qwen-new-paired/
             paper/figures/
             build/Testing/
+            build/qwen-new-auto-binding-differential.json
           if-no-files-found: ignore
           retention-days: 30
